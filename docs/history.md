@@ -6,6 +6,8 @@ Local 2.6.0 performance fix (publication not verified): moving NextBots run the 
 
 Local 2.6.0 NPC route fix (publication not verified): an HL2 NPC body whose engine route to the same waypoint failed (`SCHED_FAIL`) retries it after 3 s instead of on every movement update. On `gm_exper_10` about 40% of waypoints have no engine route, and in an A/B run 36 actors went from 20–27 to 39–53 FPS. Vanilla HL2 NPCs without the addon also drop to about 40 FPS on this map while walking, because its collision is built from large models.
 
+Local 2.6.0 walk quota (publication not verified): `bgn_walk_quota` (default 1, Behavior page) with `bgn_walk_limit` (default -1, automatic by map collision cost) limits how many idle `walk` actors walk at once; combat, fear and other states are not limited. Admins see the detected heavy map in the chat greeting. See [brains](systems/brains.md#lod).
+
 Version 2.6.0 (`version.txt` and `bgNPC.VERSION`; publication not verified) includes every change after tag `2.5.1` (`a7f2d9da`) through `463d21ca`. The entries below labelled "Local 2.5.1" belong to 2.6.0. It also adds the optional cover-trace skip for spawn points (`bgn_spawn_no_visibility_trace`, default `0`), medics revive only actors innocent toward residents, and bandits are no longer gang allies. See [settings](systems/menu.md).
 
 Local 2.5.1 dialogue fix (publication not verified): random state phrases and ambient coughs no longer interrupt conversation participants, including gathering and player-interruption phases. See [conversations](systems/conversations.md).

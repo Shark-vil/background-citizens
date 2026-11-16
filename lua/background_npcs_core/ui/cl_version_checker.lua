@@ -60,5 +60,12 @@ hook.Add('BGN_PlayerReady', 'BGN_CheckAddonVersion', function(ply)
     local tip = bgNPC.Phrases['bgn.classic.tip'] or language.GetPhrase('bgn.classic.tip')
     local before, after = string.match(tip, '^(.*)%%s(.*)$')
     chat.AddText(text_color_red, '[ADMIN] ', text_color_mod_title, 'Background NPCs: ', text_color_orange, before or tip, text_color_yellow, '!bgnclassic', text_color_orange, after or '')
+    -- the server measures the map after the navigation loads, a listen server host is ready before that
+    timer.Create('BGN_WalkQuotaGreeting', 1, 30, function()
+      local walk_limit = GetGlobal2Int('bgn_walk_auto_limit', -1)
+      if walk_limit < 0 then return end
+      timer.Remove('BGN_WalkQuotaGreeting')
+      if walk_limit > 0 then Say(text_color_orange, Phrase('bgn.walk_quota.heavy_map', walk_limit)) end
+    end)
   end)
 end)
