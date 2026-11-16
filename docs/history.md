@@ -2,6 +2,10 @@
 
 Local 2.6.0 fix (publication not verified): automatic custom navigation extends through existing nodes around all players and keeps progress in memory until map reload, as in Legacy; it no longer autosaves route files. Authored routes remain protected. Spawn clearance checks real prop collision instead of map-sized prop bounds, restoring NPC/NextBot spawning on `gm_exper_10`. See [navigation](systems/navigation.md).
 
+Local 2.6.0 performance fix (publication not verified): moving NextBots run the engine path follower update every 0.2 s instead of every tick, and walk to the current flat path segment between updates. Climbs, jumps, ladders and segment ends still update at once. On `gm_exper_10`, where world hull traces are about 25 times slower than on `gm_construct`, 36 actors went from 16 to 42 FPS.
+
+Local 2.6.0 NPC route fix (publication not verified): an HL2 NPC body whose engine route to the same waypoint failed (`SCHED_FAIL`) retries it after 3 s instead of on every movement update. On `gm_exper_10` about 40% of waypoints have no engine route, and in an A/B run 36 actors went from 20–27 to 39–53 FPS. Vanilla HL2 NPCs without the addon also drop to about 40 FPS on this map while walking, because its collision is built from large models.
+
 Version 2.6.0 (`version.txt` and `bgNPC.VERSION`; publication not verified) includes every change after tag `2.5.1` (`a7f2d9da`) through `463d21ca`. The entries below labelled "Local 2.5.1" belong to 2.6.0. It also adds the optional cover-trace skip for spawn points (`bgn_spawn_no_visibility_trace`, default `0`), medics revive only actors innocent toward residents, and bandits are no longer gang allies. See [settings](systems/menu.md).
 
 Local 2.5.1 dialogue fix (publication not verified): random state phrases and ambient coughs no longer interrupt conversation participants, including gathering and player-interruption phases. See [conversations](systems/conversations.md).
