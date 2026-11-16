@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Local 2.6.0 fix (publication not verified): automatic custom navigation extends through existing nodes around all players and keeps progress in memory until map reload, as in Legacy; it no longer autosaves route files. Authored routes remain protected. Spawn clearance checks real prop collision instead of map-sized prop bounds, restoring NPC/NextBot spawning on `gm_exper_10`. See [navigation](systems/navigation.md).
+
 Version 2.6.0 (`version.txt` and `bgNPC.VERSION`; publication not verified) includes every change after tag `2.5.1` (`a7f2d9da`) through `463d21ca`. The entries below labelled "Local 2.5.1" belong to 2.6.0. It also adds the optional cover-trace skip for spawn points (`bgn_spawn_no_visibility_trace`, default `0`), medics revive only actors innocent toward residents, and bandits are no longer gang allies. See [settings](systems/menu.md).
 
 Local 2.5.1 dialogue fix (publication not verified): random state phrases and ambient coughs no longer interrupt conversation participants, including gathering and player-interruption phases. See [conversations](systems/conversations.md).
