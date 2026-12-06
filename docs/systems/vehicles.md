@@ -2,6 +2,18 @@
 
 DV is optional. Install Decent Vehicle, the car content used by your actor config, and DV waypoints for the map. Pedestrian navigation and DV roads are separate. Server providers own boarding and driving; clients render seated actors.
 
+Actor configs can list registered Glide car entity classes in `vehicles`, for example `declasse_merit` from Liberty City // GLIDE. Install Glide // Styled's Vehicle Base and a Decent Vehicle version with Glide support. The server spawns cars derived from `base_glide_car` using the road heading and the actor's configured position and angle offsets.
+
+With Glide installed, the default fleets include stock Glide vehicles alongside existing entries. Custom actor configs still override these lists. The spawner skips unavailable classes when choosing a vehicle.
+
+An active Decent Vehicle controller reserves the Glide driver seat. When a living actor driver exits, the server applies the parking brake and reduces horizontal speed by 80% after releasing the controller. If the driver dies, the car can coast.
+
+BGN-driven Glide cars have a 600 units/s speed cap. The Rhino uses 340 units/s. The driver lowers the cap toward 220 units/s when aligning with a waypoint or approaching a sharp turn. These limits apply only to Glide.
+
+Actors inside a Rhino take no damage while its chassis has health. Damage to the tank itself still applies.
+
+Armed occupants in a police pursuit update their aim and check line of sight for every shot. The next burst can start half a second after the preceding burst ends.
+
 ## Character identity and damage
 
 Boarding preserves Actor/UID but replaces its entity; exit restores the saved body at a free seat-specific position. A blocked exit keeps the actor aboard. Use actor health accessors and BGN_ActorEntityChanged for integrations.

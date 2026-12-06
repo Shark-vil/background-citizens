@@ -39,7 +39,7 @@ local PAGES = {
     id = 'Arrest',
     title = 'bgn.settings.arrest',
     admin = true,
-    items = {{'check', 'bgn_arrest_mode', 'bgn.settings.arrest.arrest_mode'}, {'slider', 'bgn_arrest_time', 'bgn.settings.arrest.arrest_time', 0, 100, 1}, {'slider', 'bgn_arrest_time_limit', 'bgn.settings.arrest.arrest_time_limit', 0, 100, 1},}
+    items = {{'check', 'bgn_arrest_mode', 'bgn.settings.arrest.arrest_mode'}, {'slider', 'bgn_arrest_time', 'bgn.settings.arrest.arrest_time', 0, 100, 1}, {'slider', 'bgn_arrest_time_limit', 'bgn.settings.arrest.arrest_time_limit', 0, 100, 1}, {'check', 'bgn_arrest_surrender_retry', 'bgn.settings.arrest.surrender_retry'},}
   },
   {
     id = 'States',

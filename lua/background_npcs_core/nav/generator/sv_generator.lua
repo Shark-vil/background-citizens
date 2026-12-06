@@ -8,7 +8,7 @@
 		bgn_nav_generate around [r]  only around you (radius r, default bgn_dynamic_nodes_radius)
 		bgn_nav_generate stop
 	Runtime mode ("bgn_dynamic_nodes 1"): on maps that use an unsaved custom graph, the area around
-	players is generated automatically. "bgn_dynamic_nodes_save_progress 1" saves the result.
+	players is generated in memory. "bgn_dynamic_nodes_save_progress 1" keeps earlier generated points.
 
 	Hooks: BGN_NavGeneratorFinished(graph, added_count)
 --]]
@@ -104,6 +104,7 @@ function Generator.Start(options)
     provider = Nav.GetProvider()
   end
 
+  if options.runtime and not cvar_save:GetBool() then provider.graph = bgNPC.NodeGraph() end
   local graph = provider:GetGraph()
   local first_new_id = graph.max_id + 1
   local step = math.max(64, cvar_step and cvar_step:GetFloat() or 200)
@@ -111,24 +112,38 @@ function Generator.Start(options)
   local max_nodes = cvar_max_nodes:GetInt()
   local center, radius = options.center, options.radius
   local radius_sqr = radius and radius * radius
+  local function InRange(pos)
+    if not radius_sqr then return true end
+    if not options.runtime then return pos:DistToSqr(center) <= radius_sqr end
+    for _, seed in ipairs(options.seeds) do
+      if pos:DistToSqr(seed) <= radius_sqr then return true end
+    end
+    return false
+  end
+
   local ply = options.ply
   bgNPC.Tasks.Add(TASK, function(yield, wait, budget)
-    local queue, head = {}, 1
+    local queue, queued, head = {}, {}, 1
     local added = 0
     local next_notify = 0
     local function AddPoint(pos)
       local existing = graph:FindNearest(pos, merge_radius)
-      if existing then return existing, false end
+      if existing then return existing end
+      if graph:Count() >= max_nodes then return nil end
       added = added + 1
-      return graph:AddNode(pos), true
+      return graph:AddNode(pos)
+    end
+
+    local function Enqueue(id)
+      if id and not queued[id] then
+        queued[id] = true
+        queue[#queue + 1] = id
+      end
     end
 
     for _, seed in ipairs(options.seeds) do
       local floor = FindFloor(seed)
-      if floor then
-        local id, is_new = AddPoint(floor)
-        if is_new or #graph:GetNeighbours(id) < 8 then queue[#queue + 1] = id end
-      end
+      if floor then Enqueue(AddPoint(floor)) end
     end
 
     Notify(ply, 'Generating nodes...')
@@ -139,13 +154,13 @@ function Generator.Start(options)
       if pos then
         for i = 1, #DIRECTIONS do
           local target = pos + DIRECTIONS[i] * step
-          if not radius_sqr or target:DistToSqr(center) <= radius_sqr then
+          if InRange(target) then
             local floor = FindFloor(target)
             if floor and math.abs(floor.z - pos.z) <= STEP_UP.z + MAX_DROP and CanStep(pos, floor) then
-              local next_id, is_new = AddPoint(floor)
-              if next_id ~= id then
+              local next_id = AddPoint(floor)
+              if next_id and next_id ~= id then
                 graph:Link(id, next_id, 'walk')
-                if is_new then queue[#queue + 1] = next_id end
+                Enqueue(next_id)
               end
             end
           end
@@ -162,7 +177,7 @@ function Generator.Start(options)
 
     local removed = Simplify(graph, first_new_id, budget)
     Notify(ply, 'Done: ' .. graph:Count() .. ' nodes (' .. added .. ' new, ' .. removed .. ' merged)')
-    if options.save then provider:Save() end
+    if options.save and not options.runtime then provider:Save() end
     hook.Run('BGN_NavGeneratorFinished', graph, added)
   end)
 end
@@ -227,23 +242,23 @@ bgNPC.Commands.Register('bgn_generate_navmesh', {
   server = function(ply) RunConsoleCommand('bgn_nav_generate') end,
 })
 
--- Runtime mode: keep generating around players on maps that have no saved navigation data.
+-- Runtime points live only until map reload unless the admin explicitly saves the route.
 timer.Create('BGN_NavGenerator_Runtime', 10, 0, function()
   if not cvar_dynamic:GetBool() or Generator.IsRunning() then return end
   if not GetConVar('bgn_enable'):GetBool() then return end
   local provider = Nav.GetProvider()
   if provider.name ~= 'custom' or provider.source == 'file' or provider.source == 'legacy' or provider.source == 'dupe' then return end
+  local graph = provider:GetGraph()
+  if cvar_save:GetBool() and graph:Count() >= cvar_max_nodes:GetInt() then return end
   local seeds = {}
   for _, ply in ipairs(player.GetAll()) do
-    if ply:Alive() and not provider:GetGraph():FindNearest(ply:GetPos(), 300) then seeds[#seeds + 1] = ply:GetPos() end
+    if ply:Alive() then seeds[#seeds + 1] = ply:GetPos() end
   end
 
   if #seeds == 0 then return end
-  -- shortcut: the region is centred on the first uncovered player, others are covered on the next runs
   Generator.Start({
     seeds = seeds,
-    center = seeds[1],
     radius = cvar_radius:GetFloat() * 2,
-    save = cvar_save:GetBool(),
+    runtime = true,
   })
 end)

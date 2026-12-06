@@ -33,6 +33,7 @@ timer.Create('BGN_DVCars_ExitAnVhicleIfLowerDistance', 0.5, 0, function()
       if actor and actor:IsAlive() and actor:EqualStateGroup('danger') and not actor:HasState('fear') then
         local enemy = actor:GetEnemy()
         if IsValid(enemy) then
+          local target = enemy
           local in_vehicle = false
           local enemy_vehicle
           if enemy:IsPlayer() then
@@ -63,16 +64,13 @@ timer.Create('BGN_DVCars_ExitAnVhicleIfLowerDistance', 0.5, 0, function()
           local dist = enemy:GetPos():DistToSqr(vehiclePosition)
           if driver and driver.weapon then
             local isTrueDistance = dist <= 1000000
-            if isTrueDistance then
-              vehicle_provider.bulletFireDelay = vehicle_provider.bulletFireDelay or 0
-              vehicle_provider.bulletIsFire = vehicle_provider.bulletIsFire or false
-              if vehicle_provider.bulletFireDelay < CurTime() then vehicle_provider.bulletIsFire = not vehicle_provider.bulletIsFire end
-              if vehicle_provider.bulletIsFire and IsValid(decentvehicle) then
+            if isTrueDistance and not actor.hold_fire then
+              if (vehicle_provider.bulletFireDelay or 0) <= CurTime() and bgNPC.Vision.HasLineOfSight(decentvehicle, target, 'combat') then
                 local limit = _math_random(3, 10)
                 local delay = _math_random(0.2, 0.4)
-                local shoot_vector = enemy:GetPos() - decentvehicle:GetPos()
-                shoot_vector:Normalize()
                 bgNPC.Util.EntityTimer(decentvehicle, 'dv_fire_enemy', delay, limit, function()
+                  if not IsValid(target) or not actor:IsAlive() or actor:GetVehicle() ~= vehicle or not actor:EqualStateGroup('danger') or actor:HasState('fear') or actor.hold_fire or actor:GetEnemy() ~= target then return end
+                  if target:GetPos():DistToSqr(vehicle:GetPos()) > 1000 ^ 2 or not bgNPC.Vision.HasLineOfSight(decentvehicle, target, 'combat') then return end
                   local dv_veh = decentvehicle.v
                   local is_static = false
                   if IsValid(dv_veh) then is_static = dv_veh:GetVelocity():Length() <= 10 end
@@ -83,14 +81,13 @@ timer.Create('BGN_DVCars_ExitAnVhicleIfLowerDistance', 0.5, 0, function()
                   bullet.Force = 50
                   bullet.Tracer = 1
                   bullet.Spread = _spread_vector
-                  bullet.Dir = shoot_vector
+                  bullet.Dir = (target:WorldSpaceCenter() - bullet.Src):GetNormalized()
                   bullet.IgnoreEntity = vehicle
                   decentvehicle:FireBullets(bullet)
                   vehicle:EmitSound('weapons/smg1/smg1_fire1.wav', 75, _math_random(90, 110), 1, CHAN_WEAPON)
                 end)
 
-                vehicle_provider.bulletIsFire = false
-                vehicle_provider.bulletFireDelay = CurTime() + limit + delay + 3
+                vehicle_provider.bulletFireDelay = CurTime() + limit * delay + 0.5
               end
             end
           elseif not actor:HasState({'fear', 'dyspnea_danger', 'run_from_danger'}) then

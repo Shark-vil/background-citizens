@@ -627,6 +627,19 @@ bgNPC.Test.Add('conflicts.damage_witnesses', function(check)
   w.in_view = false
   w.hook.Run('PostEntityTakeDamage', victim.npc, w.Damage(player), true)
   check(witness:HasEnemy(player), 'a visible player attack is noticed without FOV')
+  local traces = 0
+  local line_of_sight = w.bgNPC.Vision.HasLineOfSight
+  w.bgNPC.Vision.HasLineOfSight = function(from, to, ...)
+    if from == witness.npc and to == player then traces = traces + 1 end
+    return line_of_sight(from, to, ...)
+  end
+
+  w.hook.Run('PostEntityTakeDamage', victim.npc, w.Damage(player), true)
+  check(traces == 0, 'a witness already reacting to the same attacker does not trace it again')
+  witness.EqualStateGroup = function(_, group) return group == 'calm' end
+  w.hook.Run('PostEntityTakeDamage', victim.npc, w.Damage(player), true)
+  check(traces > 0, 'a calm witness can react to an enemy it already knows')
+  witness.EqualStateGroup = function() return false end
   local attacker = w.Actor({
     bandits = true
   }, 'nextbot')

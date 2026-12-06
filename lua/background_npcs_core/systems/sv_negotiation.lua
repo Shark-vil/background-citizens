@@ -1,7 +1,6 @@
 ﻿--[[
 	Negotiation: a player who shields himself with a hostage is not shot at, he is talked to.
-	A hostage is any frightened non-police actor within HOSTAGE_RADIUS of the target that stands closer to the officer
-	than the target does (so a flank or rear approach, where the hostage is behind the target, does not count).
+	A hostage is a frightened non-police actor within HOSTAGE_RADIUS who blocks the officer's line of fire.
 	Every officer who sees such a shield holds fire. After WAIT_TIME the talks fail, the officers shoot again.
 	The talks also fail the moment the player kills anybody. A failed negotiation is not offered again to that
 	player until he is arrested, drops a wanted level, dies, or BLOCK_TIME passes.
@@ -17,11 +16,9 @@ local talks, blocked, holding = {}, setmetatable({}, {
 
 -- @return actor|nil the hostage the target hides behind, seen from the officer
 function Negotiation.Hostage(officer, target)
-  local origin, target_pos = officer:GetPos(), target:GetPos()
-  local limit = target_pos:DistToSqr(origin)
-  for _, actor in ipairs(bgNPC.Actors.GetInRadius(target_pos, HOSTAGE_RADIUS)) do
-    if actor ~= officer and actor:IsAlive() and not actor:HasTeam('police') and actor:HasState(FEAR_STATES) and actor:GetPos():DistToSqr(origin) < limit then return actor end
-  end
+  local _, blocker = bgNPC.Vision.HasLineOfSight(officer:GetNPC(), target, 'negotiation')
+  local actor = bgNPC.Actors.Get(blocker)
+  if actor and actor ~= officer and actor:IsAlive() and not actor:HasTeam('police') and actor:HasState(FEAR_STATES) and actor:GetPos():DistToSqr(target:GetPos()) <= HOSTAGE_RADIUS ^ 2 then return actor end
 end
 
 -- Capabilities are the only way to stop an engine NPC from firing; a NextBot checks actor.hold_fire itself.

@@ -4,6 +4,8 @@ An actor is split into an **actor** (data and rules), a **body** (`actor.body`: 
 engine entity: movement, schedules, relationships, weapons, animation) and a **brain** (`actor.brain`: decisions).
 Bodies and brains exist on the server only.
 
+In firefights between actors, each bullet volley aimed at the current actor enemy has a 1% chance to be directed at its center without spread. If it hits that enemy, it deals lethal damage. Bullets still hit obstacles or other entities in their path normally; players and other NPCs cannot be lucky-shot targets.
+
 ## Pursuing an occluded target
 
 SERVER keeps a stable combat target through `GetEnemy`: a recent direct attacker takes priority, followed by the siege/squad target and the previous valid enemy. Perception checks every enemy, so a nearer hidden enemy cannot prevent observation of another. Ordinary hidden positions are never refreshed from the current entity position. Teammates, radio backup and siege participants receive the last observed position with its original timestamp; sharing does not renew a sighting.
@@ -286,15 +288,12 @@ state/animations; they do not choose the tactic or spawn weapons.
 ### Hostage negotiation
 
 `systems/sv_negotiation.lua` (SERVER). A frightened non-police actor within 100 units of a player target that stands
-closer to the officer than the target is a hostage: the target hides behind it, so approaching from behind does not
-count. Every officer whose selected target meets this rule holds fire (engine NPCs lose `CAP_USE_WEAPONS`, NextBots skip
+in the officer's line of fire is a hostage. Every officer whose selected target meets this rule holds fire (engine NPCs lose `CAP_USE_WEAPONS`, NextBots skip
 `UpdateCombat`), the first one offers to surrender and warns 5 s before the 20 s deadline. A negotiating officer in
 `defense` keeps its distance: closer than 600 units it stops approaching (squad slots included), closer than 400 it backs off. The talks end quietly when
 the shield stays gone for 3 s; they fail on the deadline or when the player kills anyone. After a failure the officers shoot
 again and the player is not offered talks until he is arrested, drops a wanted level, dies or 120 s pass.
 Negotiation with NPC targets is a separate story scenario and is not implemented.
-
-The hostage test currently uses radius, fear state and relative distance only; it does not check LOS to the hostage or alignment with the firing line. This rule has not been changed by the combat audit fixes.
 
 ### Extending
 
@@ -325,6 +324,8 @@ Actors far from players update less often (`bgn_lod_near_radius`); idle unarmed 
 (`bgn_disable_logic_radius`). Hook: `BGN_ActorLODChanged(actor, lod)` (1 near, 2 far, 3 dormant).
 
 Distant unseen unarmed actors on foot now alternate pauses and active windows instead of remaining frozen. SERVER settings (Performance and classic Optimization): `bgn_logic_pause` = 2 s (0 disables pauses), `bgn_logic_active` = 1 s (minimum 0.1), `bgn_logic_stagger` = 0.25 s per UID. During active windows both engine movement and the brain resume; brain interval is 0.2 s. Phase is `(time - UID * stagger) modulo (pause + active)`, stable across list reordering. Windows overlap and phases wrap in larger crowds; this spreads transitions, not exclusive execution. Close/in-view actors, armed actors and vehicle occupants retain continuous simulation. Damage/enemy events immediately wake an actor for at least one second. LOD 3 now means intermittent simulation, not permanent sleep. Existing distance thresholds are retained; with near radius 2500 and disable radius 500, off-view actors beyond 2500 enter this cycle. Timings are observed on actor scheduler passes, not exact real-time deadlines.
+
+Walk quota (SERVER, `systems/sv_walk_quota.lua`, Behavior page, AI section): `bgn_walk_quota` = 1 enables it (0 disables), `bgn_walk_limit` = -1 limits how many actors of the calm `walk` state may walk at once. `-1` measures 200 hull traces on navigation points once per navigation load: average below 0.02 ms means no limit (gm_construct ~0.003 ms), otherwise `floor(0.8 / average_ms)` clamped to 4..64. `0` disables the quota, N sets a fixed limit. Only the start of a new `walk` destination through `WalkToPos` is held back: a started walk can retarget and is never interrupted. Brain, senses and combat keep running; every other state (fear, defense, chase, dialogue, ...) and following an entity are not limited. Once per second free slots go to waiting actors, those seen by a player (60° cone, 5000 units, line of sight) first, then the longest waiting; a grant lasts 3 s. When the automatic limit applies, admins see it in the chat greeting (CLIENT, `ui/cl_version_checker.lua`, from the server value `bgn_walk_auto_limit` in `Global2`, -1 while measuring). On `gm_exper_10` NextBot bodies went from 31–39 to 47–53 FPS with 36 actors; HL2 NPC runs varied too much to compare.
 
 ## Medics
 

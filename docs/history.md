@@ -1,5 +1,37 @@
 # Version history and documentation baseline
 
+Local version 2.7.0 updates `version.txt` and `bgNPC.VERSION`; publication is not verified.
+
+The 2.6.0 working tree makes repeat surrender offers opt-in through the Arrest menu or `bgn_arrest_surrender_retry`. See [arrest](systems/arrest.md#second-chance).
+
+Local 2.6.0 reserves the Glide driver seat while Decent Vehicle controls it and applies the parking brake when a living actor driver exits. See [vehicles](systems/vehicles.md).
+
+Local 2.6.0 protects actors inside an intact Rhino from damage. See [vehicles](systems/vehicles.md).
+
+Local 2.6.0 fixes Rhino turns and pursuit targeting, protects its crew from its own shells, and improves the police response to moving wanted targets. See [wanted](systems/wanted.md), [vehicles](systems/vehicles.md) and [arrest](systems/arrest.md).
+
+Local 2.6.0 adds server-side spawning of Glide cars configured for actors. Driving uses Decent Vehicle's Glide support. See [vehicles](systems/vehicles.md).
+
+Local 2.6.0 adds a white-only mode for random vehicle paint. See [actor settings](tutorials/Actor-Config-Settings.md#vehicles_random_color).
+
+Local 2.6.0 adds stock Glide vehicles, Glide-specific braking for turns, and a Rhino tank crew at wanted level 5. See [vehicles](systems/vehicles.md) and [wanted](systems/wanted.md).
+
+Local 2.6.0 gives the Rhino crew a configurable per-shell miss chance of 60% by default. See [wanted](systems/wanted.md).
+
+Local 2.6.0 change (publication not verified): actor firefights have a 1% lucky-bullet chance per eligible volley; see [brains](systems/brains.md).
+
+Current working tree: deaths of `bandits` temporarily block further `bandits` spawns nearby; see [gangs](systems/gangs.md).
+
+Local 2.6.0 performance fix (publication not verified): the optional nMoney2 integration no longer checks the Counter-Strike: Source money model on the first kill when nMoney2 is absent. Damage witnesses already reacting to the selected enemy skip the repeated protection reaction. See [conflicts](systems/wanted.md#conflict-memory-and-witnesses).
+
+Local 2.6.0 fix (publication not verified): automatic custom navigation extends through existing nodes around all players and keeps progress in memory until map reload, as in Legacy; it no longer autosaves route files. Authored routes remain protected. Spawn clearance checks real prop collision instead of map-sized prop bounds, restoring NPC/NextBot spawning on `gm_exper_10`. See [navigation](systems/navigation.md).
+
+Local 2.6.0 performance fix (publication not verified): moving NextBots run the engine path follower update every 0.2 s instead of every tick, and walk to the current flat path segment between updates. Climbs, jumps, ladders and segment ends still update at once. On `gm_exper_10`, where world hull traces are about 25 times slower than on `gm_construct`, 36 actors went from 16 to 42 FPS.
+
+Local 2.6.0 NPC route fix (publication not verified): an HL2 NPC body whose engine route to the same waypoint failed (`SCHED_FAIL`) retries it after 3 s instead of on every movement update. On `gm_exper_10` about 40% of waypoints have no engine route, and in an A/B run 36 actors went from 20–27 to 39–53 FPS. Vanilla HL2 NPCs without the addon also drop to about 40 FPS on this map while walking, because its collision is built from large models.
+
+Local 2.6.0 walk quota (publication not verified): `bgn_walk_quota` (default 1, Behavior page) with `bgn_walk_limit` (default -1, automatic by map collision cost) limits how many idle `walk` actors walk at once; combat, fear and other states are not limited. Admins see the detected heavy map in the chat greeting. See [brains](systems/brains.md#lod).
+
 Version 2.6.0 (`version.txt` and `bgNPC.VERSION`; publication not verified) includes every change after tag `2.5.1` (`a7f2d9da`) through `463d21ca`. The entries below labelled "Local 2.5.1" belong to 2.6.0. It also adds the optional cover-trace skip for spawn points (`bgn_spawn_no_visibility_trace`, default `0`), medics revive only actors innocent toward residents, and bandits are no longer gang allies. See [settings](systems/menu.md).
 
 Local 2.5.1 dialogue fix (publication not verified): random state phrases and ambient coughs no longer interrupt conversation participants, including gathering and player-interruption phases. See [conversations](systems/conversations.md).

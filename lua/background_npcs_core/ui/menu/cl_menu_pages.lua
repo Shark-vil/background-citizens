@@ -255,6 +255,8 @@ Menu.AddPage('behavior', {
     page:Toggle('bgn_react_to_lethal_weapon', '#bgn.settings.extension.react_to_lethal_weapon')
     page:Toggle('bgn_threat_search', '#bgn.settings.extension.threat_search')
     page:Toggle('bgn_nextbot_jump', '#bgn.menu.nextbot_jump')
+    page:Toggle('bgn_walk_quota', '#bgn.menu.walk_quota')
+    page:Slider('bgn_walk_limit', '#bgn.menu.walk_limit', -1, 64)
     page:Slider('bgn_enemy_share_period', '#bgn.menu.enemy_share_period', 0, 10)
     page:Slider('bgn_fight_cooldown', '#bgn.menu.fight_cooldown', 0, 120)
     page:Section('#bgn.menu.section.main')
@@ -367,6 +369,7 @@ local MODULES = {
         decimals = 1
       })
 
+      page:Toggle('bgn_arrest_surrender_retry', '#bgn.settings.arrest.surrender_retry')
       page:Slider('bgn_arrest_surrender_delay', '#bgn.settings.arrest.surrender_delay', 0, 120, {
         decimals = 1
       })

@@ -17,13 +17,6 @@ local cvar_no_visibility_trace = GetConVar('bgn_spawn_no_visibility_trace')
 local spawn_radius = cvar_bgn_spawn_radius:GetFloat()
 local block_radius = cvar_bgn_spawn_block_radius:GetFloat()
 --
-local function IsValidSpawnFilter(ent)
-  if not IsValid(ent) then return false end
-  local ent_class = ent:GetClass()
-  if not ent:IsPlayer() and not ent:IsNPC() and not ent:IsNextBot() and not ent:IsVehicle() and ent_class ~= 'trigger_hurt' and not string.StartWith(ent_class, 'prop_') then return true end
-  return false
-end
-
 local BODY_POINTS = {
   Vector(0, 0, 10), -- feet, chest, head
   Vector(0, 0, 40),
@@ -175,8 +168,8 @@ function bgNPC:NPCIsStuck(npc, position)
     endpos = origin_center,
     maxs = obb_max,
     mins = obb_min,
-    mask = MASK_SOLID_BRUSHONLY,
-    collisiongroup = COLLISION_GROUP_WORLD,
+    mask = MASK_NPCSOLID,
+    filter = function(ent) return ent ~= npc and not ent:IsMarkedForDeletion() end,
   })
 
   -- debugoverlay.Box(tr.HitPos, obb_min, obb_max, 5, Color(34, 177, 233))
@@ -184,8 +177,8 @@ function bgNPC:NPCIsStuck(npc, position)
   local entities = ents.FindInBox(min_vector, max_vector)
   for i = 1, #entities do
     local ent = entities[i]
-    -- a removed entity (the revived actor's ragdoll) stays until the end of the tick
-    if ent ~= npc and not ent:IsMarkedForDeletion() and not IsValidSpawnFilter(ent) or ent:IsWorld() then return true end
+    -- Props can enclose the whole map in their bounds; the hull above checks their actual collision.
+    if ent:GetClass() == 'trigger_hurt' and not ent:IsMarkedForDeletion() then return true end
   end
   return false
 end

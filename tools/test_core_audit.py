@@ -18,7 +18,7 @@ def compilable_source(path):
     text = source(path)
     if path.endswith('/spawner/sv_spawner.lua'):
         # The tested SpawnActor factory has no GLua continue; unrelated search helpers do.
-        text = text.split('local function IsValidSpawnFilter', 1)[0] + text[text.index('do\n  local random_models_storage'):]
+        text = text.split('local BODY_POINTS', 1)[0] + text[text.index('do\n  local random_models_storage'):]
     if path.endswith('/systems/sv_npc_look_at_object.lua'):
         # The exercised valid-object paths do not take these GLua continue branches.
         text = text.replace('continue', 'break')

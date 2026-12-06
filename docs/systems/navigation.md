@@ -47,6 +47,16 @@ Old SLibrary `BGN_NODES` duplications work without SLibrary. Save the route from
 a map restart; loading a duplication does not overwrite the saved route. Saving and loading require admin
 rights, and new duplications can only be loaded on their original map.
 
+## Automatic generation and spawn clearance
+
+With `bgn_dynamic_nodes 1` (default), SERVER revisits all living players every 10 seconds when an unsaved custom graph is active. Each pass fills walkable floor around each player within twice `bgn_dynamic_nodes_radius` (default 1000), using `bgn_runtime_generator_grid_offset` (default 200) and the scheduler budget. Existing nodes are traversed to reach unfinished edges; a nearby point does not mean the whole region is complete. Walls, water, steep slopes and excessive drops stop expansion. The limit is `bgn_nav_generator_max_nodes` (default 15000).
+
+Automatic points live in memory until navigation/map reload; the generator never writes them to a route file. `bgn_dynamic_nodes_save_progress 1` (default) retains earlier points between passes. With `0`, each pass replaces the generated graph with the regions around the current living players. This setting means keeping progress in memory, as in Legacy, rather than saving to disk.
+
+Point editor saves and manual `bgn_nav_generate` commands explicitly save a route. Saved routes, duplications and NavMesh/nodegraph providers are left alone by automatic generation. Files previously written by Core's automatic generator are also treated as saved routes; they cannot safely be distinguished from authored routes and are not deleted automatically. Custom points do not create an engine NavMesh for NextBots.
+
+SERVER spawn and recycling clearance use the body's hull against actual solid collision, ignoring the body itself and entities pending removal. A map prop's large bounding box alone does not block spawning. Hurt-trigger volumes remain forbidden. This applies to both NPC and NextBot bodies; visibility and population limits still apply separately.
+
 ## Editing routes
 
 The **Point editor** tool edits the custom graph: create points, link them ("walk" links), remove them,

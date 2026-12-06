@@ -21,7 +21,10 @@ local function World()
   w.bgNPC = {
     Actors = {
       GetAll = function() return actors end,
-      GetInRadius = function() return actors end
+      Get = function(ent) return ent and ent.actor end
+    },
+    Vision = {
+      HasLineOfSight = function() return false, w.blocker end
     },
     Combat = {
       ResolveVehicleAttacker = function(ent) return ent end
@@ -59,6 +62,7 @@ local function World()
 
     local npc = {
       valid = true,
+      actor = a,
       caps = CAP_USE_WEAPONS + CAP_AUTO_DOORS + CAP_OPEN_DOORS
     }
 
@@ -117,9 +121,14 @@ bgNPC.Test.Add('negotiation.shield_and_timeout', function(check)
 
   local officer, hostage = w.Actor(0, true, 'defense'), w.Actor(400, false, 'fear')
   officer.enemy = target
+  w.blocker = hostage:GetNPC()
   check(w.bgNPC.Negotiation.Hostage(officer, target) == hostage, 'a frightened actor in front of the target is a hostage')
+  w.blocker = target
+  hostage.pos = Vector(450, 60, 0)
+  check(w.bgNPC.Negotiation.Hostage(officer, target) == nil, 'a frightened actor beside the target does not stop the officer')
   hostage.pos = Vector(600, 0, 0)
   check(w.bgNPC.Negotiation.Hostage(officer, target) == nil, 'a hostage behind the target does not stop the officer')
+  w.blocker = hostage:GetNPC()
   hostage.pos = Vector(400, 0, 0)
   w.Tick()
   check(officer.hold_fire and w.said[1] == 'police_negotiate_offer', 'the officer holds fire and offers to talk')

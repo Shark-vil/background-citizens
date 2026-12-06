@@ -8,6 +8,8 @@ hook.Add('EntityTakeDamage', 'BGN_DVCarsDamageReaction', function(target, dmginf
   for i = 1, #cars do
     local vehicle_provider = cars[i]
     if vehicle_provider and vehicle_provider:GetVehicle() == target then
+      local inflictor = dmginfo:GetInflictor()
+      if IsValid(inflictor) and inflictor:GetClass() == 'glide_projectile' and inflictor:GetOwner() == target then return true end
       -- Exiting removes actors from the provider's list.
       local passengers = {}
       local police_inside = false
@@ -21,7 +23,7 @@ hook.Add('EntityTakeDamage', 'BGN_DVCarsDamageReaction', function(target, dmginf
       if police_inside and rammer and rammer:InVehicle() and (dmginfo:IsDamageType(DMG_CRUSH) or dmginfo:IsDamageType(DMG_VEHICLE)) then if rammer:IsCivilian() or not bgNPC.Util.Chance(RAM_REACTION_CHANCE) then return end end
       for k = 1, #passengers do
         local actor = passengers[k]
-        if actor and actor:IsAlive() then
+        if actor and actor:IsAlive() and not actor:HasProtectedVehicle() then
           local allied = actor:HasTeam(attacker)
           -- a shot through the car hits the occupant in full; a crash only shakes them
           local damage = dmginfo:GetDamage()

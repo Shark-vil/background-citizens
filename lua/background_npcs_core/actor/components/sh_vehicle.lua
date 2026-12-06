@@ -224,7 +224,18 @@ local function DrivesAway(target)
 end
 
 Actor.DrivesAway = DrivesAway -- also used by the fight: no point in boarding a car after a target that stands still
+function Actor:HasProtectedVehicle()
+  if not self:GetData().protected_vehicle_crew then return false end
+  local vehicle = self:GetVehicle()
+  if not IsValid(vehicle) then return false end
+  if vehicle.GetChassisHealth then return vehicle:GetChassisHealth() > 0 end
+  if vehicle.GetCurHealth then return vehicle:GetCurHealth() > 0 end
+  if vehicle:GetMaxHealth() > 0 then return vehicle:Health() > 0 end
+  return true
+end
+
 function Actor:ShouldExitVehicle()
+  if self:HasProtectedVehicle() then return false end
   if not self:HasTeam('police') or not self.vehicle or not self.vehicle:IsValid() then return true end
   local vehicle = self.vehicle:GetVehicle()
   local max_health = vehicle:GetMaxHealth()
@@ -316,7 +327,7 @@ function Actor:ExitVehicle(forced, squeeze)
   end
 
   if provider.driver == self then
-    provider:SetDriver(nil)
+    provider:SetDriver(nil, true)
   else
     provider:RemovePassenger(self)
   end
@@ -333,6 +344,8 @@ local POLICE_HIT_GAP = 60 -- a pause in police hits this long ends the attempt t
 function Actor:TakeVehicleDamage(amount, attacker, inflictor)
   local saved = self.vehicle_body
   if not saved or self.is_removed or amount <= 0 then return end
+  if self:HasProtectedVehicle() then return end
+  if IsValid(inflictor) and inflictor:GetClass() == 'glide_projectile' and inflictor:GetOwner() == self:GetVehicle() then return end
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor) or attacker
   if bgNPC.Combat.IsAttacker(attacker) and attacker ~= self.npc and not bgNPC.Combat.IsIgnored(attacker) and not attacker.bgNPCIgnore then
     local damage = DamageInfo()

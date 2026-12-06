@@ -16,6 +16,7 @@ local ALERT_STATES = {
   combat = NPC_STATE_COMBAT,
 }
 
+local ROUTE_RETRY_DELAY = 3
 local CAPABILITIES = CAP_DUCK + CAP_MOVE_SHOOT + CAP_USE + CAP_TURN_HEAD + CAP_SQUAD + CAP_AIM_GUN
 local DOOR_CAPABILITIES = CAP_AUTO_DOORS + CAP_OPEN_DOORS -- "bgn_npc_open_doors" (actor/events/sv_open_door.lua)
 function NPCBody:Init(actor, ent)
@@ -59,7 +60,15 @@ function NPCBody:MoveTo(pos, run)
   local ent = self.ent
   if not IsValid(ent) or self:IsBusyInCombat() then return end
   local schedule = run and SCHED_FORCED_GO_RUN or SCHED_FORCED_GO
-  if self.moveGoal and self.moveGoal:DistToSqr(pos) < 1 and ent:IsCurrentSchedule(schedule) then return end
+  local same_goal = self.moveGoal and self.moveGoal:DistToSqr(pos) < 1
+  if same_goal and ent:IsCurrentSchedule(schedule) then return end
+  -- A failed engine route is rebuilt with many hull traces; retrying on every update costs most of the frame on maps
+  -- with heavy collision (gm_exper_10).
+  if same_goal and ent:IsCurrentSchedule(SCHED_FAIL) then
+    if CurTime() < (self.moveRetry or 0) then return end
+    self.moveRetry = CurTime() + ROUTE_RETRY_DELAY
+  end
+
   self.moveGoal = pos
   ent:SetLastPosition(pos)
   self:RunSchedule(schedule)

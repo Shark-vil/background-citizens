@@ -441,10 +441,6 @@ end
 -- ---------------------------------------------------------------------------
 -- 5. Vehicles (Decent Vehicle)
 -- ---------------------------------------------------------------------------
-local function VehicleClassExists(class)
-  return list.Get('Vehicles')[class] ~= nil or (simfphys ~= nil and list.Get('simfphys_vehicles')[class] ~= nil)
-end
-
 local function NearestWaypoint(pos)
   local best
   for _, point in ipairs(DecentVehicleDestination.Waypoints) do
@@ -466,7 +462,7 @@ local function TestVehicles()
       local valid = 0
       for _, class in ipairs(data.vehicles) do
         total_classes = total_classes + 1
-        if VehicleClassExists(class) then
+        if bgNPC.Util.VehicleClassExists(class) then
           valid = valid + 1
           found_classes = found_classes + 1
         end
@@ -476,7 +472,7 @@ local function TestVehicles()
       if valid < #data.vehicles then
         local missing = {}
         for _, class in ipairs(data.vehicles) do
-          if not VehicleClassExists(class) then missing[#missing + 1] = '"' .. class .. '"' end
+          if not bgNPC.Util.VehicleClassExists(class) then missing[#missing + 1] = '"' .. class .. '"' end
         end
 
         Log('  not installed: %s', table.concat(missing, ', '))

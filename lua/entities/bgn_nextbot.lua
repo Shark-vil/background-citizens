@@ -24,6 +24,8 @@ local RUN_SPEED = 210
 local MIN_MOVE_SPEED = 30 -- units per second; slower than that stands in the idle pose
 local GOAL_TOLERANCE = 30
 local REPATH_PERIOD = 1
+local PATH_UPDATE_PERIOD = 0.2
+local PATH_UPDATE_NEAR_SQR = 64 ^ 2 -- close to a segment end the follower must pick the next one
 local DOOR_CHECK_PERIOD = 0.5
 local STUCK_TELEPORT_TIME = 3
 local PROGRESS_PERIOD = 1.5
@@ -797,13 +799,24 @@ function ENT:RunBehaviour()
       if self.path_dirty or not path:IsValid() or path:GetAge() > REPATH_PERIOD then
         self.path_dirty = false
         path:Compute(self, goal)
+        self.next_path_update = 0
         if not path:IsValid() then self.move_goal = nil end
       end
 
       if (self.sidestep_until or 0) > CurTime() then
         self.loco:Approach(self.sidestep_pos, 1)
       elseif path:IsValid() then
-        path:Update(self)
+        -- PathFollower:Update hull-traces the world: every tick for every bot costs most of the frame on maps with
+        -- heavy collision (gm_exper_10). Between updates the bot just keeps walking to the current flat segment.
+        local seg = path:GetCurrentGoal()
+        if CurTime() >= (self.next_path_update or 0) or not seg or seg.type ~= 0 or self:GetPos():DistToSqr(seg.pos) < PATH_UPDATE_NEAR_SQR then
+          self.next_path_update = CurTime() + PATH_UPDATE_PERIOD
+          path:Update(self)
+        else
+          self.loco:Approach(seg.pos, 1)
+          self.loco:FaceTowards(seg.pos)
+        end
+
         self:AimWhileMoving()
         self:CheckProgress()
         if self.loco:IsStuck() then

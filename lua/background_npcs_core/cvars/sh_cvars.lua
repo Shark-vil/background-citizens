@@ -26,11 +26,13 @@ bgNPC.cvar.bgn_cl_disable_hud_local = 0
 bgNPC.cvar.bgn_wanted_hud_text = 1
 bgNPC.cvar.bgn_wanted_hud_stars = 1
 bgNPC.cvar.bgn_wanted_impunity_limit = 5
+bgNPC.cvar.bgn_glide_tank_miss_chance = 60
 bgNPC.cvar.bgn_wanted_impunity_reduction_period = 10
 bgNPC.cvar.bgn_wanted_police_instantly = 1
 bgNPC.cvar.bgn_arrest_mode = 1
 bgNPC.cvar.bgn_arrest_time = 5
 bgNPC.cvar.bgn_arrest_time_limit = 20
+bgNPC.cvar.bgn_arrest_surrender_retry = 0
 bgNPC.cvar.bgn_arrest_surrender_delay = 10
 bgNPC.cvar.bgn_arrest_car_wait = 6
 bgNPC.cvar.bgn_arrest_car_time = 8
@@ -117,6 +119,8 @@ bgNPC.cvar.bgn_settings_rev = 0
 bgNPC.cvar.bgn_nav_provider = 'auto'
 bgNPC.cvar.bgn_nav_generator_max_nodes = 15000
 bgNPC.cvar.bgn_lod_near_radius = 2500
+bgNPC.cvar.bgn_walk_quota = 1
+bgNPC.cvar.bgn_walk_limit = -1
 bgNPC.cvar.bgn_logic_pause = 2
 bgNPC.cvar.bgn_logic_active = 1
 bgNPC.cvar.bgn_logic_stagger = 0.25
@@ -141,6 +145,7 @@ bgNPC.CVars.Register('bgn_wanted_level_up_period', bgNPC.cvar.bgn_wanted_level_u
 bgNPC.CVars.Register('bgn_wanted_hud_text', bgNPC.cvar.bgn_wanted_hud_text, 'Enables or disables the text about wanted time.')
 bgNPC.CVars.Register('bgn_wanted_hud_stars', bgNPC.cvar.bgn_wanted_hud_stars, 'Enables or disables drawing of stars in wanted mode.')
 bgNPC.CVars.Register('bgn_wanted_impunity_limit', bgNPC.cvar.bgn_wanted_impunity_limit, 'Sets the number of kills, on reaching which you are guaranteed to get a wanted level. The value "0" disables the option.')
+bgNPC.CVars.Register('bgn_glide_tank_miss_chance', bgNPC.cvar.bgn_glide_tank_miss_chance, 'Chance (0-100) that a BGN-controlled Glide Rhino fires beside its target.')
 bgNPC.CVars.Register('bgn_wanted_impunity_reduction_period', bgNPC.cvar.bgn_wanted_impunity_reduction_period, 'Sets the wanted in seconds after which players have their kill limit reduced by 1 number. The value "0" disables the option.')
 bgNPC.CVars.Register('bgn_wanted_police_instantly', bgNPC.cvar.bgn_wanted_police_instantly, 'If enabled, you instantly get a wanted level when killing actors from the "police" team.')
 bgNPC.CVars.Register('bgn_max_npc', bgNPC.cvar.bgn_max_npc, 'The maximum number of background NPCs on the map.')
@@ -157,7 +162,8 @@ bgNPC.CVars.Register('bgn_point_z_limit', bgNPC.cvar.bgn_point_z_limit, 'Height 
 bgNPC.CVars.Register('bgn_arrest_mode', bgNPC.cvar.bgn_arrest_mode, 'Includes a player arrest module. Attention! It won\'t do anything in the sandbox. By default, there is only a DarkRP compatible hook. If you activate this module in an unsupported gamemode, then after the arrest the NPCs will exclude you from the list of targets.')
 bgNPC.CVars.Register('bgn_arrest_time', bgNPC.cvar.bgn_arrest_time, 'Sets the time allotted for your detention.')
 bgNPC.CVars.Register('bgn_arrest_time_limit', bgNPC.cvar.bgn_arrest_time_limit, 'Sets how long the police will ignore you during your arrest. If you refuse to obey after the lapse of time, they will start shooting at you.')
-bgNPC.CVars.Register('bgn_arrest_surrender_delay', bgNPC.cvar.bgn_arrest_surrender_delay, 'A player the police shoot at who carries only safe weapons (bgn_arrest_safe_weapons) and has not hurt anyone for this many seconds is offered an arrest again. 0 - disabled.')
+bgNPC.CVars.Register('bgn_arrest_surrender_retry', bgNPC.cvar.bgn_arrest_surrender_retry, 'Allows police to offer players another chance to surrender during combat.')
+bgNPC.CVars.Register('bgn_arrest_surrender_delay', bgNPC.cvar.bgn_arrest_surrender_delay, 'Seconds after the last attack or wanted escalation before police can offer surrender again. The player must carry only safe weapons and move at walking speed or slower. 0 - disabled.')
 bgNPC.CVars.Register('bgn_arrest_car_wait', bgNPC.cvar.bgn_arrest_car_wait, 'A player standing still in a car with the police at it for this many seconds: they start breaking into the car. 0 - disabled.')
 bgNPC.CVars.Register('bgn_arrest_car_time', bgNPC.cvar.bgn_arrest_car_time, 'Seconds the police take to break into the car; the player still there is then arrested.')
 bgNPC.CVars.Register('bgn_police_car_kill_time', bgNPC.cvar.bgn_police_car_kill_time, 'Seconds the police may fail to kill an actor in a car, counted from their first hit; after that their next hit kills. 0 - disabled.')
@@ -216,6 +222,8 @@ bgNPC.CVars.Register('bgn_logic_pause', 2, 'Distant actor pause duration in seco
 bgNPC.CVars.Register('bgn_logic_active', 1, 'Distant actor active window in seconds')
 bgNPC.CVars.Register('bgn_logic_stagger', 0.25, 'Actor cycle phase offset in seconds')
 bgNPC.CVars.Register('bgn_lod_near_radius', bgNPC.cvar.bgn_lod_near_radius, 'Background NPCs: actors closer than this to a player get full updates')
+bgNPC.CVars.Register('bgn_walk_quota', bgNPC.cvar.bgn_walk_quota, 'Background NPCs: idle walkers take turns walking so only a few walk at once. 1 - enabled, 0 - disabled.')
+bgNPC.CVars.Register('bgn_walk_limit', bgNPC.cvar.bgn_walk_limit, 'Background NPCs: actors of the walk state that walk at once (-1 auto by map collision cost, 0 no limit)')
 bgNPC.CVars.Register('bgn_scenic', bgNPC.cvar.bgn_scenic, 'Staged scenes (people in a queue, an arrest, a couple on a couch...) appear on the map. 1 - enabled, 0 - disabled.')
 bgNPC.CVars.Register('bgn_scenic_max', bgNPC.cvar.bgn_scenic_max, 'The most scenic scenes on the map at once.')
 bgNPC.CVars.Register('bgn_scenic_period', bgNPC.cvar.bgn_scenic_period, 'Seconds between two tries to put a new scenic scene on the map.')

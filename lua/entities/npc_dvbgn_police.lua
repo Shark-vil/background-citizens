@@ -125,11 +125,13 @@ local function BuildGraph()
   return adj
 end
 
+-- Decent Vehicle leaves MaxSpeed unset for Glide.
+local DEFAULT_PURSUIT_MAX_SPEED = 2500
 local function GetCustomNode(self, position, speed)
   return {
     Target = position,
     Neighbors = {},
-    SpeedLimit = speed or self.MaxSpeed / 2,
+    SpeedLimit = speed or (self.MaxSpeed or DEFAULT_PURSUIT_MAX_SPEED) / 2,
     bgn_custom = true,
   }
 end
@@ -153,7 +155,16 @@ local function FindPath(self, target_pos, enemy)
   self.NextWaypoint = nil
   self.WaypointList = {}
   if IsVisibleTarget(self, target_pos, enemy) then
+    if self.bgnRhino then
+      self.PrevWaypoint = nil
+      if self.Waypoint and self.Waypoint.bgnRhinoDirect then
+        self.Waypoint.Target = target_pos
+        return
+      end
+    end
+
     self.Waypoint = GetCustomNode(self, target_pos)
+    self.Waypoint.bgnRhinoDirect = self.bgnRhino
     return
   end
 
@@ -196,6 +207,22 @@ local function GetTarget(self)
   local actor = provider and provider:GetDriver()
   if not actor or not actor:IsAlive() then return end
   if actor.drive_target_pos then return actor.drive_target_pos end
+  if self.bgnRhino then
+    local level = bgNPC.Config.GetWantedLevel(actor:GetData())
+    if not level then return end
+    local nearest, distance
+    for _, wanted in ipairs(bgNPC.Modules.Get('wanted'):GetAllWanted()) do
+      local target = wanted.target
+      if wanted.level >= level and IsValid(target) and target:Health() > 0 and actor:HasEnemy(target) then
+        local dist = self:GetPos():DistToSqr(target:GetPos())
+        if not distance or dist < distance then nearest, distance = target, dist end
+      end
+    end
+
+    if nearest then return nearest:GetPos(), nearest end
+    return
+  end
+
   local enemy = actor:GetNearEnemy()
   if IsValid(enemy) and enemy:Health() > 0 then return enemy:GetPos(), enemy end
 end
@@ -230,15 +257,16 @@ function ENT:GetCurrentMaxSpeed()
   if not self.IsTargetExists or not self.Waypoint then return self.BaseClass.GetCurrentMaxSpeed(self) end
   local enemy = self.EnemyTarget
   local trace_ent = self.Trace.Entity
+  local max_speed = self.MaxSpeed or DEFAULT_PURSUIT_MAX_SPEED
   local limit
   if IsValid(enemy) and (trace_ent == enemy or enemy:IsVehicle() or (enemy:IsPlayer() and enemy:InVehicle() and (trace_ent == enemy:GetVehicle() or trace_ent == enemy:GetVehicle():GetParent()))) then
-    limit = self.MaxSpeed
+    limit = max_speed
   else
     if self.Prependicular >= .9 then self.TurnWaitDelay = CurTime() + 5 end
     if self.TurnWaitDelay and self.TurnWaitDelay > CurTime() then
-      limit = math.Clamp(self.MaxSpeed / 2, 500, 800)
+      limit = math.Clamp(max_speed / 2, 500, 800)
     else
-      limit = math.Clamp(self.MaxSpeed / 2, 500, 2500)
+      limit = math.Clamp(max_speed / 2, 500, 2500)
     end
   end
 
@@ -247,8 +275,30 @@ function ENT:GetCurrentMaxSpeed()
   return limit
 end
 
+function ENT:DriveToWaypoint()
+  if self.bgnRhino and self.IsTargetExists and self.Waypoint then
+    local local_target = self.v:WorldToLocal(self.Waypoint.Target) - self.v:OBBCenter()
+    local yaw = math.NormalizeAngle(local_target:Angle().y)
+    local turn, angle = self.bgnRhinoTurning, math.abs(yaw)
+    if angle > (turn and 15 or 35) then
+      -- Keep turning the same way when a target crosses directly behind the hull.
+      if not turn or angle < 135 then turn = yaw < 0 and -1 or 1 end
+      self.bgnRhinoTurning = turn
+      -- Glide can counter-rotate the tracks only with both pedals released.
+      self:SetThrottle(0)
+      self:SetHandbrake(false)
+      self:SetSteering(-turn * math.min(angle / 45, 1))
+      return
+    end
+
+    self.bgnRhinoTurning = nil
+  end
+  return self.BaseClass.DriveToWaypoint(self)
+end
+
 function ENT:Think()
   local target_pos, enemy = GetTarget(self)
+  local target_changed = self.bgnRhino and self.EnemyTarget ~= enemy
   self.EnemyTarget = enemy or NULL
   self.UpdateWaypointListDelay = self.UpdateWaypointListDelay or 0
   if target_pos then
@@ -263,7 +313,7 @@ function ENT:Think()
       self.UpdateWaypointListDelay = 0
     end
 
-    if not self.Waypoint or self.UpdateWaypointListDelay < CurTime() then
+    if not self.Waypoint or target_changed or self.UpdateWaypointListDelay < CurTime() then
       FindPath(self, target_pos, enemy)
       if _cvar_bgn_debug:GetBool() then
         net.Start('BGN_DvPoliceDebugDrawPath')
@@ -273,11 +323,12 @@ function ENT:Think()
       end
 
       -- a moving target needs fresh paths, close to it more often
-      self.UpdateWaypointListDelay = CurTime() + (self:GetPos():DistToSqr(target_pos) < 1000000 and 1 or 3)
+      self.UpdateWaypointListDelay = CurTime() + (self:GetPos():DistToSqr(target_pos) < 1000000 and (self.bgnRhino and 0.5 or 1) or 3)
     end
     -- a target that blinks out for a moment (a car seat swap, a health read) must not toggle the siren
   elseif self.IsTargetExists and CurTime() - (self.TargetSeenAt or 0) > 3 then
     self.IsTargetExists = false
+    self.bgnRhinoTurning = nil
     self.WaypointList = {}
     self.Waypoint = nil
     self.NextWaypoint = nil

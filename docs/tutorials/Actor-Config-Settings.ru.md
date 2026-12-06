@@ -31,7 +31,10 @@
 | `vehicle_group` | string | Группа транспорта |
 | `vehicle_multiply_speed` | table | Множитель скорости по группе состояния, например `{ danger = 4 }` |
 | `enter_to_exist_vehicle_chance` | number | Шанс сесть в существующую машину |
-| `vehicles_random_color`, `vehicles_random_skin`, `vehicles_random_bodygroups` | boolean | Случайный внешний вид машины |
+| `vehicles_random_color` | boolean / string | На сервере `true` случайно окрашивает любую машину, созданную для актора. `'white'` окрашивает только машины с исходным RGB сущности (255, 255, 255). Используйте этот режим для обычных машин, кузов которых окрашивается инструментом «Цвет» |
+| `protected_vehicle_crew` | boolean | При `true` актёр не выходит из целого транспорта и не получает внутри него урон. Проверяется прочность корпуса или транспорта; транспорт без показателя прочности защищает до удаления. Принудительный выход возможен. По умолчанию `false` |
+| `vehicles_random_bodygroups` | boolean | Случайные группы тела машины |
+| `vehicles_random_skin` | boolean | Случайный скин при спавне машины актора, если у модели их больше одного |
 | `vehicles_strict_color_chance` | number | Шанс приглушённого случайного цвета |
 | `relationship` | table | Отношения к `@player`, `@actor`, `@team`, `@npc` через `D_HT`, `D_LI`, `D_NU` |
 | `validator` | function | `function(self, npc_type)`: `false` отменяет создание |
