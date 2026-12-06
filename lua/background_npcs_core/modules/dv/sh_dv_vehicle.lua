@@ -127,6 +127,7 @@ function VEHICLE:SetDriver(actor)
 
   if self.driver == actor then return IsValid(self.ai) end
   if not self:CanUse(actor) then return false end
+  if self.vehicle.IsGlideVehicle and IsValid(self.vehicle:GetDriver()) then return false end
   if self.driver then self:RemovePassenger(self.driver) end
   self:RemovePassenger(actor)
   self.driver = actor
