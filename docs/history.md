@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Local 2.6.0 change (publication not verified): actor firefights have a 1% lucky-bullet chance per eligible volley; see [brains](systems/brains.md).
+
 Current working tree: deaths of `bandits` temporarily block further `bandits` spawns nearby; see [gangs](systems/gangs.md).
 
 Local 2.6.0 performance fix (publication not verified): the optional nMoney2 integration no longer checks the Counter-Strike: Source money model on the first kill when nMoney2 is absent. Damage witnesses already reacting to the selected enemy skip the repeated protection reaction. See [conflicts](systems/wanted.md#conflict-memory-and-witnesses).

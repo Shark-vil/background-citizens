@@ -4,6 +4,8 @@ An actor is split into an **actor** (data and rules), a **body** (`actor.body`: 
 engine entity: movement, schedules, relationships, weapons, animation) and a **brain** (`actor.brain`: decisions).
 Bodies and brains exist on the server only.
 
+In firefights between actors, each bullet volley aimed at the current actor enemy has a 1% chance to be directed at its center without spread. If it hits that enemy, it deals lethal damage. Bullets still hit obstacles or other entities in their path normally; players and other NPCs cannot be lucky-shot targets.
+
 ## Pursuing an occluded target
 
 SERVER keeps a stable combat target through `GetEnemy`: a recent direct attacker takes priority, followed by the siege/squad target and the previous valid enemy. Perception checks every enemy, so a nearer hidden enemy cannot prevent observation of another. Ordinary hidden positions are never refreshed from the current entity position. Teammates, radio backup and siege participants receive the last observed position with its original timestamp; sharing does not renew a sighting.
