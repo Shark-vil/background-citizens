@@ -247,6 +247,10 @@ function bgNPC:EnterActorInExistVehicle(actor, bypass)
   return false
 end
 
+function bgNPC.Util.IsGlideCar(class)
+  return Glide ~= nil and scripted_ents.IsBasedOn(class, 'base_glide_car')
+end
+
 function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, offset_ang)
   local simfphys_list = list.Get('simfphys_vehicles')
   local vehicles_list = list.Get('Vehicles')
@@ -281,6 +285,15 @@ function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, off
     vehicle.VehicleTable = vehicle_data
     vehicle:SetPos(spawn_pos + offset_pos)
     -- vehicle:SetAngles(spawn_ang - vehicle:GetAngles())
+    vehicle:SetAngles(spawn_ang + offset_ang)
+    vehicle:Spawn()
+    vehicle:Activate()
+    return vehicle
+  elseif bgNPC.Util.IsGlideCar(vehicle_class) then
+    local vehicle = ents.Create(vehicle_class)
+    if not IsValid(vehicle) then return end
+    vehicle.isBgnVehicle = true
+    vehicle:SetPos(spawn_pos + offset_pos)
     vehicle:SetAngles(spawn_ang + offset_ang)
     vehicle:Spawn()
     vehicle:Activate()

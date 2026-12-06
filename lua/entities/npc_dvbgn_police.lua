@@ -125,11 +125,14 @@ local function BuildGraph()
   return adj
 end
 
+-- Decent Vehicle leaves MaxSpeed unset for Glide.
+local DEFAULT_PURSUIT_MAX_SPEED = 2500
+
 local function GetCustomNode(self, position, speed)
   return {
     Target = position,
     Neighbors = {},
-    SpeedLimit = speed or self.MaxSpeed / 2,
+    SpeedLimit = speed or (self.MaxSpeed or DEFAULT_PURSUIT_MAX_SPEED) / 2,
     bgn_custom = true,
   }
 end
@@ -230,15 +233,16 @@ function ENT:GetCurrentMaxSpeed()
   if not self.IsTargetExists or not self.Waypoint then return self.BaseClass.GetCurrentMaxSpeed(self) end
   local enemy = self.EnemyTarget
   local trace_ent = self.Trace.Entity
+  local max_speed = self.MaxSpeed or DEFAULT_PURSUIT_MAX_SPEED
   local limit
   if IsValid(enemy) and (trace_ent == enemy or enemy:IsVehicle() or (enemy:IsPlayer() and enemy:InVehicle() and (trace_ent == enemy:GetVehicle() or trace_ent == enemy:GetVehicle():GetParent()))) then
-    limit = self.MaxSpeed
+    limit = max_speed
   else
     if self.Prependicular >= .9 then self.TurnWaitDelay = CurTime() + 5 end
     if self.TurnWaitDelay and self.TurnWaitDelay > CurTime() then
-      limit = math.Clamp(self.MaxSpeed / 2, 500, 800)
+      limit = math.Clamp(max_speed / 2, 500, 800)
     else
-      limit = math.Clamp(self.MaxSpeed / 2, 500, 2500)
+      limit = math.Clamp(max_speed / 2, 500, 2500)
     end
   end
 

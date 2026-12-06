@@ -443,6 +443,7 @@ end
 -- ---------------------------------------------------------------------------
 local function VehicleClassExists(class)
   return list.Get('Vehicles')[class] ~= nil or (simfphys ~= nil and list.Get('simfphys_vehicles')[class] ~= nil)
+    or bgNPC.Util.IsGlideCar(class)
 end
 
 local function NearestWaypoint(pos)
