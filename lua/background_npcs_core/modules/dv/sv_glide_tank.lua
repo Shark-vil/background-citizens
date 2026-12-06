@@ -1,7 +1,6 @@
-local miss_chance = GetConVar('bgn_glide_tank_miss_chance')
+﻿local miss_chance = GetConVar('bgn_glide_tank_miss_chance')
 local interval = 0.1
 local aim = {}
-
 function aim:GlideGetAimPos()
   return self.pos
 end
@@ -22,20 +21,17 @@ local function SetShotTarget(tank, target)
       return trace.Hit and trace.HitPos or miss
     end
   end
+
   tank.bgnTankShotTarget = target
 end
 
-hook.Add('BGN_OnValidSpawnActor', 'BGN_GlideTankWantedLevel', function(actor_type, data)
-  if actor_type == 'tank_driver' and (not data.validator(data) or not bgNPC:GetWantedSpawnCenter(data.wanted_level)) then return true end
-end)
-
+hook.Add('BGN_OnValidSpawnActor', 'BGN_GlideTankWantedLevel', function(actor_type, data) if actor_type == 'tank_driver' and (not data.validator(data) or not bgNPC:GetWantedSpawnCenter(data.wanted_level)) then return true end end)
 timer.Create('BGN_GlideTankControl', interval, 0, function()
   if not Glide then return end
   for _, tank in ipairs(ents.FindByClass('gtav_rhino')) do
     if not tank.isBgnVehicle then continue end
     local provider = BGN_VEHICLE:GetVehicleProvider(tank)
     if not provider or provider.actor_type ~= 'tank_driver' then continue end
-
     local level = bgNPC.Config.GetWantedLevel(bgNPC.Config.GetActor('tank_driver'))
     if not level or not bgNPC:GetWantedSpawnCenter(level) then
       tank:Remove()
@@ -48,11 +44,9 @@ timer.Create('BGN_GlideTankControl', interval, 0, function()
     if not actor or actor.hold_fire or tank:WaterLevel() >= 2 or tank:GetChassisHealth() <= 0 then continue end
     local enemy = ai.EnemyTarget
     if not IsValid(enemy) or enemy:Health() <= 0 then continue end
-
     local origin = tank:GetTurretOrigin()
     aim.pos = enemy:WorldSpaceCenter()
     if origin:DistToSqr(aim.pos) > 1600 ^ 2 then continue end
-
     local ang, aligned = tank:UpdateTurret(aim, interval, tank:GetTurretAngle())
     tank:SetTurretAngle(ang)
     tank:ManipulateTurretBones(ang)

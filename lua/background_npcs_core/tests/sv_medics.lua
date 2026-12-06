@@ -1,4 +1,4 @@
--- Isolated copy of systems/sv_medics.lua: stub actors, no live calls, timers or receivers are changed.
+﻿-- Isolated copy of systems/sv_medics.lua: stub actors, no live calls, timers or receivers are changed.
 local function World()
   local w = setmetatable({}, {
     __index = _G

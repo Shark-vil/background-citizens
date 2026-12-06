@@ -1,4 +1,4 @@
---[[
+﻿--[[
 	Walk quota: on maps with expensive collision only a few actors of the calm "walk" state walk at once.
 	A walking HL2 NPC or NextBot does dozens of hull traces per think; on maps built from large models
 	(gm_exper_10) every one costs up to 100x more than on gm_construct, while a standing actor is almost free.
@@ -82,7 +82,9 @@ local function IsSeen(pos, players)
       endpos = pos,
       mask = MASK_VISIBLE,
       filter = ply
-    }).Hit then return true end
+    }).Hit then
+      return true
+    end
   end
   return false
 end

@@ -120,6 +120,7 @@ function Generator.Start(options)
     end
     return false
   end
+
   local ply = options.ply
   bgNPC.Tasks.Add(TASK, function(yield, wait, budget)
     local queue, queued, head = {}, {}, 1
@@ -142,9 +143,7 @@ function Generator.Start(options)
 
     for _, seed in ipairs(options.seeds) do
       local floor = FindFloor(seed)
-      if floor then
-        Enqueue(AddPoint(floor))
-      end
+      if floor then Enqueue(AddPoint(floor)) end
     end
 
     Notify(ply, 'Generating nodes...')

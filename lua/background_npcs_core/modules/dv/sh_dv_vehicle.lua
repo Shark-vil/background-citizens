@@ -89,6 +89,7 @@ function VEHICLE:Initialize()
     decentvehicle.Preference.StopInfrontofPerson = false
     decentvehicle.Preference.GobackTime = 2
   end
+
   if vehicle.IsGlideVehicle and IsValid(vehicle.seats[1]) then
     local seat = vehicle.seats[1]
     if seat.DecentVehicle == decentvehicle then
@@ -96,6 +97,7 @@ function VEHICLE:Initialize()
       seat.DecentVehicle = nil
     end
   end
+
   if vehicle.isBgnVehicle and bgNPC.VehicleTraffic then bgNPC.VehicleTraffic.Attach(decentvehicle) end
   self.ai = decentvehicle
 end

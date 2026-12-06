@@ -471,18 +471,27 @@ bgNPC.Test.Add('wanted.surrender_requires_time_after_escalation_and_walking_pace
   w.bgNPC.cfg.wanted.levels = {5, 5, 10, 10, 15}
   local ply = w.Entity('player')
   local speed, checks = 0, 0
-  function ply:Alive() return true end
-  function ply:GetWalkSpeed() return 200 end
-  function ply:GetVelocity() return Vector(speed, 0, 0) end
+  function ply:Alive()
+    return true
+  end
+
+  function ply:GetWalkSpeed()
+    return 200
+  end
+
+  function ply:GetVelocity()
+    return Vector(speed, 0, 0)
+  end
+
   w.player.GetAll = function() return {ply} end
   w.bgNPC.Actors.GetByTeam = function()
     checks = checks + 1
     return {}
   end
+
   local tick
   w.timer.Create = function(id, _, _, fn) if id == 'BGN_Surrender' then tick = fn end end
   w.Load('systems/arrest/sv_surrender.lua')
-
   local wanted = w.modules.wanted:AddWanted(ply)
   w.now = 120
   wanted:SetLevel(5)
@@ -540,21 +549,40 @@ bgNPC.Test.Add('teams.glide_shell_cannot_damage_its_own_vehicle_or_crew', functi
   local tank = w.Car(crew)
   local enemy = w.Entity('player')
   local shell = w.Entity('glide_projectile')
-  function shell:GetOwner() return tank end
-  function crew:Health() return self.vehicle_body.health end
-  function crew.npc:SetHealth(hp) self.health = hp end
-  function crew:ExitVehicle() end
-  crew.vehicle_body = {health = 100}
-  w.bgNPC.DVCars = {{
-    GetVehicle = function() return tank end,
-    GetPassengers = function() return {crew} end
-  }}
+  function shell:GetOwner()
+    return tank
+  end
+
+  function crew:Health()
+    return self.vehicle_body.health
+  end
+
+  function crew.npc:SetHealth(hp)
+    self.health = hp
+  end
+
+  function crew:ExitVehicle()
+  end
+
+  crew.vehicle_body = {
+    health = 100
+  }
+
+  w.bgNPC.DVCars = {
+    {
+      GetVehicle = function() return tank end,
+      GetPassengers = function() return {crew} end
+    }
+  }
 
   local blocked = w.hook.Run('EntityTakeDamage', tank, w.Damage(crew.npc, DMG_BLAST, shell))
   check(blocked == true and crew:Health() == 100, 'an own shell cannot damage the hull or be forwarded to the crew')
   crew:TakeVehicleDamage(10, crew.npc, shell)
   check(crew:Health() == 100, 'a direct splash hit also protects the seated crew')
-  function shell:GetOwner() return enemy end
+  function shell:GetOwner()
+    return enemy
+  end
+
   crew:TakeVehicleDamage(10, enemy, shell)
   check(crew:Health() == 90, 'a shell from elsewhere still damages the crew')
 end)

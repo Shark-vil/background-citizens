@@ -1,25 +1,50 @@
-bgNPC.Test.Add('n2money.missing_addon_does_not_load_model_on_death', function(check)
+﻿bgNPC.Test.Add('n2money.missing_addon_does_not_load_model_on_death', function(check)
   local drop, lookups, spawned
   for _, installed in ipairs({false, true}) do
     lookups, spawned = 0, nil
     local env = setmetatable({
-      GetConVar = function() return {GetBool = function() return true end} end,
+      GetConVar = function()
+        return {
+          GetBool = function() return true end
+        }
+      end,
       hook = {
         Add = function(_, _, callback) drop = callback end,
         Remove = function() drop = nil end
       },
-      scripted_ents = {GetList = function() return {ent_money = installed or nil} end},
-      util = {IsValidModel = function()
-        lookups = lookups + 1
-        return true
-      end},
-      ents = {Create = function(class)
-        spawned = class
-        return {SetPos = function() end, Spawn = function() end, SetNWString = function() end}
-      end},
+      scripted_ents = {
+        GetList = function()
+          return {
+            ent_money = installed or nil
+          }
+        end
+      },
+      util = {
+        IsValidModel = function()
+          lookups = lookups + 1
+          return true
+        end
+      },
+      ents = {
+        Create = function(class)
+          spawned = class
+          return {
+            SetPos = function() end,
+            Spawn = function() end,
+            SetNWString = function() end
+          }
+        end
+      },
       IsValid = function(ent) return ent ~= nil end,
-      bgNPC = {Util = {EntityTimer = function() end}}
-    }, {__index = _G})
+      bgNPC = {
+        Util = {
+          EntityTimer = function() end
+        }
+      }
+    }, {
+      __index = _G
+    })
+
     setfenv(assert(CompileFile('background_npcs_core/modules/sv_n2money_drop.lua')), env)()
     drop(nil, vector_origin, 5)
     if installed then

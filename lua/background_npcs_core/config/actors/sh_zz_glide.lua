@@ -1,6 +1,5 @@
--- The config stage runs before entity registration. Custom vehicle packs load after it.
+﻿-- The config stage runs before entity registration. Custom vehicle packs load after it.
 if not file.Exists('entities/base_glide_car/shared.lua', 'LUA') then return end
-
 local defaults = {
   citizen = {'gtav_dukes', 'gtav_gauntlet_classic', 'gtav_jb700', 'gtav_speedo', 'gtav_airbus', 'gtav_hauler'},
   taxi_driver = {'gtav_dukes'},
@@ -17,12 +16,14 @@ for role, classes in pairs(defaults) do
 end
 
 if not file.Exists('entities/gtav_rhino.lua', 'LUA') then return end
-
 bgNPC.cfg:SetActor('tank_driver', {
   enabled = true,
   inherit = 'police',
   class = 'npc_combine_s',
-  name = bgNPC.Util.Lang({default = 'Tank Crew', russian = 'Экипаж танка'}),
+  name = bgNPC.Util.Lang({
+    default = 'Tank Crew',
+    russian = 'Экипаж танка'
+  }),
   limit = 1,
   wanted_level = 5,
   respawn_delay = 30,
@@ -32,9 +33,5 @@ bgNPC.cfg:SetActor('tank_driver', {
   vehicles_random_color = false,
   vehicles_random_skin = false,
   vehicles_random_bodygroups = false,
-  validator = function(data)
-    return Glide ~= nil and DecentVehicleDestination ~= nil
-      and GetConVar('bgn_enable_dv_support'):GetBool()
-      and bgNPC.Config.GetWantedLevel(data) ~= nil
-  end,
+  validator = function(data) return Glide ~= nil and DecentVehicleDestination ~= nil and GetConVar('bgn_enable_dv_support'):GetBool() and bgNPC.Config.GetWantedLevel(data) ~= nil end,
 })

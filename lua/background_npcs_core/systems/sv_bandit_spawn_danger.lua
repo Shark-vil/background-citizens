@@ -1,6 +1,5 @@
-local areas = {}
+﻿local areas = {}
 local duration, radius_sqr = 60, 1500 ^ 2
-
 local function ClearAttacker(victim)
   for i = #areas, 1, -1 do
     if areas[i].attacker == victim then table.remove(areas, i) end

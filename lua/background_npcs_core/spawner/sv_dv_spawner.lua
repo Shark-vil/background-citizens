@@ -252,9 +252,7 @@ function bgNPC.Util.IsGlideCar(class)
 end
 
 function bgNPC.Util.VehicleClassExists(class)
-  return list.Get('Vehicles')[class] ~= nil
-    or (simfphys ~= nil and list.Get('simfphys_vehicles')[class] ~= nil)
-    or bgNPC.Util.IsGlideCar(class)
+  return list.Get('Vehicles')[class] ~= nil or (simfphys ~= nil and list.Get('simfphys_vehicles')[class] ~= nil) or bgNPC.Util.IsGlideCar(class)
 end
 
 function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, offset_ang)
@@ -327,9 +325,11 @@ function bgNPC:SpawnVehicleWithActor(actor, bypass, near)
     for _, class in ipairs(car_classes) do
       if bgNPC.Util.VehicleClassExists(class) then installed[#installed + 1] = class end
     end
+
     if #installed == 0 then return false end
     car_class = bgNPC.Table.Random(installed)
   end
+
   local spawn_pos = data.pos + Vector(0, 0, 50)
   if actor_type == 'medic' and bgNPC.Medics and bgNPC.Medics.IsBlocked(spawn_pos) then return false end
   local spawn_ang = data.ang
@@ -372,15 +372,15 @@ function bgNPC:SpawnVehicleWithActor(actor, bypass, near)
       else
         color = ColorRand()
       end
+
       car:SetColor(color)
-      duplicator.StoreEntityModifier(car, 'colour', {Color = color})
+      duplicator.StoreEntityModifier(car, 'colour', {
+        Color = color
+      })
     end
   end
 
-  if actor_type == 'tank_driver' then
-    car:SetColor(Color(92, 100, 79))
-  end
-
+  if actor_type == 'tank_driver' then car:SetColor(Color(92, 100, 79)) end
   if actor_data.vehicles_random_skin then
     local skin_count = car:SkinCount()
     if skin_count > 1 then car:SetSkin(math.random(0, skin_count - 1)) end

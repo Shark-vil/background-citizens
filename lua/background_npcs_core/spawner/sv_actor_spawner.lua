@@ -12,6 +12,7 @@ function bgNPC:ActorSpawnOnPosition(npc_type, position)
     if not target or not bgNPC:SpawnVehicleWithActor(actor, false, target) then actor:Remove() end
     return
   end
+
   if not bgNPC:EnterActorInExistVehicle(actor) then bgNPC:SpawnVehicleWithActor(actor) end
   -- actor:RandomState()
 end

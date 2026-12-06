@@ -633,6 +633,7 @@ bgNPC.Test.Add('conflicts.damage_witnesses', function(check)
     if from == witness.npc and to == player then traces = traces + 1 end
     return line_of_sight(from, to, ...)
   end
+
   w.hook.Run('PostEntityTakeDamage', victim.npc, w.Damage(player), true)
   check(traces == 0, 'a witness already reacting to the same attacker does not trace it again')
   witness.EqualStateGroup = function(_, group) return group == 'calm' end

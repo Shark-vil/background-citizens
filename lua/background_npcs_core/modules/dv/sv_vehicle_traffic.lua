@@ -383,6 +383,7 @@ local function Update(provider, now)
     Reset(ai, state, CurTime())
     return
   end
+
   if not retry and (state.failedPlans or 0) >= 2 and not state.mission and not IsValid(state.enemy) then
     local normal_path, normal_iterations = path, iterations
     local lanes = Traffic.AlternateLanes(ai)

@@ -127,7 +127,6 @@ end
 
 -- Decent Vehicle leaves MaxSpeed unset for Glide.
 local DEFAULT_PURSUIT_MAX_SPEED = 2500
-
 local function GetCustomNode(self, position, speed)
   return {
     Target = position,
@@ -163,6 +162,7 @@ local function FindPath(self, target_pos, enemy)
         return
       end
     end
+
     self.Waypoint = GetCustomNode(self, target_pos)
     self.Waypoint.bgnRhinoDirect = self.bgnRhino
     return
@@ -218,6 +218,7 @@ local function GetTarget(self)
         if not distance or dist < distance then nearest, distance = target, dist end
       end
     end
+
     if nearest then return nearest:GetPos(), nearest end
     return
   end
@@ -289,6 +290,7 @@ function ENT:DriveToWaypoint()
       self:SetSteering(-turn * math.min(angle / 45, 1))
       return
     end
+
     self.bgnRhinoTurning = nil
   end
   return self.BaseClass.DriveToWaypoint(self)
