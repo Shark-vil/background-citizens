@@ -26,6 +26,7 @@ bgNPC.cvar.bgn_cl_disable_hud_local = 0
 bgNPC.cvar.bgn_wanted_hud_text = 1
 bgNPC.cvar.bgn_wanted_hud_stars = 1
 bgNPC.cvar.bgn_wanted_impunity_limit = 5
+bgNPC.cvar.bgn_glide_tank_miss_chance = 60
 bgNPC.cvar.bgn_wanted_impunity_reduction_period = 10
 bgNPC.cvar.bgn_wanted_police_instantly = 1
 bgNPC.cvar.bgn_arrest_mode = 1
@@ -143,6 +144,7 @@ bgNPC.CVars.Register('bgn_wanted_level_up_period', bgNPC.cvar.bgn_wanted_level_u
 bgNPC.CVars.Register('bgn_wanted_hud_text', bgNPC.cvar.bgn_wanted_hud_text, 'Enables or disables the text about wanted time.')
 bgNPC.CVars.Register('bgn_wanted_hud_stars', bgNPC.cvar.bgn_wanted_hud_stars, 'Enables or disables drawing of stars in wanted mode.')
 bgNPC.CVars.Register('bgn_wanted_impunity_limit', bgNPC.cvar.bgn_wanted_impunity_limit, 'Sets the number of kills, on reaching which you are guaranteed to get a wanted level. The value "0" disables the option.')
+bgNPC.CVars.Register('bgn_glide_tank_miss_chance', bgNPC.cvar.bgn_glide_tank_miss_chance, 'Chance (0-100) that a BGN-controlled Glide Rhino fires beside its target.')
 bgNPC.CVars.Register('bgn_wanted_impunity_reduction_period', bgNPC.cvar.bgn_wanted_impunity_reduction_period, 'Sets the wanted in seconds after which players have their kill limit reduced by 1 number. The value "0" disables the option.')
 bgNPC.CVars.Register('bgn_wanted_police_instantly', bgNPC.cvar.bgn_wanted_police_instantly, 'If enabled, you instantly get a wanted level when killing actors from the "police" team.')
 bgNPC.CVars.Register('bgn_max_npc', bgNPC.cvar.bgn_max_npc, 'The maximum number of background NPCs on the map.')

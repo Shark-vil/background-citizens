@@ -6,6 +6,8 @@ Local 2.6.0 adds a white-only mode for random vehicle paint. See [actor settings
 
 Local 2.6.0 adds stock Glide vehicles, Glide-specific braking for turns, and a Rhino tank crew at wanted level 5. See [vehicles](systems/vehicles.md) and [wanted](systems/wanted.md).
 
+Local 2.6.0 gives the Rhino crew a configurable per-shell miss chance of 60% by default. See [wanted](systems/wanted.md).
+
 Local 2.6.0 change (publication not verified): actor firefights have a 1% lucky-bullet chance per eligible volley; see [brains](systems/brains.md).
 
 Current working tree: deaths of `bandits` temporarily block further `bandits` spawns nearby; see [gangs](systems/gangs.md).

@@ -1,9 +1,29 @@
 local Wanted = bgNPC.Modules.Get('wanted')
+local miss_chance = GetConVar('bgn_glide_tank_miss_chance')
 local interval = 0.1
 local aim = {}
 
 function aim:GlideGetAimPos()
   return self.pos
+end
+
+local function SetShotTarget(tank, target)
+  if not tank.bgnTankShotTarget then
+    local original = tank.GetTurretAimPosition
+    -- Glide calls this when firing the cannon, so the roll happens once per shell.
+    function tank:GetTurretAimPosition()
+      if IsValid(self:GetDriver()) or not bgNPC.Util.Chance(miss_chance:GetFloat()) then return original(self) end
+      local origin = self:GetTurretOrigin()
+      local target_pos = self.bgnTankShotTarget
+      local side = (target_pos - origin):Cross(vector_up):GetNormalized()
+      local sign = math.random(0, 1) == 0 and -1 or 1
+      -- Aim beyond the native shell's 350-unit blast radius.
+      local miss = target_pos + side * (sign * math.Rand(420, 520)) - vector_up * 96
+      local trace = util.TraceLine(self:GetTraceData(origin, miss))
+      return trace.Hit and trace.HitPos or miss
+    end
+  end
+  tank.bgnTankShotTarget = target
 end
 
 hook.Add('BGN_OnValidSpawnActor', 'BGN_GlideTankWantedLevel', function(actor_type, data)
@@ -46,6 +66,7 @@ timer.Create('BGN_GlideTankControl', interval, 0, function()
     local hit = trace.Entity
     local seat = enemy:IsPlayer() and enemy:GetVehicle() or NULL
     if trace.Hit and hit ~= enemy and (not IsValid(seat) or (hit ~= seat and hit ~= seat:GetParent())) then continue end
+    SetShotTarget(tank, aim.pos)
     tank:SetCreator(provider:GetVehicleAI())
     tank:SetInputBool(1, 'attack', true)
   end
