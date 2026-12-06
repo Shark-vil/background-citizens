@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Local version 2.7.0 updates `version.txt` and `bgNPC.VERSION`; publication is not verified.
+
 The 2.6.0 working tree makes repeat surrender offers opt-in through the Arrest menu or `bgn_arrest_surrender_retry`. See [arrest](systems/arrest.md#second-chance).
 
 Local 2.6.0 reserves the Glide driver seat while Decent Vehicle controls it and applies the parking brake when a living actor driver exits. See [vehicles](systems/vehicles.md).
