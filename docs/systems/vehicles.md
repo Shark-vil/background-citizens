@@ -6,6 +6,8 @@ Actor configs can list registered Glide car entity classes in `vehicles`, for ex
 
 With Glide installed, the default fleets include stock Glide vehicles alongside existing entries. Custom actor configs still override these lists. The spawner skips unavailable classes when choosing a vehicle.
 
+An active Decent Vehicle controller reserves the Glide driver seat. When a living actor driver exits, the server applies the parking brake and reduces horizontal speed by 80% after releasing the controller. If the driver dies, the car can coast.
+
 BGN-driven Glide cars have a 600 units/s speed cap. The Rhino uses 340 units/s. The driver lowers the cap toward 220 units/s when aligning with a waypoint or approaching a sharp turn. These limits apply only to Glide.
 
 Actors inside a Rhino take no damage while its chassis has health. Damage to the tank itself still applies.

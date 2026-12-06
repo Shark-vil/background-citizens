@@ -115,13 +115,26 @@ function VEHICLE:CanUse(actor)
 end
 
 -- Sets the driver actor. nil removes the driver and the AI.
-function VEHICLE:SetDriver(actor)
+function VEHICLE:SetDriver(actor, brake_on_exit)
   Assert.Arg(1, actor, 'actor|nil', 'VEHICLE:SetDriver')
   if not actor then
     if IsValid(self.ai) then self.ai:Remove() end
     if self.driver then self:RemovePassenger(self.driver) end
     self.ai = nil
     self.driver = nil
+    local car = self.vehicle
+    if brake_on_exit and IsValid(car) and car.IsGlideVehicle then
+      -- DV clears its inputs when its controller is removed.
+      timer.Simple(.1, function()
+        if not IsValid(car) or IsValid(car.DecentVehicle) or IsValid(car:GetDriver()) then return end
+        car:SetInputBool(1, 'handbrake', true)
+        local phys = car:GetPhysicsObject()
+        if not IsValid(phys) then return end
+        local velocity = phys:GetVelocity()
+        -- Glide's parking brake needs tire contact to slow the chassis.
+        phys:SetVelocity(Vector(velocity.x * .2, velocity.y * .2, velocity.z))
+      end)
+    end
     return
   end
 

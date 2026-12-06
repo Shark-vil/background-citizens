@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Local 2.6.0 reserves the Glide driver seat while Decent Vehicle controls it and applies the parking brake when a living actor driver exits. See [vehicles](systems/vehicles.md).
+
 Local 2.6.0 protects actors inside an intact Rhino from damage. See [vehicles](systems/vehicles.md).
 
 Local 2.6.0 fixes Rhino turns and pursuit targeting, protects its crew from its own shells, and improves the police response to moving wanted targets. See [wanted](systems/wanted.md), [vehicles](systems/vehicles.md) and [arrest](systems/arrest.md).

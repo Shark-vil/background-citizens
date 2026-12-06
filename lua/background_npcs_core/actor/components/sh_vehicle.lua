@@ -327,7 +327,7 @@ function Actor:ExitVehicle(forced, squeeze)
   end
 
   if provider.driver == self then
-    provider:SetDriver(nil)
+    provider:SetDriver(nil, true)
   else
     provider:RemovePassenger(self)
   end
