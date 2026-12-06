@@ -495,13 +495,18 @@ bgNPC.Test.Add('wanted.surrender_requires_time_after_escalation_and_walking_pace
   local wanted = w.modules.wanted:AddWanted(ply)
   w.now = 120
   wanted:SetLevel(5)
+  w.values.bgn_arrest_surrender_retry = 1
   w.now = 125
   tick()
-  check(checks == 0, 'a recent wanted increase keeps the police in pursuit')
+  check(checks == 0, 'enabled retries still wait after a wanted increase')
   w.now, speed = 131, 300
   tick()
-  check(checks == 0, 'the police keep pursuing a running player after the delay')
+  check(checks == 0, 'enabled retries still require walking pace')
   speed = 150
+  w.values.bgn_arrest_surrender_retry = 0
+  tick()
+  check(checks == 0, 'police do not offer a second chance while retries are disabled')
+  w.values.bgn_arrest_surrender_retry = 1
   tick()
   check(checks == 1, 'a player walking after the delay is eligible for a second chance')
 end)

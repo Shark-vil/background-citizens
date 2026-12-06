@@ -32,6 +32,7 @@ bgNPC.cvar.bgn_wanted_police_instantly = 1
 bgNPC.cvar.bgn_arrest_mode = 1
 bgNPC.cvar.bgn_arrest_time = 5
 bgNPC.cvar.bgn_arrest_time_limit = 20
+bgNPC.cvar.bgn_arrest_surrender_retry = 0
 bgNPC.cvar.bgn_arrest_surrender_delay = 10
 bgNPC.cvar.bgn_arrest_car_wait = 6
 bgNPC.cvar.bgn_arrest_car_time = 8
@@ -161,6 +162,7 @@ bgNPC.CVars.Register('bgn_point_z_limit', bgNPC.cvar.bgn_point_z_limit, 'Height 
 bgNPC.CVars.Register('bgn_arrest_mode', bgNPC.cvar.bgn_arrest_mode, 'Includes a player arrest module. Attention! It won\'t do anything in the sandbox. By default, there is only a DarkRP compatible hook. If you activate this module in an unsupported gamemode, then after the arrest the NPCs will exclude you from the list of targets.')
 bgNPC.CVars.Register('bgn_arrest_time', bgNPC.cvar.bgn_arrest_time, 'Sets the time allotted for your detention.')
 bgNPC.CVars.Register('bgn_arrest_time_limit', bgNPC.cvar.bgn_arrest_time_limit, 'Sets how long the police will ignore you during your arrest. If you refuse to obey after the lapse of time, they will start shooting at you.')
+bgNPC.CVars.Register('bgn_arrest_surrender_retry', bgNPC.cvar.bgn_arrest_surrender_retry, 'Allows police to offer players another chance to surrender during combat.')
 bgNPC.CVars.Register('bgn_arrest_surrender_delay', bgNPC.cvar.bgn_arrest_surrender_delay, 'Seconds after the last attack or wanted escalation before police can offer surrender again. The player must carry only safe weapons and move at walking speed or slower. 0 - disabled.')
 bgNPC.CVars.Register('bgn_arrest_car_wait', bgNPC.cvar.bgn_arrest_car_wait, 'A player standing still in a car with the police at it for this many seconds: they start breaking into the car. 0 - disabled.')
 bgNPC.CVars.Register('bgn_arrest_car_time', bgNPC.cvar.bgn_arrest_car_time, 'Seconds the police take to break into the car; the player still there is then arrested.')

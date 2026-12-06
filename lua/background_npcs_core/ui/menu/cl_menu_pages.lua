@@ -369,6 +369,7 @@ local MODULES = {
         decimals = 1
       })
 
+      page:Toggle('bgn_arrest_surrender_retry', '#bgn.settings.arrest.surrender_retry')
       page:Slider('bgn_arrest_surrender_delay', '#bgn.settings.arrest.surrender_delay', 0, 120, {
         decimals = 1
       })

@@ -10,7 +10,8 @@ Settings window: **Arrest**.
 | `bgn_arrest_mode` | `1` | the police try to arrest first |
 | `bgn_arrest_time` | `5` | seconds the detention takes |
 | `bgn_arrest_time_limit` | `20` | seconds to give up; then the police shoot |
-| `bgn_arrest_surrender_delay` | `10` | the second chance (below); `0` off |
+| `bgn_arrest_surrender_retry` | `0` | set to `1` to allow another surrender offer during combat |
+| `bgn_arrest_surrender_delay` | `10` | seconds before another offer when retries are enabled (`0` disables offers) |
 | `bgn_arrest_car_wait` | `6` | car break-in: seconds standing still in a car with the police at it; `0` off |
 | `bgn_arrest_car_time` | `8` | car break-in: seconds it takes, then the arrest |
 | `bgn_police_car_kill_time` | `30` | an actor in a car: seconds from the first police hit, then their next hit kills; `0` off |
@@ -63,7 +64,7 @@ hits every occupant for the full damage; a crash (`DMG_CRUSH`, `DMG_VEHICLE`) on
 
 ## Second chance
 
-`systems/arrest/sv_surrender.lua`: a player the police shoot at who carries only safe weapons (or nothing) and
+Enable **Offer another chance to surrender** in **Arrest** or set `bgn_arrest_surrender_retry 1` on the server. With arrest mode enabled, a player the police shoot at who carries only safe weapons (or nothing) and
 has hurt no one for `bgn_arrest_surrender_delay` seconds is offered an arrest again, even after a rampage or
 while wanted: every officer fighting the player switches to arrest (`police_surrender` voice line). Refusing
 within the time limit, or meeting the harm/escape conditions below, ends the chance. The next chance comes after

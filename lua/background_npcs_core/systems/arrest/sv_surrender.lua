@@ -7,6 +7,7 @@
 local ArrestModule = bgNPC.Modules.Get('player_arrest')
 local Wanted = bgNPC.Modules.Get('wanted')
 local cvar_mode = GetConVar('bgn_arrest_mode')
+local cvar_retry = GetConVar('bgn_arrest_surrender_retry')
 local cvar_delay = GetConVar('bgn_arrest_surrender_delay')
 local cvar_safe = GetConVar('bgn_arrest_safe_weapons')
 local cvar_time_limit = GetConVar('bgn_arrest_time_limit')
@@ -55,7 +56,7 @@ end)
 
 timer.Create('BGN_Surrender', 1, 0, function()
   local delay = cvar_delay:GetFloat()
-  if delay <= 0 or not cvar_mode:GetBool() then return end
+  if delay <= 0 or not cvar_mode:GetBool() or not cvar_retry:GetBool() then return end
   local now = CurTime()
   for _, ply in ipairs(player.GetAll()) do
     if not ply:Alive() or (ply.bgn_surrender_next or 0) > now then continue end
