@@ -1,5 +1,9 @@
 # Version history and documentation baseline
 
+Local 2.6.0 adds server-side spawning of Glide cars configured for actors. Driving uses Decent Vehicle's Glide support. See [vehicles](systems/vehicles.md).
+
+Local 2.6.0 adds a white-only mode for random vehicle paint. See [actor settings](tutorials/Actor-Config-Settings.md#vehicles_random_color).
+
 Local 2.6.0 change (publication not verified): actor firefights have a 1% lucky-bullet chance per eligible volley; see [brains](systems/brains.md).
 
 Current working tree: deaths of `bandits` temporarily block further `bandits` spawns nearby; see [gangs](systems/gangs.md).

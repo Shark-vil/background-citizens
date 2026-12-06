@@ -349,18 +349,23 @@ function bgNPC:SpawnVehicleWithActor(actor, bypass, near)
   end
 
   if actor_data.vehicles_random_color then
-    local vehicles_strict_color_chance = actor_data.vehicles_strict_color_chance or 0
-    if not bgNPC.Util.Chance(vehicles_strict_color_chance) then
-      car:SetColor(ColorRand())
-    else
-      local r, g, b = math.random(50, 190), math.random(50, 190), math.random(50, 190)
-      car:SetColor(Color(r, g, b))
+    local original = car:GetColor()
+    if actor_data.vehicles_random_color ~= 'white' or (original.r == 255 and original.g == 255 and original.b == 255) then
+      local color
+      if bgNPC.Util.Chance(actor_data.vehicles_strict_color_chance or 0) then
+        local r, g, b = math.random(50, 190), math.random(50, 190), math.random(50, 190)
+        color = Color(r, g, b)
+      else
+        color = ColorRand()
+      end
+      car:SetColor(color)
+      duplicator.StoreEntityModifier(car, 'colour', {Color = color})
     end
   end
 
   if actor_data.vehicles_random_skin then
     local skin_count = car:SkinCount()
-    if skin_count ~= 0 then car:SetSkin(math.random(1, skin_count)) end
+    if skin_count > 1 then car:SetSkin(math.random(0, skin_count - 1)) end
   end
 
   if actor_data.vehicles_random_bodygroups then
