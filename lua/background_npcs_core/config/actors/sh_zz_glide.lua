@@ -29,6 +29,7 @@ bgNPC.cfg:SetActor('tank_driver', {
   respawn_delay = 30,
   vehicles = {'gtav_rhino'},
   max_vehicle = 1,
+  protected_vehicle_crew = true,
   weapons = {},
   vehicles_random_color = false,
   vehicles_random_skin = false,

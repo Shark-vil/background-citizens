@@ -8,6 +8,8 @@ With Glide installed, the default fleets include stock Glide vehicles alongside 
 
 BGN-driven Glide cars have a 600 units/s speed cap. The Rhino uses 340 units/s. The driver lowers the cap toward 220 units/s when aligning with a waypoint or approaching a sharp turn. These limits apply only to Glide.
 
+Actors inside a Rhino take no damage while its chassis has health. Damage to the tank itself still applies.
+
 Armed occupants in a police pursuit update their aim and check line of sight for every shot. The next burst can start half a second after the preceding burst ends.
 
 ## Character identity and damage

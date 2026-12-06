@@ -585,6 +585,16 @@ bgNPC.Test.Add('teams.glide_shell_cannot_damage_its_own_vehicle_or_crew', functi
 
   crew:TakeVehicleDamage(10, enemy, shell)
   check(crew:Health() == 90, 'a shell from elsewhere still damages the crew')
+  function tank:GetChassisHealth() return self.chassis_health end
+  crew.data.protected_vehicle_crew = true
+  tank.chassis_health = 100
+  local result = w.hook.Run('EntityTakeDamage', tank, w.Damage(enemy, DMG_BULLET, enemy))
+  crew:TakeVehicleDamage(10, enemy, enemy)
+  check(result ~= true and crew:Health() == 90, 'an intact Rhino protects its crew without blocking hull damage')
+  check(not crew:ShouldExitVehicle(), 'protected crew stays inside an intact vehicle')
+  tank.chassis_health = 0
+  crew:TakeVehicleDamage(10, enemy, enemy)
+  check(crew:Health() == 80, 'crew can take damage after the Rhino is destroyed')
 end)
 
 bgNPC.Test.Add('teams.ordinary_kill_does_not_remove_civilian_team', function(check)

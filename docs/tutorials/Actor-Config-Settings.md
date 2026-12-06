@@ -159,6 +159,10 @@ enter_to_exist_vehicle_chance = 10
 vehicles_strict_color_chance = 25
 ```
 
+## protected_vehicle_crew
+
+Set `protected_vehicle_crew = true` for actors who should stay inside a vehicle and take no damage while it is intact. Vehicle chassis health is used when available, followed by vehicle health; vehicles without a health value protect occupants until removed. Forced exits remain possible. The default is `false`.
+
 ## vehicles_random_color
 - *boolean / string*
 - On the server, `true` randomly tints each vehicle spawned for the actor. Use `'white'` to tint only vehicles whose initial entity RGB is white (255, 255, 255). Reserve this mode for standard vehicles whose body materials respond to the Color tool.
