@@ -41,11 +41,6 @@ local function RefuseGlideDriver(ply, car, seat_index)
 end
 
 hook.Add('Glide_CanEnterVehicle', 'BGN_ReserveDVDriverSeat', RefuseGlideDriver)
-hook.Add('Glide_CanSwitchSeat', 'BGN_ReserveDVDriverSeat', function(ply, seat_index)
-  return RefuseGlideDriver(ply, ply:GlideGetVehicle(), seat_index)
-end)
-
+hook.Add('Glide_CanSwitchSeat', 'BGN_ReserveDVDriverSeat', function(ply, seat_index) return RefuseGlideDriver(ply, ply:GlideGetVehicle(), seat_index) end)
 -- Glide can enter a seat directly through Player:EnterVehicle, bypassing the entry hook.
-hook.Add('Glide_OnEnterVehicle', 'BGN_ReserveDVDriverSeat', function(ply, car, seat_index)
-  if RefuseGlideDriver(ply, car, seat_index) == false then ply:ExitVehicle() end
-end)
+hook.Add('Glide_OnEnterVehicle', 'BGN_ReserveDVDriverSeat', function(ply, car, seat_index) if RefuseGlideDriver(ply, car, seat_index) == false then ply:ExitVehicle() end end)

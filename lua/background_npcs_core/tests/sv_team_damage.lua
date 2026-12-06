@@ -590,7 +590,10 @@ bgNPC.Test.Add('teams.glide_shell_cannot_damage_its_own_vehicle_or_crew', functi
 
   crew:TakeVehicleDamage(10, enemy, shell)
   check(crew:Health() == 90, 'a shell from elsewhere still damages the crew')
-  function tank:GetChassisHealth() return self.chassis_health end
+  function tank:GetChassisHealth()
+    return self.chassis_health
+  end
+
   crew.data.protected_vehicle_crew = true
   tank.chassis_health = 100
   local result = w.hook.Run('EntityTakeDamage', tank, w.Damage(enemy, DMG_BULLET, enemy))
