@@ -1,11 +1,12 @@
 ﻿local n2_money_exists = nil
 local money_model = 'models/props/cs_assault/money.mdl'
 local cvar_bgn_module_n2money = GetConVar('bgn_module_n2money')
-hook.Add('BGN_DropMoney', 'BGN_n2MoneyNPCDropMoney', function(actor, pos, money)
+hook.Add('BGN_DropMoney', 'BGN_n2MoneyNPCDropMoney', function(_, pos, money)
   if not cvar_bgn_module_n2money:GetBool() then return end
   if not n2_money_exists then
     n2_money_exists = scripted_ents.GetList()['ent_money'] ~= nil
-    if not util.IsValidModel(money_model) then
+    -- A model lookup can load CSS resources on the first kill, even without nMoney2.
+    if n2_money_exists and not util.IsValidModel(money_model) then
       n2_money_exists = false
       bgNPC.Util.Warning('"nMoney2" will not work without CSS content!')
     end

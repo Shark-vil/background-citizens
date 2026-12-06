@@ -7,11 +7,14 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
     local attacker, target = hit_attacker, hit_target
     local npc = actor:GetNPC()
     if npc == target or npc == attacker then continue end
-    if not bgNPC.Combat.CanWitness(actor, attacker) then continue end
     local is_team_target = actor:HasTeam(target)
     local is_team_attacker = actor:HasTeam(attacker)
     if is_team_target and is_team_attacker then continue end
     if not is_team_target and not is_team_attacker and not actor:HasTeam('residents') and not actor:HasTeam('police') then continue end
+    local calm = actor:EqualStateGroup('calm')
+    -- When only the victim is an ally, ResolveEnemy always picks the attacker.
+    if is_team_target and not calm and actor:HasEnemy(attacker) then continue end
+    if not bgNPC.Combat.CanWitness(actor, attacker) then continue end
     if not is_team_target and is_team_attacker then
       local save_attacker = attacker
       attacker = target
@@ -20,6 +23,7 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
 
     local enemy = bgNPC.Combat.ResolveEnemy(actor, target, attacker)
     if not IsValid(enemy) then continue end
+    if not calm and actor:HasEnemy(enemy) then continue end
     -- picked after the witness check: a planning brain plans per pick
     local reaction = actor:GetReactionForProtect(enemy)
     actor:SetReaction(reaction)

@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Local 2.6.0 performance fix (publication not verified): the optional nMoney2 integration no longer checks the Counter-Strike: Source money model on the first kill when nMoney2 is absent. Damage witnesses already reacting to the selected enemy skip the repeated protection reaction. See [conflicts](systems/wanted.md#conflict-memory-and-witnesses).
+
 Local 2.6.0 fix (publication not verified): automatic custom navigation extends through existing nodes around all players and keeps progress in memory until map reload, as in Legacy; it no longer autosaves route files. Authored routes remain protected. Spawn clearance checks real prop collision instead of map-sized prop bounds, restoring NPC/NextBot spawning on `gm_exper_10`. See [navigation](systems/navigation.md).
 
 Local 2.6.0 performance fix (publication not verified): moving NextBots run the engine path follower update every 0.2 s instead of every tick, and walk to the current flat path segment between updates. Climbs, jumps, ladders and segment ends still update at once. On `gm_exper_10`, where world hull traces are about 25 times slower than on `gm_construct`, 36 actors went from 16 to 42 FPS.

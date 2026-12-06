@@ -34,6 +34,8 @@ Before blaming an initiator, every actor applies the common-enemy rule: if the d
 
 Damage witnesses must see the attacker within 2500 units, with LOS and, for attacking actors, FOV. Seeing only the victim or knowing wanted status does not bypass this. Other teams protect their allies; residents/police also resolve conflicts between outsiders. Enemy assignment and wanted status are separate. `CallForHelp` shares a threat with teammates within 1000 units who see the caller, without requiring enemy visibility or FOV; periodic sharing keeps its existing team/gang rules.
 
+Non-calm witnesses that already know the selected enemy skip the repeat reaction to confirmed damage. Calm witnesses can still react to a known enemy.
+
 Records expire after 60 seconds without damage or LOS between the participants (either direction, no FOV). Death, completed arrest and wanted removal clear every record involving that entity in either role. DV body replacement transfers both roles and the impunity counter. This memory is server-only, not a client snapshot.
 
 ## Initial wanted assignment
