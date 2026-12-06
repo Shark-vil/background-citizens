@@ -84,6 +84,11 @@ function VEHICLE:Initialize()
   BGN_VEHICLE:OverrideVehicle(decentvehicle)
   decentvehicle:Spawn()
   decentvehicle:Activate()
+  if self.actor_type == 'tank_driver' and vehicle:GetClass() == 'gtav_rhino' then
+    decentvehicle.bgnRhino = true
+    decentvehicle.Preference.StopInfrontofPerson = false
+    decentvehicle.Preference.GobackTime = 2
+  end
   if vehicle.IsGlideVehicle and IsValid(vehicle.seats[1]) then
     local seat = vehicle.seats[1]
     if seat.DecentVehicle == decentvehicle then

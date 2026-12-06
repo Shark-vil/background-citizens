@@ -20,6 +20,7 @@ function ASSET:Instance(ent)
   -- public.time = wanted_time
   public.wait_time = wanted_time
   public.level = 1
+  public.escalated_at = CurTime()
   public.level_max = 5
   public.next_kill_update = bgNPC.cfg.wanted.levels[1]
   function public:Rebind(target)
@@ -48,6 +49,7 @@ function ASSET:Instance(ent)
       level = self.level_max
     end
 
+    if level > self.level then self.escalated_at = CurTime() end
     self.level = level
     if SERVER then bgNPC.Net.Send('bgn_module_wanted_UpdateLevel', nil, ent, self.level) end
     local cfg_kills = bgNPC.cfg.wanted.levels[self.level]
@@ -58,6 +60,7 @@ function ASSET:Instance(ent)
     if not GetConVar('bgn_wanted_level'):GetBool() then return end
     if self.level + 1 <= self.level_max then
       self.level = self.level + 1
+      self.escalated_at = CurTime()
       if SERVER then bgNPC.Net.Send('bgn_module_wanted_UpdateLevel', nil, ent, self.level) end
       local cfg_kills = bgNPC.cfg.wanted.levels[self.level]
       self.next_kill_update = self.next_kill_update + cfg_kills

@@ -183,6 +183,10 @@ local function World()
       return self.pos
     end
 
+    function ent:GetClass()
+      return self.kind
+    end
+
     function ent:Health()
       return self.health
     end
@@ -461,6 +465,38 @@ bgNPC.Test.Add('teams.stale_resident_wanted_is_removed', function(check)
   check(not w.modules.wanted:HasWanted(citizen.npc), 'the regular cleanup removes a stale resident wanted entry')
 end)
 
+bgNPC.Test.Add('wanted.surrender_requires_time_after_escalation_and_walking_pace', function(check)
+  local w = World()
+  w.values.bgn_arrest_mode, w.values.bgn_arrest_surrender_delay = 1, 10
+  w.bgNPC.cfg.wanted.levels = {5, 5, 10, 10, 15}
+  local ply = w.Entity('player')
+  local speed, checks = 0, 0
+  function ply:Alive() return true end
+  function ply:GetWalkSpeed() return 200 end
+  function ply:GetVelocity() return Vector(speed, 0, 0) end
+  w.player.GetAll = function() return {ply} end
+  w.bgNPC.Actors.GetByTeam = function()
+    checks = checks + 1
+    return {}
+  end
+  local tick
+  w.timer.Create = function(id, _, _, fn) if id == 'BGN_Surrender' then tick = fn end end
+  w.Load('systems/arrest/sv_surrender.lua')
+
+  local wanted = w.modules.wanted:AddWanted(ply)
+  w.now = 120
+  wanted:SetLevel(5)
+  w.now = 125
+  tick()
+  check(checks == 0, 'a recent wanted increase keeps the police in pursuit')
+  w.now, speed = 131, 300
+  tick()
+  check(checks == 0, 'the police keep pursuing a running player after the delay')
+  speed = 150
+  tick()
+  check(checks == 1, 'a player walking after the delay is eligible for a second chance')
+end)
+
 bgNPC.Test.Add('teams.ramming_police_on_foot_keeps_the_driver_allied', function(check)
   local w = World()
   local driver, police = w.Actor({'residents'}), w.Actor({'residents', 'police'})
@@ -494,6 +530,33 @@ bgNPC.Test.Add('teams.friendly_police_hits_do_not_execute_a_seated_citizen', fun
 
   citizen:TakeVehicleDamage(1, police.npc, police.npc)
   check(citizen:Health() == 99 and citizen.state == 'idle' and citizen:HasNoEnemies(), 'allowed friendly health damage never activates the police driver-execution timer')
+end)
+
+bgNPC.Test.Add('teams.glide_shell_cannot_damage_its_own_vehicle_or_crew', function(check)
+  local w = World()
+  w.Load('actor/components/sh_vehicle.lua')
+  w.Load('modules/dv/sv_car_damage_reaction.lua')
+  local crew = w.Actor({'police'})
+  local tank = w.Car(crew)
+  local enemy = w.Entity('player')
+  local shell = w.Entity('glide_projectile')
+  function shell:GetOwner() return tank end
+  function crew:Health() return self.vehicle_body.health end
+  function crew.npc:SetHealth(hp) self.health = hp end
+  function crew:ExitVehicle() end
+  crew.vehicle_body = {health = 100}
+  w.bgNPC.DVCars = {{
+    GetVehicle = function() return tank end,
+    GetPassengers = function() return {crew} end
+  }}
+
+  local blocked = w.hook.Run('EntityTakeDamage', tank, w.Damage(crew.npc, DMG_BLAST, shell))
+  check(blocked == true and crew:Health() == 100, 'an own shell cannot damage the hull or be forwarded to the crew')
+  crew:TakeVehicleDamage(10, crew.npc, shell)
+  check(crew:Health() == 100, 'a direct splash hit also protects the seated crew')
+  function shell:GetOwner() return enemy end
+  crew:TakeVehicleDamage(10, enemy, shell)
+  check(crew:Health() == 90, 'a shell from elsewhere still damages the crew')
 end)
 
 bgNPC.Test.Add('teams.ordinary_kill_does_not_remove_civilian_team', function(check)

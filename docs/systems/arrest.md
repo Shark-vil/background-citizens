@@ -69,6 +69,8 @@ while wanted: every officer fighting the player switches to arrest (`police_surr
 within the time limit, or meeting the harm/escape conditions below, ends the chance. The next chance comes after
 time limit + delay. Hook: `BGN_PlayerSurrenderChance(ply, police_actor)`.
 
+Receiving or gaining a wanted level restarts the delay before the second chance. The offer requires movement at walking speed or slower.
+
 Fist fights never lead to shooting: the police arrest both fighters ([Conversations](./conversations.md)).
 
 

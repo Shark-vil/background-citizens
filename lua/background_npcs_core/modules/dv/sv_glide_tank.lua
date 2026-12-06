@@ -1,4 +1,3 @@
-local Wanted = bgNPC.Modules.Get('wanted')
 local miss_chance = GetConVar('bgn_glide_tank_miss_chance')
 local interval = 0.1
 local aim = {}
@@ -45,11 +44,10 @@ timer.Create('BGN_GlideTankControl', interval, 0, function()
 
     if IsValid(tank:GetDriver()) then continue end
     if tank:GetInputBool(1, 'attack') then tank:SetInputBool(1, 'attack', false) end
-    local actor = provider:GetDriver()
-    if not actor or tank:WaterLevel() >= 2 or tank:GetChassisHealth() <= 0 then continue end
-    local enemy = actor:GetNearEnemy()
-    local wanted = IsValid(enemy) and Wanted:GetWanted(enemy)
-    if not wanted or wanted.level < level or enemy:Health() <= 0 then continue end
+    local actor, ai = provider:GetDriver(), provider:GetVehicleAI()
+    if not actor or actor.hold_fire or tank:WaterLevel() >= 2 or tank:GetChassisHealth() <= 0 then continue end
+    local enemy = ai.EnemyTarget
+    if not IsValid(enemy) or enemy:Health() <= 0 then continue end
 
     local origin = tank:GetTurretOrigin()
     aim.pos = enemy:WorldSpaceCenter()
@@ -67,7 +65,7 @@ timer.Create('BGN_GlideTankControl', interval, 0, function()
     local seat = enemy:IsPlayer() and enemy:GetVehicle() or NULL
     if trace.Hit and hit ~= enemy and (not IsValid(seat) or (hit ~= seat and hit ~= seat:GetParent())) then continue end
     SetShotTarget(tank, aim.pos)
-    tank:SetCreator(provider:GetVehicleAI())
+    tank:SetCreator(ai)
     tank:SetInputBool(1, 'attack', true)
   end
 end)

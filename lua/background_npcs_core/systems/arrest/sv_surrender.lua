@@ -1,10 +1,11 @@
 ﻿--[[
-	A second chance to give up: a player the police shoot at who now carries only safe weapons
+	A second chance to give up: a player moving at walking speed or slower, who now carries only safe weapons
 	(bgn_arrest_safe_weapons, or nothing) and has not hurt anyone for bgn_arrest_surrender_delay seconds
 	is offered an arrest again, even after a rampage or while wanted. Refusing (bgn_arrest_time_limit)
 	or attacking again ends it like any arrest: the police open fire. The next chance comes after another delay.
 --]]
 local ArrestModule = bgNPC.Modules.Get('player_arrest')
+local Wanted = bgNPC.Modules.Get('wanted')
 local cvar_mode = GetConVar('bgn_arrest_mode')
 local cvar_delay = GetConVar('bgn_arrest_surrender_delay')
 local cvar_safe = GetConVar('bgn_arrest_safe_weapons')
@@ -57,7 +58,11 @@ timer.Create('BGN_Surrender', 1, 0, function()
   if delay <= 0 or not cvar_mode:GetBool() then return end
   local now = CurTime()
   for _, ply in ipairs(player.GetAll()) do
-    if not ply:Alive() or (ply.bgn_surrender_next or 0) > now or now - (ply.bgn_last_attack or 0) < delay then continue end
+    if not ply:Alive() or (ply.bgn_surrender_next or 0) > now then continue end
+    local wanted = Wanted:GetWanted(ply)
+    local last_threat = math.max(ply.bgn_last_attack or 0, wanted and wanted.escalated_at or 0)
+    if now - last_threat < delay then continue end
+    if ply:GetVelocity():Length2DSqr() > ply:GetWalkSpeed() ^ 2 then continue end
     if ArrestModule:CanArrest(ply) then -- already being arrested
       continue
     end

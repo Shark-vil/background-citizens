@@ -301,7 +301,7 @@ local function Update(provider, now)
     local driver = provider:GetDriver()
     if state.mission and (not driver or not isvector(driver.drive_target_pos) or driver.drive_target_pos:DistToSqr(state.mission) > 300 ^ 2) then
       Reset(ai, state, now)
-    elseif state.enemy and (not driver or not IsValid(state.enemy) or driver:GetNearEnemy() ~= state.enemy or state.enemy:GetPos():DistToSqr(state.enemyPos) > 400 ^ 2) then
+    elseif state.enemy and (not driver or not IsValid(state.enemy) or ai.EnemyTarget ~= state.enemy or state.enemy:GetPos():DistToSqr(state.enemyPos) > 400 ^ 2) then
       Reset(ai, state, now)
     end
 
@@ -326,6 +326,12 @@ local function Update(provider, now)
   end
 
   if not ai.Waypoint or ScheduledStop(ai, now) then
+    Reset(ai, state, now)
+    return
+  end
+
+  local phys = ai.bgnRhinoTurning and car:GetPhysicsObject()
+  if IsValid(phys) and math.abs(phys:GetAngleVelocity().z) > 5 then
     Reset(ai, state, now)
     return
   end
@@ -367,12 +373,16 @@ local function Update(provider, now)
   state.mode, state.waypoint, state.lane, state.retryLane = 'planning', ai.Waypoint, retry, nil
   local driver = provider:GetDriver()
   state.mission = driver and driver.drive_target_pos
-  local enemy = driver and ai.IsTargetExists and not state.mission and driver:GetNearEnemy()
+  local enemy = driver and ai.IsTargetExists and not state.mission and ai.EnemyTarget
   if IsValid(enemy) then state.enemy, state.enemyPos = enemy, enemy:GetPos() end
   state.geometry = Geometry(ai)
   if retry then goal = retry.to.Target + Vector(0, 0, state.geometry.ride) end
   local path, iterations = Traffic.Plan(ai, goal, state.geometry, retry and retry.direction)
-  if not IsValid(ai) or not IsValid(car) then return end
+  if not IsValid(ai) or not IsValid(car) or state.mode ~= 'planning' then return end
+  if state.waypoint ~= ai.Waypoint then
+    Reset(ai, state, CurTime())
+    return
+  end
   if not retry and (state.failedPlans or 0) >= 2 and not state.mission and not IsValid(state.enemy) then
     local normal_path, normal_iterations = path, iterations
     local lanes = Traffic.AlternateLanes(ai)
