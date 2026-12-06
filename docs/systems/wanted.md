@@ -12,6 +12,8 @@ Sources: `systems/wanted/`, `config/states/sh_wanted.lua`. The server owns wante
 | `bgn_wanted_impunity_limit` | `5` | Impunity threshold used by wanted actions. |
 | `bgn_wanted_impunity_reduction_period` | `10` | Seconds between impunity reductions. |
 
+With Glide, Decent Vehicle support and road waypoints, the server can deploy one Rhino crew at wanted level 5. The crew pursues by road and fires the cannon at a level-5 enemy when the turret is aligned and the shot is clear. The tank is removed once no target remains at level 5.
+
 Kills, witnesses, police calls and arrest refusal feed wanted handling. Ignored/arrested players and resident/medic actors are excluded from new wanted entries. Actor wanted identity survives DV body replacement. While any resident is within 600 units of the target or sees it within `bgn_wanted_detection_radius`, the timer is reset every second and does not run, for players and actors alike; a car the target sits in counts as the target for the sight check. A non-player wanted target that stays 15 seconds outside every player's field of view, or farther than half of `bgn_spawn_radius_visibility` (obstacles are not checked), is dropped; this is separate from player wanted expiry and population removal.
 
 Residents and police sharing a team cannot become enemies through an ordinary hit or kill. Friendly hits do not start fear, help, arrest or crime reporting; `bgn_team_damage` controls health damage only. `AddWanted` rejects resident actors, and regular cleanup removes stale resident entries. `SetTeam`/`AddTeam` reconcile mutual enemy lists immediately; becoming a resident clears wanted, and joining the primary officer's team clears that actor's arrest.

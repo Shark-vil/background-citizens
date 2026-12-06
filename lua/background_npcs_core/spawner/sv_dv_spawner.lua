@@ -251,6 +251,12 @@ function bgNPC.Util.IsGlideCar(class)
   return Glide ~= nil and scripted_ents.IsBasedOn(class, 'base_glide_car')
 end
 
+function bgNPC.Util.VehicleClassExists(class)
+  return list.Get('Vehicles')[class] ~= nil
+    or (simfphys ~= nil and list.Get('simfphys_vehicles')[class] ~= nil)
+    or bgNPC.Util.IsGlideCar(class)
+end
+
 function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, offset_ang)
   local simfphys_list = list.Get('simfphys_vehicles')
   local vehicles_list = list.Get('Vehicles')
@@ -301,7 +307,7 @@ function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, off
   end
 end
 
--- @param near Player|nil spawn close to this player (a pursuit) instead of a random one
+-- @param near Entity|nil spawn close to this pursuit target instead of a random player
 function bgNPC:SpawnVehicleWithActor(actor, bypass, near)
   if not GetConVar('bgn_enable_dv_support'):GetBool() then return false end
   local dvd = DecentVehicleDestination
@@ -316,6 +322,14 @@ function bgNPC:SpawnVehicleWithActor(actor, bypass, near)
   if not data then return false end
   local npc = actor:GetNPC()
   local car_class = bgNPC.Table.Random(car_classes)
+  if not bgNPC.Util.VehicleClassExists(car_class) then
+    local installed = {}
+    for _, class in ipairs(car_classes) do
+      if bgNPC.Util.VehicleClassExists(class) then installed[#installed + 1] = class end
+    end
+    if #installed == 0 then return false end
+    car_class = bgNPC.Table.Random(installed)
+  end
   local spawn_pos = data.pos + Vector(0, 0, 50)
   if actor_type == 'medic' and bgNPC.Medics and bgNPC.Medics.IsBlocked(spawn_pos) then return false end
   local spawn_ang = data.ang
@@ -363,6 +377,10 @@ function bgNPC:SpawnVehicleWithActor(actor, bypass, near)
     end
   end
 
+  if actor_type == 'tank_driver' then
+    car:SetColor(Color(92, 100, 79))
+  end
+
   if actor_data.vehicles_random_skin then
     local skin_count = car:SkinCount()
     if skin_count > 1 then car:SetSkin(math.random(0, skin_count - 1)) end
@@ -389,6 +407,13 @@ function bgNPC:SpawnVehicleWithActor(actor, bypass, near)
     car:SetColor(ColorAlpha(original_color, 255))
     npc:SetPos(ent:GetPos())
     actor:EnterVehicle(ent)
+    if actor_type == 'tank_driver' then
+      bgNPC.Util.EntityTimer(ent, 'tank_boarded', 1, 1, function(tank)
+        if vehicle_provider:GetDriver() == actor then return end
+        tank:Remove()
+        actor:Remove()
+      end)
+    end
   end)
   return true
 end

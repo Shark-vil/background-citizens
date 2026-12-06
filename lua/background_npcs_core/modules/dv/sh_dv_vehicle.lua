@@ -84,6 +84,13 @@ function VEHICLE:Initialize()
   BGN_VEHICLE:OverrideVehicle(decentvehicle)
   decentvehicle:Spawn()
   decentvehicle:Activate()
+  if vehicle.IsGlideVehicle and IsValid(vehicle.seats[1]) then
+    local seat = vehicle.seats[1]
+    if seat.DecentVehicle == decentvehicle then
+      -- Glide expects the engine driver seat to report a player. DV holds its own driver on the chassis.
+      seat.DecentVehicle = nil
+    end
+  end
   if vehicle.isBgnVehicle and bgNPC.VehicleTraffic then bgNPC.VehicleTraffic.Attach(decentvehicle) end
   self.ai = decentvehicle
 end
@@ -96,6 +103,7 @@ function VEHICLE:GetDriver()
 end
 
 function VEHICLE:CanUse(actor)
+  if self.actor_type == 'tank_driver' then return IsValid(self.vehicle) and actor:GetType() == 'tank_driver' end
   return IsValid(self.vehicle) and (not self.vehicle.bgnPoliceVehicle or actor:HasTeam('police'))
 end
 
@@ -129,6 +137,7 @@ end
 
 local function FindFreeSeat(vehicle)
   for index, ent in ipairs(vehicle:GetChildren()) do
+    if vehicle.IsGlideVehicle and ent == vehicle.seats[1] then continue end
     if ent:GetClass() == 'prop_vehicle_prisoner_pod' and not IsValid(ent:GetDriver()) then return ent, index end
   end
 end
@@ -341,17 +350,34 @@ function BGN_VEHICLE:OverrideVehicle(decentvehicle)
   if not original_GetCurrentMaxSpeed then return end
   function decentvehicle:GetCurrentMaxSpeed()
     local limit = self.Waypoint and self.Waypoint.SpeedLimit
-    if not limit then return original_GetCurrentMaxSpeed(self) end
     local provider = self.bgnProvider or BGN_VEHICLE:GetVehicleProvider(self)
     local actor = provider and provider:GetDriver()
-    if not actor then return original_GetCurrentMaxSpeed(self) end
-    local state_group = actor:GetStateGroupName()
-    if not isstring(state_group) then return original_GetCurrentMaxSpeed(self) end
-    local new_limit = limit
-    if actor.vehicle_speed and actor.vehicle_speed[state_group] then new_limit = actor.vehicle_speed[state_group] end
-    if actor.vehicle_multiply_speed and actor.vehicle_multiply_speed[state_group] then new_limit = new_limit * actor.vehicle_multiply_speed[state_group] end
-    if new_limit ~= limit then return original_GetCurrentMaxSpeed(self) * new_limit / math.max(limit, 1) end
-    return original_GetCurrentMaxSpeed(self)
+    local state_group = actor and actor:GetStateGroupName()
+    local speed = original_GetCurrentMaxSpeed(self)
+    if limit and isstring(state_group) then
+      local new_limit = actor.vehicle_speed and actor.vehicle_speed[state_group] or limit
+      local multiplier = actor.vehicle_multiply_speed and actor.vehicle_multiply_speed[state_group] or 1
+      new_limit = new_limit * multiplier
+      if new_limit ~= limit then speed = speed * new_limit / math.max(limit, 1) end
+    end
+
+    local car = self.v
+    if not IsValid(car) or not car.IsGlideVehicle or not self.Waypoint then return speed end
+    local cap = car.VehicleType == Glide.VEHICLE_TYPE.TANK and 340 or 600
+    local pos = car:WorldSpaceCenter()
+    local approach = self.Waypoint.Target - pos
+    approach.z = 0
+    local heading = car:GetForward():Dot(approach:GetNormalized())
+    local turn = math.Clamp((1 - heading) * 1.6, 0, 1)
+    if self.NextWaypoint then
+      local incoming = self.PrevWaypoint and (self.Waypoint.Target - self.PrevWaypoint.Target) or approach
+      local outgoing = self.NextWaypoint.Target - self.Waypoint.Target
+      incoming.z, outgoing.z = 0, 0
+      local corner = (1 - incoming:GetNormalized():Dot(outgoing:GetNormalized())) * 0.9
+      local proximity = 1 - math.Clamp((approach:Length() - 150) / 450, 0, 1)
+      turn = math.max(turn, math.Clamp(corner, 0, 1) * proximity)
+    end
+    return math.Clamp(speed, 1, Lerp(turn, cap, 220))
   end
 end
 

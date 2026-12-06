@@ -227,6 +227,7 @@ Actor.DrivesAway = DrivesAway -- also used by the fight: no point in boarding a 
 function Actor:ShouldExitVehicle()
   if not self:HasTeam('police') or not self.vehicle or not self.vehicle:IsValid() then return true end
   local vehicle = self.vehicle:GetVehicle()
+  if self:GetType() == 'tank_driver' and vehicle:GetClass() == 'gtav_rhino' then return false end
   local max_health = vehicle:GetMaxHealth()
   local health = vehicle.GetCurHealth and vehicle:GetCurHealth() or vehicle:Health()
   if max_health > 0 and health <= max_health * 0.2 then return true end

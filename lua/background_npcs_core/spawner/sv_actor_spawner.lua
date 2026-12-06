@@ -7,17 +7,22 @@ function bgNPC:ActorSpawnOnPosition(npc_type, position)
   if not bgNPC:IsHiddenSpawnPosition(position) then return end
   local actor = bgNPC:SpawnActor(npc_type, position, false, true)
   if not actor or not actor:IsAlive() then return end
+  if npc_type == 'tank_driver' then
+    local _, target = bgNPC:GetWantedSpawnCenter(actor:GetData().wanted_level)
+    if not target or not bgNPC:SpawnVehicleWithActor(actor, false, target) then actor:Remove() end
+    return
+  end
   if not bgNPC:EnterActorInExistVehicle(actor) then bgNPC:SpawnVehicleWithActor(actor) end
   -- actor:RandomState()
 end
 
 -- Wanted-only actors appear (and are moved) near the newest wanted target at their level or above.
--- @return Vector|nil
+-- @return Vector|nil, Entity|nil
 function bgNPC:GetWantedSpawnCenter(wanted_level)
   local wanted_list = bgNPC.Modules.Get('wanted'):GetAllWanted()
   for i = #wanted_list, 1, -1 do
     local wanted = wanted_list[i]
-    if wanted and IsValid(wanted.target) and wanted.level >= wanted_level then return wanted.target:GetPos() end
+    if wanted and IsValid(wanted.target) and wanted.level >= wanted_level then return wanted.target:GetPos(), wanted.target end
   end
 end
 
