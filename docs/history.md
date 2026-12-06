@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Current working tree: deaths of `bandits` temporarily block further `bandits` spawns nearby; see [gangs](systems/gangs.md).
+
 Local 2.6.0 performance fix (publication not verified): the optional nMoney2 integration no longer checks the Counter-Strike: Source money model on the first kill when nMoney2 is absent. Damage witnesses already reacting to the selected enemy skip the repeated protection reaction. See [conflicts](systems/wanted.md#conflict-memory-and-witnesses).
 
 Local 2.6.0 fix (publication not verified): automatic custom navigation extends through existing nodes around all players and keeps progress in memory until map reload, as in Legacy; it no longer autosaves route files. Authored routes remain protected. Spawn clearance checks real prop collision instead of map-sized prop bounds, restoring NPC/NextBot spawning on `gm_exper_10`. See [navigation](systems/navigation.md).
