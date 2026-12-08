@@ -2,6 +2,10 @@
 
 Local version 2.7.0 updates `version.txt` and `bgNPC.VERSION`; publication is not verified.
 
+The current working tree adds a local Qwen and XTTS [voice editor](systems/voices.md). It supports
+character profiles, draft playback, manual cuts and reusable audio caches. The editor exports subtitles
+separately from speech and installs generated audio in a local bank excluded from Workshop builds.
+
 The 2.6.0 working tree makes repeat surrender offers opt-in through the Arrest menu or `bgn_arrest_surrender_retry`. See [arrest](systems/arrest.md#second-chance).
 
 Local 2.6.0 reserves the Glide driver seat while Decent Vehicle controls it and applies the parking brake when a living actor driver exits. See [vehicles](systems/vehicles.md).

@@ -27,6 +27,10 @@ wrapped by words. It rises and fades in, fades out at the end and from 600 to 80
 
 ## Lines
 
+The local editor's in-game text field changes the overhead subtitle for the selected language. Saving writes
+`config/replics/language/subtitles.lua` under the addon core. Both voice variants share the subtitle. The synthesis
+field controls speech separately. Subtitle changes load when scripts or the map reload.
+
 Phrases live in `lua/background_npcs_core/config/replics/language/sh_<language>.lua`
 (`bgNPC.cfg.replics[id]`). A clip is
 
@@ -52,11 +56,25 @@ actor:Voice(nil, 'npc/metropolice/vo/defender.wav')
 
 `tools/make_voices.py` (not shipped) reads the language files and `config/states/sh_conversations.lua`
 and voices only new or changed lines (`tools/voices_state.json`); clips of removed lines are deleted.
-In a conversation every participant keeps one voice. It uses the XTTS worker and dxRevive of the mlp-g5
-pipeline (`D:/mlp-g5-work/pipeline/scripts/voice_tts.py`, read-only: nothing there is changed).
-
-```
-D:/mlp-g5-work/tools/tts_venv/Scripts/python tools/make_voices.py [--force] [--only <line id>]
-```
+In a conversation every participant keeps one voice. The script uses XTTS and dxRevive from an external
+MLP G5 authoring environment. See the local editor README for environment paths and dependencies.
 
 Mono Ogg Vorbis, 44.1 kHz, about 20 KB a clip.
+
+For local Qwen and XTTS editing, run `tools/local-voice/Edit voices.bat`. A voice profile sets the engine,
+Qwen seed and prompt, or XTTS voice for all of a character's lines in a scene or a set of variants. The editor
+can audition a scene in speaking order, using current recordings for any new clips still in progress.
+The cut editor lets you adjust the boundaries of a Qwen take and audition only the selected ranges.
+Automatic Qwen cuts trim silence at each fragment's edges. The Cut button prepares and opens a take if needed.
+Qwen takes that need manual cuts remain available after a build. Raw audio and exported clips are cached for
+both engines, so changing a cut or audio effect can reuse synthesized speech. The synthesis text is editable
+independently of the subtitle. Generated police audio uses the Metrocop filter by default. Choose a filter
+in the profile, folder, group or line settings. The Engines tab opens the selected character's engine. The XTTS
+section sets the voice and profile filter. The Qwen section sets the prompts and the default dxRevive Pro preset
+and strength. The cut editor compares the same saved take with and without dxRevive Pro and applies the
+chosen processing when exporting clips. See `tools/local-voice/README.md` in the repository for setup.
+
+**Build scene** installs OGG files under `sound/bgn_local_voice/editor/`. With the local client hook installed,
+`bgn_cl_local_voice_bank editor` selects the editor bank. Missing entries fall back to Qwen and then to the
+original clip. Local voice banks, caches and the installed client hook are excluded from Git and Workshop
+builds. Subtitle exports go in `lua/background_npcs_core/config/replics/language/subtitles.lua` and can be tracked.
