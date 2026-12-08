@@ -76,6 +76,9 @@ section sets the voice and profile filter. The Qwen section sets the prompts and
 and strength. The cut editor compares the same saved take with and without dxRevive Pro and applies the
 chosen processing when exporting clips. See `tools/local-voice/README.md` in the repository for setup.
 
+Enable forced synthesis for the next preview or build to regenerate speech from the selected settings.
+The editor shows clip progress and plays a completion, warning or error sound. Qwen exports use the cut boundaries.
+
 **Build scene** installs OGG files under `sound/bgn_local_voice/editor/`. With the local client hook installed,
 `bgn_cl_local_voice_bank editor` selects the editor bank. Missing entries fall back to Qwen and then to the
 original clip. Local voice banks, caches and the installed client hook are excluded from Git and Workshop

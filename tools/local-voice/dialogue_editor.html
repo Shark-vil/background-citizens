@@ -72,9 +72,22 @@ input[type=checkbox] { min-height: 0; accent-color: var(--accent) }
 .player-head { display: flex; align-items: center; min-height: 28px; gap: 5px; min-width: 0 }
 #previewName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #previewList { min-height: 26px; padding: 0 4px; flex: 1 }
-footer { min-height: 34px; padding-block: 4px; border-top: 1px solid var(--edge); align-items: start; justify-content: space-between }
+footer { min-height: 32px; padding: 4px 12px; border-top: 1px solid var(--edge); display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, auto); gap: 6px 12px; font-size: .865rem }
+footer label { white-space: nowrap }
+footer #status:empty { visibility: hidden }
+#buildFeedback { display: flex; align-items: center; gap: 8px; min-width: 0 }
+#buildProgress { width: clamp(4rem, 10vw, 9rem); height: 6px; flex: none; appearance: none; border: 0; border-radius: 4px; background: var(--edge); overflow: hidden }
+#buildProgress::-moz-progress-bar { background: var(--accent) }
+#buildProgress::-webkit-progress-bar { background: var(--edge) }
+#buildProgress::-webkit-progress-value { background: var(--accent) }
+@media (max-width: 600px) {
+  footer { grid-template-columns: auto minmax(0, 1fr) }
+  #buildFeedback { grid-column: 1 / -1 }
+}
 #status, #buildStatus { color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; max-height: 6em; overflow-y: auto }
 .error, #status.error, #buildStatus.error { color: var(--danger) }
+#buildStatus.warning { color: #ffd18a }
+.work-progress { width: min(15rem, 100%); accent-color: var(--accent) }
 #buildSummary { overflow-wrap: anywhere }
 .scene-link { flex: none; text-align: left; display: block; background: transparent; border-color: transparent; min-width: 0; min-height: calc(2.9em + 12px) }
 .scene-link[aria-current=true], .actor[aria-pressed=true] { background: var(--active); border-color: var(--accent) }
@@ -99,7 +112,6 @@ footer { min-height: 34px; padding-block: 4px; border-top: 1px solid var(--edge)
 .icon-definitions { position: absolute; width: 0; height: 0; overflow: hidden }
 .icon-action { position: relative; display: inline-grid; place-items: center; width: 36px; padding: 5px }
 .icon-action svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round }
-.icon-action.labelled { display: inline-flex; gap: 6px; width: auto; padding-inline: 8px }
 .icon-action:hover::after, .icon-action:focus-visible::after {
   content: attr(aria-label); position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4;
   width: max-content; max-width: 200px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 5px;
@@ -243,7 +255,7 @@ dialog::backdrop { background: #080b10ba }
           <div class="row" role="group" aria-label="Персонаж">
             <small>Персонаж</small>
             <button id="listenActor" data-icon="prepare">Подготовить дубль персонажа</button>
-            <button id="editCuts" class="labelled" data-icon="cut">Нарезка</button>
+            <button id="editCuts" data-icon="cut">Нарезка</button>
             <button id="buildActor" data-icon="install">Собрать персонажа</button>
           </div>
           <div id="scenePlayback" class="row" role="group" aria-label="Сцена">
@@ -336,7 +348,11 @@ dialog::backdrop { background: #080b10ba }
     </section>
   </section>
 </main>
-<footer><span id="status" role="status"></span><span id="buildStatus" role="status"></span></footer>
+<footer>
+  <label class="row" title="Заново синтезировать звук при следующей подготовке или сборке"><input id="forceRender" type="checkbox"> Принудительный синтез</label>
+  <span id="status" role="status"></span>
+  <div id="buildFeedback"><progress id="buildProgress" class="work-progress" aria-label="Прогресс сборки" hidden></progress><span id="buildStatus" role="status"></span></div>
+</footer>
 </div>
 <dialog id="voiceDialog" aria-labelledby="voiceTitle">
   <div class="cut-content">
@@ -398,7 +414,7 @@ dialog::backdrop { background: #080b10ba }
       <button id="cutPreview" data-icon="prepare">Применить для прослушивания сцены</button>
       <button id="cutInstall" data-icon="install" class="primary">Установить фрагменты</button>
     </div>
-    <div id="cutStatus" class="muted" role="status"></div>
+    <div class="row"><progress id="cutProgress" class="work-progress" aria-label="Прогресс нарезки" hidden></progress><div id="cutStatus" class="muted" role="status"></div></div>
   </div>
 </dialog>
 <script>
@@ -522,7 +538,6 @@ for (const button of document.querySelectorAll('button[data-icon]')) {
   const label = button.textContent;
   button.classList.add('icon-action');
   button.innerHTML = '<svg aria-hidden="true"><use></use></svg>';
-  if (button.classList.contains('labelled')) button.append(document.createTextNode(label));
   iconLabel(button, label, button.dataset.icon);
 }
 
@@ -1249,12 +1264,18 @@ async function render(paths, preview, cuts) {
   stopPlayback();
   pendingCut = cuts;
   running = true;
+  const force = $('forceRender').checked;
+  beginJobNotice();
+  showJobProgress($('buildProgress'), {running: true});
   drawClip();
   if (!$('scenesPanel').hidden) drawScene();
   try {
     if (!preview && dirty) await save();
-    await request(preview ? 'preview' : 'build', {clips: paths, revision, settings: preview ? draft() : undefined});
+    await request(preview ? 'preview' : 'build', {clips: paths, force, revision, settings: preview ? draft() : undefined});
+    $('forceRender').checked = false;
   } catch (error) {
+    finishJobNotice({error: true});
+    $('buildProgress').hidden = true;
     pendingCut = undefined;
     running = false;
     drawClip();
@@ -1264,10 +1285,53 @@ async function render(paths, preview, cuts) {
   await watch();
 }
 
+let noticeContext, noticePending = false;
+
+function beginJobNotice() {
+  noticePending = true;
+  try {
+    noticeContext ??= new AudioContext();
+    noticeContext.resume().catch(() => {});
+  } catch { /* The browser may disable audio. */ }
+}
+
+function finishJobNotice(status) {
+  if (!noticePending) return;
+  noticePending = false;
+  if (noticeContext?.state !== 'running') return;
+  const notes = status.error ? [380, 240] : status.warning ? [520, 380, 520] : [520, 700];
+  notes.forEach((frequency, index) => {
+    const time = noticeContext.currentTime + 0.02 + index * 0.14;
+    const tone = noticeContext.createOscillator();
+    const volume = noticeContext.createGain();
+    tone.frequency.value = frequency;
+    volume.gain.setValueAtTime(0.001, time);
+    volume.gain.exponentialRampToValueAtTime(0.22, time + 0.02);
+    volume.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+    tone.connect(volume).connect(noticeContext.destination);
+    tone.start(time);
+    tone.stop(time + 0.13);
+  });
+}
+
+function showJobProgress(bar, status) {
+  bar.hidden = !status.running && !status.total;
+  if (status.total) {
+    bar.max = status.total;
+    bar.value = status.done ?? 0;
+    bar.title = `${bar.value} / ${bar.max}`;
+  } else {
+    bar.removeAttribute('value');
+    bar.title = '';
+  }
+}
+
 async function watch() {
   const status = await request('status');
   $('buildStatus').textContent = status.message;
   $('buildStatus').classList.toggle('error', status.error);
+  $('buildStatus').classList.toggle('warning', status.warning && !status.error);
+  showJobProgress($('buildProgress'), status);
   window.cutEditor?.showStatus(status);
   running = status.running;
   if (running) {
@@ -1276,6 +1340,7 @@ async function watch() {
     setTimeout(() => watch().catch(error => message(error.message, true)), 900);
     return;
   }
+  finishJobNotice(status);
   previewVersion++;
   previewClips = status.preview;
   previewTakes = status.takes ?? [];

@@ -32,7 +32,8 @@ ENGINES_PYTHON = {
     "xtts": Path("D:/mlp-g5-work/tools/tts_venv/Scripts/python.exe"),
 }
 LOCK = Lock()
-STATUS = {"running": False, "message": "", "error": False, "preview": {}, "takes": []}
+STATUS = {"running": False, "message": "", "error": False, "warning": False,
+          "done": 0, "total": 0, "preview": {}, "takes": []}
 SUBTITLES_LUA = Path("lua/background_npcs_core/config/replics/language/subtitles.lua")
 
 
@@ -197,6 +198,11 @@ def log_message(message):
         STATUS["message"] = message
 
 
+def progress(done):
+    with LOCK:
+        STATUS["done"] = max(STATUS["done"], min(done, STATUS["total"]))
+
+
 def explain_split(reason):
     match = re.search(r"Expected (\d+) pauses, found (\d+)", reason)
     if match:
@@ -208,7 +214,7 @@ def explain_split(reason):
     }.get(reason, reason)
 
 
-def run_worker(engine, selection, work, settings_file, output):
+def run_worker(engine, selection, work, settings_file, output, *, force=False, completed=0):
     python = ENGINES_PYTHON[engine]
     if not python.is_file():
         raise ValueError(f"Окружение {engine.upper()} не найдено: {python}")
@@ -220,6 +226,8 @@ def run_worker(engine, selection, work, settings_file, output):
         command.extend(("--shared-takes", "--strict-shared-takes", "--takes-dir", str(work / "takes")))
     else:
         command.extend(("--raw-cache", str(WORK / "xtts-raw")))
+    if force:
+        command.append("--force")
     log_message(f"{engine.upper()} · Подготовка {len(selection)} реплик")
     log = WORK / f"{engine}.log"
     with log.open("w", encoding="utf-8") as history, subprocess.Popen(
@@ -229,8 +237,10 @@ def run_worker(engine, selection, work, settings_file, output):
         for line in process.stdout:
             history.write(line)
             history.flush()
-            if re.match(r"\[\d+/\d+\]", line):
+            count = re.match(r"\[(\d+)/\d+\]", line)
+            if count:
                 log_message(f"{engine.upper()} · {line.strip()}")
+                progress(completed + int(count[1]))
     if process.returncode:
         lines = log.read_text(encoding="utf-8").strip().splitlines()
         detail = explain_split(lines[-1].removeprefix("ValueError: ")) if lines else "Подробностей нет."
@@ -376,11 +386,12 @@ def cached_take(anchor, key):
     return take
 
 
-def encode_take(take, ranges, filters, dxrevive, rows, work, generated=None):
-    keys = [audio_key("qwen-ogg-v1", take.get("raw_key", take["id"]), path, span, filters[path],
+def encode_take(take, ranges, filters, dxrevive, rows, work, generated=None, *, completed=0):
+    keys = [audio_key("qwen-ogg-v2", take["id"], path, span, filters[path],
                       dxrevive, rows[path]["slot"]) for path, span in zip(take["clips"], ranges, strict=True)]
     clips = {path: cached_clip("qwen", key) for path, key in zip(take["clips"], keys, strict=True)}
     if all(path.is_file() for path in clips.values()):
+        progress(completed + len(clips))
         return clips
     source = qwen_source(take)
     if not source.is_file():
@@ -389,7 +400,8 @@ def encode_take(take, ranges, filters, dxrevive, rows, work, generated=None):
     bounds = cut_ranges(ranges, len(take["clips"]), len(samples), rate)
     if dxrevive:
         check_dxrevive()
-    for path, (start, end) in zip(take["clips"], bounds, strict=True):
+    for index, (path, (start, end)) in enumerate(zip(take["clips"], bounds, strict=True), 1):
+        progress(completed + index - 1)
         if clips[path].is_file():
             continue
         output = generated / path if generated else None
@@ -402,17 +414,18 @@ def encode_take(take, ranges, filters, dxrevive, rows, work, generated=None):
             seconds = encode_speech(piece, rate, filters[path], work / "raw.wav", output, dxrevive=dxrevive)
             finish_speech(output, seconds, rows[path]["slot"])
         atomic(clips[path], output.read_bytes())
+    progress(completed + len(clips))
     return clips
 
 
-def render(settings, batches, rows, preview):
+def render(settings, batches, rows, preview, force=False):
     try:
         defaults = defaults_for(rows)
         changed = {path for paths in batches.values() for path in paths}
         resolved = {path: resolve(settings, rows[path], defaults) for path in changed}
         dxrevive = dxrevive_options(settings)
         jobs = qwen_jobs(settings, batches["qwen"], rows, resolved)
-        takes = {anchor: cached_take(anchor, key) for anchor, (key, _) in jobs.items()}
+        takes = {anchor: None if force else cached_take(anchor, key) for anchor, (key, _) in jobs.items()}
         fresh = [path for anchor, (_, paths) in jobs.items() if not takes[anchor] for path in paths]
         xtts_clips = {
             path: cached_clip("xtts", audio_key("xtts-ogg-v1", rows[path]["language"],
@@ -424,6 +437,7 @@ def render(settings, batches, rows, preview):
             settings_file = work / SETTINGS.name
             settings_file.write_text(json.dumps(settings, ensure_ascii=False), encoding="utf-8")
             problems = []
+            generated_xtts = set()
             if fresh:
                 try:
                     run_worker("qwen", fresh, work, settings_file, work / "qwen")
@@ -449,18 +463,21 @@ def render(settings, batches, rows, preview):
                     fx = tuple(take.get("manual_dxrevive", ())) or None
                 try:
                     generated = work / "qwen" if anchor in generated_anchors else None
-                    clips.update(encode_take(take, take["ranges"], filters, fx, rows, work, generated))
+                    clips.update(encode_take(take, take["ranges"], filters, fx, rows, work, generated, completed=len(clips)))
                 except (ValueError, RuntimeError, subprocess.SubprocessError) as error:
                     problems.append(str(error))
-            missing_xtts = [path for path, target in xtts_clips.items() if not target.is_file()]
+            missing_xtts = [path for path, target in xtts_clips.items() if force or not target.is_file()]
             if missing_xtts:
                 try:
-                    run_worker("xtts", missing_xtts, work, settings_file, work / "xtts")
+                    run_worker("xtts", missing_xtts, work, settings_file, work / "xtts", force=force, completed=len(clips))
                     for path in missing_xtts:
                         atomic(xtts_clips[path], (work / "xtts" / path).read_bytes())
+                        generated_xtts.add(path)
                 except (OSError, ValueError) as error:
                     problems.append(str(error))
-            clips.update({path: source for path, source in xtts_clips.items() if source.is_file()})
+            clips.update({path: source for path, source in xtts_clips.items()
+                          if source.is_file() and (not force or path in generated_xtts)})
+            progress(len(clips))
             pending = [take for take in takes.values() if take and take["split_error"]]
             previewed = {}
             if preview or pending or problems or len(clips) != len(changed):
@@ -482,7 +499,7 @@ def render(settings, batches, rows, preview):
             ready = {path: engine for path, engine in STATUS["preview"].items() if path not in changed}
             ready.update(previewed)
             old_takes = [take for take in STATUS["takes"] if not takes.get(take["anchor"])]
-            STATUS.update(message=message, error=bool(problems), preview=ready,
+            STATUS.update(message=message, error=bool(problems), warning=bool(pending), done=len(clips), preview=ready,
                           takes=[*old_takes, *(take for take in takes.values() if take)])
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         with LOCK:
@@ -631,7 +648,7 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Сборка уже выполняется.")
                     take = find_take(body["take"])
                     source = take_path(take["anchor"])
-                    key = audio_key("dxrevive-preview-v1", take.get("raw_key", take["id"]), dxrevive)
+                    key = audio_key("dxrevive-preview-v2", take["id"], dxrevive)
                     cached = WORK / "dxrevive-preview" / f"{key}.wav"
                     from_cache = dxrevive and cached.is_file()
                     raw = (cached if from_cache else source).read_bytes()
@@ -657,7 +674,8 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Сборка уже выполняется.")
                     take = find_take(body["take"])
                     ranges = body["ranges"]
-                    STATUS.update(running=True, message="Подготовка нарезки…", error=False)
+                    STATUS.update(running=True, message="Подготовка нарезки…", error=False, warning=False,
+                                  done=0, total=len(take["clips"]))
                     Thread(target=apply_cuts, args=(take, ranges, body.get("install", True) is True, dxrevive, settings),
                            daemon=True).start()
                 return self.respond({"running": True}, 202)
@@ -673,8 +691,12 @@ class Handler(BaseHTTPRequestHandler):
                     settings = body["settings"] if preview else saved
                     validate(settings, rows)
                     batches = plan(body, rows, settings)
-                    STATUS.update(running=True, message="Проверка сохранённого аудио…", error=False)
-                    Thread(target=render, args=(settings, batches, rows, preview), daemon=True).start()
+                    force = body.get("force", False)
+                    if not isinstance(force, bool):
+                        raise ValueError("Некорректный режим перегенерации.")
+                    STATUS.update(running=True, message="Подготовка сборки…", error=False, warning=False,
+                                  done=0, total=sum(map(len, batches.values())))
+                    Thread(target=render, args=(settings, batches, rows, preview, force), daemon=True).start()
                 return self.respond({"running": True}, 202)
             return self.respond({"error": "Неизвестная операция."}, 404)
         except (ValueError, KeyError, TypeError, OSError, RuntimeError, subprocess.SubprocessError) as error:

@@ -111,7 +111,7 @@ def main():
         direction = voice_prompt(settings, options, language, gender, tone_for(row))
         seed, effect = options["seed"], options["filter"]
         slot = row["slot"]
-        signature = (REVISION, seed, line, direction, slot, effect, voices.RADIO if effect == "metrocop" else "", 4)
+        signature = (REVISION, seed, line, direction, slot, effect, voices.RADIO if effect == "metrocop" else "", 5)
         if dxrevive:
             signature += ("dxrevive", *dxrevive)
         sig = hashlib.sha256(repr(signature).encode()).hexdigest()

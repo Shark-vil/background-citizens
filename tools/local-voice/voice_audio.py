@@ -34,12 +34,11 @@ def dxrevive_plugin():
     return load_plugin(str(voices.v.REVIVE))
 
 
-def restore_wave(source, dest, dxrevive, *, trim=False):
+def restore_wave(source, dest, dxrevive):
     preset, mix = dxrevive
     prepared = dest.with_suffix(".48k.wav")
-    filters = ["-af", voices.TRIM] if trim else []
     subprocess.run([
-        "ffmpeg", "-v", "error", "-y", "-i", str(source), *filters,
+        "ffmpeg", "-v", "error", "-y", "-i", str(source),
         "-ac", "1", "-ar", "48000", "-c:a", "pcm_f32le", str(prepared),
     ], check=True)
     samples, rate = sf.read(prepared, dtype="float32")
@@ -54,22 +53,23 @@ def restore_wave(source, dest, dxrevive, *, trim=False):
 def encode_speech(samples, rate, effect, raw, encoded, *, dxrevive=None):
     sf.write(raw, samples, rate, subtype="PCM_16")
     source = raw
-    audio_filters = f"{voices.TRIM},loudnorm=I=-18:TP=-2:LRA=11"
     if dxrevive:
         restored = raw.with_suffix(".restored.wav")
-        restore_wave(raw, restored, dxrevive, trim=True)
+        restore_wave(raw, restored, dxrevive)
         source = restored
-        audio_filters = "loudnorm=I=-18:TP=-2:LRA=11"
         if effect == "metrocop":
             # The radio filter's pitch shift expects a 24 kHz input.
             subprocess.run([
                 "ffmpeg", "-v", "error", "-y", "-i", str(restored), "-ar", "24000", str(raw),
             ], check=True)
     if effect == "metrocop":
-        voices.finish(raw, True, encoded)
+        voices.finish(raw, True, encoded, trim=False)
     else:
+        length = len(samples) / rate
         subprocess.run([
-            "ffmpeg", "-v", "error", "-y", "-i", str(source), "-af", audio_filters, *voices.OGG, str(encoded),
+            "ffmpeg", "-v", "error", "-y", "-i", str(source), "-af",
+            f"loudnorm=I=-18:TP=-2:LRA=11,atrim=duration={length:.9f}",
+            *voices.OGG, str(encoded),
         ], check=True)
     return duration(encoded)
 

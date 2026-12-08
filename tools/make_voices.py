@@ -105,11 +105,12 @@ def jobs():
     return out
 
 
-def finish(raw, police, dest):
+def finish(raw, police, dest, *, trim=True):
     dest.parent.mkdir(parents=True, exist_ok=True)
     if police:
         # click-in, the voice, a burst of static: three branches joined
-        graph = (f'[0]{TRIM},{RADIO},{MONO}[v];'
+        trim_filter = f'{TRIM},' if trim else ''
+        graph = (f'[0]{trim_filter}{RADIO},{MONO}[v];'
                  f'[1]volume=0.2,afade=t=out:st=0.025:d=0.02,{MONO}[a];'
                  f'[2]highpass=f=900,lowpass=f=4200,afade=t=in:d=0.01,afade=t=out:st=0.05:d=0.17,{MONO}[b];'
                  '[a][v][b]concat=n=3:v=0:a=1,loudnorm=I=-16:TP=-1.5:LRA=11[o]')
@@ -158,7 +159,8 @@ def main(argv=None, *, wanted=None, output=OUT, state_path=STATE, raw_cache=None
         if raw_cache is None:
             missing = todo
         else:
-            missing = list({raw_files[path]: path for path in todo if not raw_files[path].is_file()}.values())
+            missing = list({raw_files[path]: path for path in todo
+                            if args.force or not raw_files[path].is_file()}.values())
         batch = [(tmp / f'{n}.wav', wanted[p][0], wanted[p][1], (wanted[p][2],), output / p)
                  for n, p in enumerate(missing)]
         if batch:

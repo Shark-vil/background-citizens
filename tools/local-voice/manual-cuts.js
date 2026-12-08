@@ -262,12 +262,16 @@
   async function apply(install) {
     if (installing) return;
     installing = true;
+    beginJobNotice();
+    showJobProgress($('cutProgress'), {running: true});
     controls();
     try {
       await request('cuts', {take: take.id, ranges: bounds.map(pair => pair.map(value => value / 1000)),
         install, settings: draft(), ...readDx('cut')});
       await watch();
     } catch (error) {
+      finishJobNotice({error: true});
+      $('cutProgress').hidden = true;
       installing = false;
       status(error.message, true);
       controls();
@@ -291,6 +295,7 @@
       peakWidth = 0;
       paint.clearRect(0, 0, canvas.width, canvas.height);
       $('cutDuration').textContent = '';
+      $('cutProgress').hidden = true;
       $('cutFragments').replaceChildren();
       $('cutSubtitle').textContent = info.anchor.split('/').slice(0, 2).join('/') + ` · Фрагментов: ${rows.length}`;
       status('Загрузка дорожки…');
@@ -323,6 +328,7 @@
     },
     showStatus(result) {
       if (!installing) return;
+      showJobProgress($('cutProgress'), result);
       status(result.message, result.error);
       installing = result.running;
       controls();
