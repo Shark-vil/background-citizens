@@ -112,9 +112,12 @@ class Minifier:
 
 def copy_resources(source, destination):
     for file in source.rglob('*'):
+        relative = file.relative_to(source)
+        if source.name == 'sound' and relative.parts[0] == 'bgn_local_voice':
+            continue
         if (file.is_file() and file.suffix.lower() in RESOURCES[source.name]
                 and not file.name.lower().endswith('.sw.vtx')):
-            target = destination / file.relative_to(source)
+            target = destination / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(file, target)
 
@@ -148,6 +151,9 @@ def build(root=ROOT):
         for source in sorted((root / 'lua').rglob('*')):
             if not source.is_file():
                 continue
+            relative = source.relative_to(root)
+            if relative.as_posix() == 'lua/autorun/client/cl_background_citizens_voice_bank.lua':
+                continue
             if source.suffix != '.lua':
                 raise RuntimeError(f'Unexpected non-Lua file in lua/: {source}')
             data = source.read_bytes()
@@ -155,7 +161,7 @@ def build(root=ROOT):
                 result, cached = minifier.minify(data)
             except Exception as exc:
                 raise RuntimeError(f'Minification failed: {source.relative_to(root)}\n{exc}') from exc
-            destination = stage / source.relative_to(root)
+            destination = stage / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(result)
             before += len(data)

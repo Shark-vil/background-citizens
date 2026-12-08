@@ -12,6 +12,7 @@ Run:  D:/mlp-g5-work/tools/tts_venv/Scripts/python tools/make_voices.py [--force
 Needs ffmpeg on PATH, the XTTS setup of D:/mlp-g5-work/pipeline/scripts/voice_tts.py (and its dxRevive for citizens).
 """
 from pathlib import Path
+from hashlib import sha256
 import argparse, json, subprocess, sys, tempfile, wave
 from lupa import LuaRuntime
 
@@ -51,16 +52,28 @@ def load(lang):
     return {k: [t[i] for i in range(1, len(t) + 1)] for k, t in tables.items()}
 
 
-def conversations():
-    """{'conv_<id>': [role of each phrase], [is that role police]} from config/states/sh_conversations.lua"""
+def conversation_data():
+    """Read the scene order and role, mood, and ending metadata."""
     lua = LuaRuntime()
     lua.execute('bgNPC = { cfg = {} }')
     lua.execute(CONVERSATIONS.read_text(encoding='utf-8-sig'))
     out = {}
     for script in lua.eval('bgNPC.cfg.conversations').values():
         roles = [list(r.values()) if not isinstance(r, str) else [r] for r in script.roles.values()]
-        out['conv_' + script.id] = ([line[1] for line in script.lines.values()], ['police' in r for r in roles])
+        lines = [script.lines[i] for i in range(1, len(script.lines) + 1)]
+        out['conv_' + script.id] = {
+            'order': [line[1] for line in lines],
+            'moods': [line[2] or 'talk' for line in lines],
+            'roles': roles,
+            'chance': script.chance if script.chance is not None else 10,
+            'final': script.final,
+        }
     return out
+
+
+def conversations():
+    return {key: (scene['order'], ['police' in role for role in scene['roles']])
+            for key, scene in conversation_data().items()}
 
 
 def takes(line_id, i, conv):
@@ -115,37 +128,60 @@ def finish(raw, police, dest):
     rv.unlink()
 
 
-def main():
+def main(argv=None, *, wanted=None, output=OUT, state_path=STATE, raw_cache=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--only', help='voice only this line id')
-    args = ap.parse_args()
+    ap.add_argument('--selection', type=Path, help='JSON list of relative OGG paths')
+    args = ap.parse_args(argv)
 
-    state = json.loads(STATE.read_text(encoding='utf-8-sig')) if STATE.exists() else {}
-    wanted = jobs()
+    state = json.loads(state_path.read_text(encoding='utf-8-sig')) if state_path.exists() else {}
+    wanted = jobs() if wanted is None else wanted
+    selected = set(json.loads(args.selection.read_text(encoding='utf-8-sig'))) if args.selection else wanted.keys()
+    if selected - wanted.keys():
+        ap.error(f'Unknown clip: {min(selected - wanted.keys())}')
     sig = {path: f'{text}|{speaker}|{RADIO if police else "revive"}' for path, (text, _, speaker, police) in wanted.items()}
 
-    todo = [p for p in wanted if (args.force or state.get(p) != sig[p] or not (OUT / p).exists())
+    todo = [p for p in wanted if p in selected and (args.force or state.get(p) != sig[p] or not (output / p).exists())
             and (not args.only or p.split('/')[1] == args.only)]
     print(f'{len(wanted)} clips, {len(todo)} to voice', flush=True)
 
-    with tempfile.TemporaryDirectory() as tmp:
+    raw_files = {}
+    if raw_cache is not None:
+        raw_cache.mkdir(parents=True, exist_ok=True)
+        for path in todo:
+            key = sha256(repr(('xtts-raw-v1', *wanted[path][:3])).encode()).hexdigest()
+            raw_files[path] = raw_cache / f'{key}.wav'
+
+    with tempfile.TemporaryDirectory(dir=raw_cache) as tmp:
         tmp = Path(tmp)
-        batch = [(tmp / f'{n}.wav', wanted[p][0], wanted[p][1], (wanted[p][2],), OUT / p) for n, p in enumerate(todo)]
+        if raw_cache is None:
+            missing = todo
+        else:
+            missing = list({raw_files[path]: path for path in todo if not raw_files[path].is_file()}.values())
+        batch = [(tmp / f'{n}.wav', wanted[p][0], wanted[p][1], (wanted[p][2],), output / p)
+                 for n, p in enumerate(missing)]
         if batch:
+            if raw_cache is not None:
+                print(f'XTTS synthesis: {len(batch)}, cached WAV: {len(todo) - len(batch)}', flush=True)
             v.synth_xtts(batch, tmp)
-        for n, (raw, _, _, _, dest) in enumerate(batch):
-            p = todo[n]
-            finish(raw, wanted[p][3], dest)
+        for p, (raw, *_) in zip(missing, batch, strict=True):
+            if raw_cache is None:
+                raw_files[p] = raw
+            else:
+                raw.replace(raw_files[p])
+        for p in todo:
+            finish(raw_files[p], wanted[p][3], output / p)
             state[p] = sig[p]
 
     for p in list(state):
         if p not in wanted:
-            (OUT / p).unlink(missing_ok=True)
+            (output / p).unlink(missing_ok=True)
             del state[p]
-    STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1, sort_keys=True), encoding='utf8')
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps(state, ensure_ascii=False, indent=1, sort_keys=True), encoding='utf8')
 
-    size = sum(f.stat().st_size for f in OUT.rglob('*.ogg'))
+    size = sum(f.stat().st_size for f in output.rglob('*.ogg'))
     print(f'done: {len(todo)} voiced, {len(wanted)} clips, {size / 1048576:.1f} MB', flush=True)
 
 

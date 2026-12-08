@@ -1,0 +1,1424 @@
+<!doctype html>
+<!-- Layout adapted from pony-companion. See EDITOR-LICENSE.txt. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Редактор реплик · Background Citizens</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #14171c; --panel: #1c2129; --field: #15191f; --edge: #343c48;
+  --ink: #edf0f5; --muted: #aeb8c7; --accent: #aadbce; --active: #243d3b; --danger: #ffacab;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, sans-serif }
+[hidden] { display: none !important }
+#app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-width: 1680px; margin: auto }
+header, footer { padding: .65rem 1rem; display: flex; align-items: center; gap: .75rem; background: var(--panel) }
+header { border-bottom: 1px solid var(--edge); justify-content: space-between }
+header div { min-width: 0 }
+header small { color: var(--muted) }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: 1.13rem }
+h2 { font-size: 1rem }
+h3 { font-size: .83rem }
+button, input, select, textarea { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--edge); border-radius: 6px; min-height: 34px; padding: 5px 9px }
+button { cursor: pointer }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+button:hover:not(:disabled) { border-color: var(--accent) }
+button:disabled { opacity: .48; cursor: default }
+.primary { background: var(--accent); border-color: var(--accent); color: #172725; font-weight: 650 }
+.danger { color: var(--danger) }
+label { display: grid; gap: 4px; color: var(--muted); min-width: 0 }
+input, select, textarea { min-width: 0 }
+textarea { width: 100%; resize: vertical; min-height: 4em }
+textarea[readonly] { color: var(--muted) }
+small, .muted, #selection { color: var(--muted) }
+main { min-height: 0; display: grid; grid-template-columns: minmax(235px, 30%) minmax(0, 1fr); gap: 12px; padding: 12px }
+aside, .workspace { min-height: 0; min-width: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 9px; overflow: hidden }
+aside { display: grid; grid-template-rows: auto minmax(0, 1fr) }
+.filters { display: grid; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--edge) }
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+#lines, #sceneList { display: grid; align-content: start; gap: 3px; padding: 6px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable }
+#sceneList { display: flex; flex-direction: column }
+.line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; border-radius: 6px; padding: 0 4px }
+.line input { margin: 0 5px 0 0 }
+.line button { background: transparent; border-color: transparent; text-align: left; width: 100%; min-width: 0; color: inherit; overflow: hidden }
+.line button span, .line button small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.line:has(.selected) { background: var(--active); color: var(--ink) }
+.line .selected small { color: var(--accent) }
+input[type=checkbox] { min-height: 0; accent-color: var(--accent) }
+.workspace { display: grid; grid-template-rows: auto minmax(0, 1fr) }
+.tabs { display: flex; gap: 2px; padding: 6px 10px 0; overflow-x: auto; border-bottom: 1px solid var(--edge) }
+.tabs button { white-space: nowrap; border: 1px solid transparent; border-bottom: 2px solid transparent; border-radius: 5px 5px 0 0; background: transparent; color: var(--muted) }
+.tabs button[aria-selected=true] { border-bottom-color: var(--accent); color: var(--ink); background: var(--active) }
+.tab-panel { min-height: 0; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) }
+#editPanel, #scenesPanel { grid-template-rows: minmax(0, 1fr) auto }
+#scenesPanel { grid-template-rows: auto minmax(0, 1fr) auto }
+.panel-body { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 12px; display: grid; align-content: start; gap: 12px }
+.card { display: grid; gap: 9px; padding: 11px; border: 1px solid var(--edge); border-radius: 7px }
+.clip-head { display: flex; align-items: center; justify-content: space-between; gap: 7px; flex-wrap: wrap }
+#clipInfo { overflow-wrap: anywhere }
+#options { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 9px }
+#settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px }
+#displayText { white-space: pre-wrap; overflow-wrap: anywhere }
+.dock { border-top: 1px solid var(--edge); padding: 8px 12px; display: grid; gap: 8px }
+.dock .row { justify-content: space-between }
+#players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+#players label { align-content: start }
+#players audio { display: block; width: 100%; height: 33px }
+.player-head { display: flex; align-items: center; min-height: 28px; gap: 5px; min-width: 0 }
+#previewName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#previewList { min-height: 26px; padding: 0 4px; flex: 1 }
+footer { min-height: 34px; padding-block: 4px; border-top: 1px solid var(--edge); align-items: start; justify-content: space-between }
+#status, #buildStatus { color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; max-height: 6em; overflow-y: auto }
+.error, #status.error, #buildStatus.error { color: var(--danger) }
+#buildSummary { overflow-wrap: anywhere }
+.scene-link { flex: none; text-align: left; display: block; background: transparent; border-color: transparent; min-width: 0; min-height: calc(2.9em + 12px) }
+.scene-link[aria-current=true], .actor[aria-pressed=true] { background: var(--active); border-color: var(--accent) }
+.scene-link span, .scene-link small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.scene-header { padding: 8px 12px; border-bottom: 1px solid var(--edge) }
+#sceneTitle { overflow-wrap: anywhere }
+#openSceneVoice { border-color: var(--accent) }
+#sceneActors { display: flex; flex-wrap: wrap; gap: 8px }
+#sceneBody { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 9px }
+#sceneBody > .card:first-child { grid-column: 1 / -1 }
+.actor { display: grid; text-align: left; border-left: 3px solid var(--role); flex: 1 1 140px }
+.actor small { color: var(--muted) }
+[data-actor="0"] { --role: #aadbce }
+[data-actor="1"] { --role: #f0bf92 }
+[data-actor="2"] { --role: #baaef3 }
+#sceneTurns { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px }
+.turn { display: grid; grid-template-columns: minmax(0, 1fr) }
+.turn button:first-child { text-align: left; min-width: 0; border-left: 3px solid var(--role); overflow-wrap: anywhere }
+.turn button[aria-current=true] { border-color: var(--role); background: var(--active) }
+.turn.playing button:first-child { border-color: var(--role); box-shadow: inset 0 0 0 1px var(--role) }
+.turn small { color: var(--role); display: block }
+.icon-definitions { position: absolute; width: 0; height: 0; overflow: hidden }
+.icon-action { position: relative; display: inline-grid; place-items: center; width: 36px; padding: 5px }
+.icon-action svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round }
+.icon-action.labelled { display: inline-flex; gap: 6px; width: auto; padding-inline: 8px }
+.icon-action:hover::after, .icon-action:focus-visible::after {
+  content: attr(aria-label); position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 4;
+  width: max-content; max-width: 200px; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 5px;
+  background: var(--field); color: var(--ink); font-size: .86rem; font-weight: normal; pointer-events: none;
+}
+.dock .scene-actions { justify-content: flex-start; column-gap: 16px }
+.dx-settings { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px }
+.dx-settings input[type=range] { width: 100%; accent-color: var(--accent) }
+.dx-settings .dx-mix { flex: 1 1 130px; max-width: 240px }
+#voiceDialog { width: min(94vw, 600px) }
+@media (min-width: 721px) { #sceneEdit { position: sticky; top: 0 } }
+dialog { width: min(94vw, 940px); max-height: 92dvh; padding: 0; border: 1px solid var(--edge); border-radius: 9px; background: var(--panel); color: var(--ink) }
+dialog::backdrop { background: #080b10ba }
+.cut-content { display: grid; gap: 12px; padding: 14px }
+#cutWave { display: block; width: 100%; height: 150px; border: 1px solid var(--edge); border-radius: 6px; touch-action: none; cursor: ew-resize }
+#cutClock { display: flex; justify-content: space-between }
+#cutFragments { display: flex; gap: 6px; flex-wrap: wrap }
+#cutFragments button[aria-pressed=true] { border-color: var(--accent); background: var(--active) }
+#cutStart, #cutEnd { width: 100%; accent-color: var(--accent) }
+#cutPhrase { overflow-wrap: anywhere }
+#cutStatus { min-height: 1.4em; overflow-wrap: anywhere }
+@media (max-width: 720px) {
+  main { grid-template-columns: 1fr; grid-template-rows: minmax(128px, 29%) minmax(0, 1fr); gap: 6px; padding: 6px }
+  .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 6px; gap: 4px 8px }
+  .filters .row { grid-column: 1 / -1 }
+  .filters button { min-height: 27px; padding: 2px 6px }
+  header { padding-block: .4rem }
+  .panel-body, .dock { padding: 7px }
+  #sceneBody { grid-template-columns: 1fr }
+}
+@media (max-width: 460px) {
+  #settings, .columns { grid-template-columns: 1fr }
+  .filters .columns { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #players audio { height: 30px }
+  .tabs button { padding-inline: 5px }
+}
+</style>
+</head>
+<body>
+<svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-headphones" viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2Zm16 0h-3v7h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2Z"/></symbol>
+  <symbol id="icon-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4"/></symbol>
+  <symbol id="icon-install" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="icon-prepare" viewBox="0 0 24 24"><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l12-7Z"/></symbol>
+  <symbol id="icon-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+  <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7m-2-13v6h6"/></symbol>
+</svg>
+<div id="app">
+<header>
+  <div><h1>Редактор реплик</h1><small>Background Citizens</small></div>
+  <button id="save" class="primary" disabled>Сохранить настройки</button>
+</header>
+<main>
+  <aside aria-label="Каталог реплик">
+    <div class="filters">
+      <label>Язык <select id="language"><option value="russian">Русский</option><option value="english">English</option></select></label>
+      <div id="clipFilters" class="columns">
+        <label>Каталог <select id="catalogKind"><option value="standalone">Одиночные реплики</option><option value="citizen">Жители и другие</option><option value="police">Полиция</option><option value="dialogue">Реплики сцен</option><option value="all">Все реплики</option></select></label>
+        <label>Папка <select id="folder"></select></label>
+      </div>
+      <label id="clipSearch">Поиск <input id="query" type="search" placeholder="Текст или имя файла"></label>
+      <div id="clipSelection" class="row"><small id="selection" aria-live="polite"></small><button id="selectVisible">Отметить видимые</button><button id="clear">Снять отметки</button></div>
+      <div id="sceneFilters" class="columns" hidden>
+        <label>Содержание <select id="sceneKind"><option value="scene">Сцены</option><option value="variants">Варианты реплик</option></select></label>
+        <label>Поиск <input id="sceneQuery" type="search" placeholder="Сцена или текст"></label>
+      </div>
+    </div>
+    <nav id="lines" aria-label="Реплики"></nav>
+    <nav id="sceneList" aria-label="Диалоги и наборы реплик" hidden></nav>
+  </aside>
+  <section class="workspace" aria-label="Настройки и сборка">
+    <div class="tabs" role="tablist" aria-label="Разделы редактора">
+      <button id="editTab" role="tab" aria-selected="true" aria-controls="editPanel">Реплика</button>
+      <button id="scenesTab" role="tab" aria-selected="false" aria-controls="scenesPanel" tabindex="-1">Диалоги</button>
+      <button id="groupsTab" role="tab" aria-selected="false" aria-controls="groupsPanel" tabindex="-1">Группы</button>
+      <button id="enginesTab" role="tab" aria-selected="false" aria-controls="enginesPanel" tabindex="-1">Движки</button>
+      <button id="buildTab" role="tab" aria-selected="false" aria-controls="buildPanel" tabindex="-1">Сборка</button>
+      <button id="historyTab" role="tab" aria-selected="false" aria-controls="historyPanel" tabindex="-1">История</button>
+    </div>
+    <section id="editPanel" class="tab-panel" role="tabpanel" aria-labelledby="editTab">
+      <div class="panel-body">
+        <div class="clip-head">
+          <h2 id="clipInfo"></h2>
+          <label>Настройки для <select id="scope">
+            <option value="clips">Реплики</option><option value="folders">Папки</option><option value="groups">Группы</option>
+          </select></label>
+        </div>
+        <div class="card">
+          <p id="targetInfo" class="muted" hidden></p>
+          <div class="columns" id="texts">
+            <label id="gameLabel">Текст в игре <textarea id="gameText" maxlength="4000" rows="2"></textarea></label>
+            <label id="ttsLabel">Текст для синтеза <textarea id="text" spellcheck="false" maxlength="4000" rows="2"></textarea></label>
+          </div>
+          <div class="row" id="clipVoice">
+            <button id="openClipVoice">Голос персонажа</button>
+            <small id="effective"></small>
+          </div>
+          <label id="clipFilterLabel">Фильтр аудио <select id="clipFilter"></select></label>
+        </div>
+      </div>
+      <div class="dock" aria-label="Предпрослушивание">
+        <div id="players">
+          <label><span class="player-head">Текущая запись</span><audio id="current" controls preload="metadata" hidden></audio></label>
+          <label><span class="player-head">Новый дубль <small id="previewName" hidden></small><select id="previewList" aria-label="Файл предпрослушивания" hidden></select></span><audio id="take" controls preload="metadata" hidden></audio></label>
+        </div>
+        <div class="row">
+          <div class="row"><button id="preview" data-icon="headphones">Предпрослушать</button><button id="buildClip" class="primary" data-icon="install">Собрать реплику</button></div>
+        </div>
+      </div>
+    </section>
+    <section id="scenesPanel" class="tab-panel" role="tabpanel" aria-labelledby="scenesTab" hidden>
+      <div class="clip-head scene-header">
+        <div><h2 id="sceneTitle">Выбери сцену</h2><small id="sceneContext"></small></div>
+        <div id="sceneVoiceControls" class="row" hidden>
+          <label class="row"><span id="sceneVoiceActor">Голос</span> <select id="sceneGender"><option value="male">Мужской</option><option value="female">Женский</option></select></label>
+          <button id="openSceneVoice">Голос персонажа</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="sceneBody" hidden>
+          <div class="card">
+            <h3 id="actorsTitle">Персонажи</h3>
+            <div id="sceneActors"></div>
+          </div>
+          <div class="card">
+            <h3 id="turnsTitle">Порядок реплик</h3>
+            <ol id="sceneTurns"></ol>
+          </div>
+          <div class="card" id="sceneEdit" hidden>
+            <h3 id="sceneLineTitle"></h3>
+            <label>Текст в игре <textarea id="sceneGameText" maxlength="4000" rows="2"></textarea></label>
+            <label>Текст для синтеза <textarea id="sceneText" maxlength="4000" rows="2"></textarea></label>
+            <label>Фильтр аудио <select id="sceneFilter"></select></label>
+          </div>
+        </div>
+      </div>
+      <div class="dock" id="sceneDock" hidden>
+        <small id="sceneAudioInfo" class="muted"></small>
+        <div class="row scene-actions">
+          <div class="row" role="group" aria-label="Персонаж">
+            <small>Персонаж</small>
+            <button id="listenActor" data-icon="prepare">Подготовить дубль персонажа</button>
+            <button id="editCuts" class="labelled" data-icon="cut">Нарезка</button>
+            <button id="buildActor" data-icon="install">Собрать персонажа</button>
+          </div>
+          <div id="scenePlayback" class="row" role="group" aria-label="Сцена">
+            <small id="scenePlaybackTitle">Сцена</small>
+            <button id="playScene" data-icon="play">Слушать сцену по порядку</button>
+            <button id="previewScene" data-icon="prepare">Подготовить новые дубли сцены</button>
+            <button id="buildScene" class="primary" data-icon="install">Собрать сцену</button>
+            <label class="row" id="sceneCurrentOnlyLabel" hidden><input id="sceneCurrentOnly" type="checkbox"> Только текущие</label>
+            <small id="playbackInfo" role="status"></small>
+            <audio id="sceneSequence" hidden></audio>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="enginesPanel" class="tab-panel" role="tabpanel" aria-labelledby="enginesTab" hidden>
+      <div class="panel-body">
+        <div class="clip-head">
+          <label class="row">Настройки движка <select id="settingsEngine"><option value="qwen">Qwen</option><option value="xtts">XTTS</option></select></label>
+          <div class="row" id="engineProfileContext" hidden>
+            <small id="engineProfileName"></small>
+            <button id="engineProfile">Открыть профиль</button>
+          </div>
+        </div>
+        <div class="card" id="qwenEffects">
+          <h2>Постобработка</h2>
+          <label class="row"><input id="useDxRevive" type="checkbox"> Использовать dxRevive Pro для Qwen</label>
+          <div class="dx-settings">
+            <label>Пресет dxRevive <select id="qwenDxPreset"></select></label>
+            <label class="dx-mix"><span>Сила · <output id="qwenDxAmount" for="qwenDxMix"></output></span><input id="qwenDxMix" type="range" min="0" max="100" step="1"></label>
+          </div>
+        </div>
+        <div class="card" id="qwenPrompts">
+          <h2>Общие промпты Qwen</h2>
+          <p class="muted"><code>{language}</code> подставляет язык, <code>{tone}</code> — разговорную речь или полицейскую радиосвязь.</p>
+          <label>Мужской голос <textarea id="malePrompt" maxlength="4000" rows="3"></textarea></label>
+          <label>Женский голос <textarea id="femalePrompt" maxlength="4000" rows="3"></textarea></label>
+        </div>
+        <div class="card" id="xttsSettings" hidden>
+          <small id="xttsProfileHint" hidden>Выбери персонажа или реплику.</small>
+          <div class="columns" id="xttsProfileFields">
+            <label>Голос XTTS <select id="xttsSettingsSpeaker"></select></label>
+            <label>Фильтр профиля <select id="xttsSettingsFilter"></select></label>
+          </div>
+          <small>Для чистой речи XTTS использует dxRevive Pro (Studio, 50%). При выборе «Метрокоп» применяется радиофильтр.</small>
+        </div>
+      </div>
+    </section>
+    <section id="groupsPanel" class="tab-panel" role="tabpanel" aria-labelledby="groupsTab" hidden>
+      <div class="panel-body">
+        <div class="card">
+          <h2>Новая группа</h2>
+          <p class="muted">Отметь нужные реплики в каталоге и задай имя группы.</p>
+          <label>Имя группы <input id="groupName" maxlength="100"></label>
+          <div class="row"><button id="makeGroup" class="primary">Создать из отмеченных</button></div>
+        </div>
+        <div class="card">
+          <h2>Управление группой</h2>
+          <label>Группа <select id="group"></select></label>
+          <p id="groupInfo" class="muted"></p>
+          <label id="groupFilterLabel">Фильтр аудио <select id="groupFilter"></select></label>
+          <div class="row">
+            <button id="editGroup">Настроить голос</button><button id="selectGroup">Отметить её реплики</button>
+            <button id="updateGroup">Заменить состав отмеченными</button><button id="deleteGroup" class="danger">Удалить группу</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="buildPanel" class="tab-panel" role="tabpanel" aria-labelledby="buildTab" hidden>
+      <div class="panel-body">
+        <div class="card">
+          <h2>Пакетная сборка</h2>
+          <label>Область <select id="buildScope">
+            <option value="marked">Отмеченные реплики</option><option value="group">Выбранная группа</option>
+            <option value="folder">Текущая папка</option><option value="all">Весь набор</option>
+          </select></label>
+          <div id="buildSummary" class="muted"></div>
+          <small>Qwen собирает все фразы выбранного персонажа одним дублем.</small>
+          <div class="row"><button id="build" class="primary">Собрать и установить</button></div>
+        </div>
+      </div>
+    </section>
+    <section id="historyPanel" class="tab-panel" role="tabpanel" aria-labelledby="historyTab" hidden>
+      <div class="panel-body">
+        <div class="card">
+          <h2>История настроек</h2>
+          <label>Резервная копия <select id="backups"></select></label>
+          <div class="row"><button id="restore">Восстановить настройки</button></div>
+        </div>
+      </div>
+    </section>
+  </section>
+</main>
+<footer><span id="status" role="status"></span><span id="buildStatus" role="status"></span></footer>
+</div>
+<dialog id="voiceDialog" aria-labelledby="voiceTitle">
+  <div class="cut-content">
+    <div class="clip-head">
+      <div><h2 id="voiceTitle">Голос персонажа</h2><small id="voiceContext"></small></div>
+      <form method="dialog"><button>Закрыть</button></form>
+    </div>
+    <div class="row">
+      <label id="voiceGenderLabel">Вариант <select id="voiceGender"><option value="male">Мужской</option><option value="female">Женский</option></select></label>
+      <label>Профиль <select id="voiceProfile"></select></label>
+      <button id="newProfile">Создать копию</button>
+      <button id="defaultProfile">Снять назначение</button>
+    </div>
+    <small id="voiceCount"></small>
+    <form id="voiceForm" class="card">
+      <label>Имя профиля <input id="profileName" maxlength="100"></label>
+      <div id="settings">
+        <label>Движок <select id="engine"><option value="qwen">Qwen</option><option value="xtts">XTTS</option></select></label>
+        <label id="seedLabel">Seed Qwen <input id="seed" type="number" min="0" max="4294967295" step="1" required></label>
+        <label id="speakerLabel">Голос XTTS <select id="speaker"></select></label>
+      </div>
+      <label class="row" id="defaultPromptLabel"><input id="useDefaultPrompt" type="checkbox"> Использовать общий промпт Qwen</label>
+      <label>Промпт Qwen <textarea id="direction" maxlength="4000" rows="2" placeholder="Пусто — без индивидуальной инструкции"></textarea></label>
+      <label>Фильтр аудио <select id="profileFilter"></select></label>
+      <small id="profileUse"></small>
+    </form>
+  </div>
+</dialog>
+<dialog id="cutDialog" aria-labelledby="cutTitle">
+  <div class="cut-content">
+    <div class="clip-head">
+      <div><h2 id="cutTitle">Нарезка дубля</h2><small id="cutSubtitle"></small></div>
+      <form method="dialog"><button>Закрыть</button></form>
+    </div>
+    <p class="muted">Выбери фрагмент и перетащи его границы на волне или подвинь ползунки.</p>
+    <div>
+      <canvas id="cutWave" aria-label="Волна и границы фрагментов"></canvas>
+      <div id="cutClock" class="muted"><small>0:00</small><small id="cutDuration"></small></div>
+    </div>
+    <div id="cutFragments" aria-label="Фрагменты"></div>
+    <div class="card">
+      <p id="cutPhrase"></p>
+      <div class="columns">
+        <label><span>Начало · <output id="cutStartTime"></output></span><input id="cutStart" type="range" min="0" max="0" step="1"></label>
+        <label><span>Конец · <output id="cutEndTime"></output></span><input id="cutEnd" type="range" min="0" max="0" step="1"></label>
+      </div>
+    </div>
+    <div class="dx-settings">
+      <label class="row"><input id="cutDxEnabled" type="checkbox"> dxRevive Pro</label>
+      <label>Пресет <select id="cutDxPreset"></select></label>
+      <label class="dx-mix"><span>Сила · <output id="cutDxAmount" for="cutDxMix"></output></span><input id="cutDxMix" type="range" min="0" max="100" step="1"></label>
+      <small id="cutDxState" class="muted" role="status"></small>
+    </div>
+    <div class="row">
+      <button id="cutPlayAll" data-icon="play">Послушать все фрагменты без промежутков</button>
+      <button id="cutPlayPiece" data-icon="headphones">Послушать выбранный фрагмент</button>
+      <button id="cutStop" data-icon="stop" disabled>Остановить прослушивание</button>
+      <button id="cutReset" data-icon="reset">Сбросить границы</button>
+      <button id="cutPreview" data-icon="prepare">Применить для прослушивания сцены</button>
+      <button id="cutInstall" data-icon="install" class="primary">Установить фрагменты</button>
+    </div>
+    <div id="cutStatus" class="muted" role="status"></div>
+  </div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+let rows = [], settings, defaults, profileDefaults, filters, revision, current, dirty = false, running = false;
+let dxReviveDefaults;
+let marked = new Set();
+let activeScene, activeRole, sceneLine;
+let previewClips = {}, previewTakes = [], pendingCut;
+const sceneFolders = new Map(), sceneVoices = new Map();
+let previewVersion = 0;
+const actorLabels = {citizen: 'Житель', taxi_driver: 'Таксист', police: 'Полицейский', gangster: 'Бандит', thief: 'Вор', medic: 'Медик'};
+const moodLabels = {talk: 'Разговор', wave: 'Приветствие', angry: 'Злость', laugh: 'Смех', scared: 'Испуг'};
+const finalLabels = {fight: 'Драка', attack: 'Нападение', flee: 'Побег', run_off: 'Уход персонажа'};
+const tabs = [...document.querySelectorAll('[role=tab]')];
+let voiceRows = [], settingsRow;
+
+function openTab(tab, focus = false) {
+  if (tab.id === 'enginesTab' && settings && tab.getAttribute('aria-selected') !== 'true') {
+    const fromScene = $('scenesTab').getAttribute('aria-selected') === 'true';
+    pickEngineSettings(fromScene ? actorRows(activeRole)[0] : current);
+  }
+  for (const item of tabs) {
+    item.setAttribute('aria-selected', item === tab);
+    item.tabIndex = item === tab ? 0 : -1;
+    $(item.getAttribute('aria-controls')).hidden = item !== tab;
+  }
+  const sceneMode = tab.id === 'scenesTab';
+  for (const id of ['clipFilters', 'clipSearch', 'clipSelection', 'lines']) $(id).hidden = sceneMode;
+  for (const id of ['sceneFilters', 'sceneList']) $(id).hidden = !sceneMode;
+  if (sceneMode) {
+    $('current').pause();
+    $('take').pause();
+    if (settings) drawScenes();
+  } else stopPlayback();
+  if (focus) tab.focus();
+}
+
+for (const tab of tabs) {
+  tab.onclick = () => openTab(tab);
+  tab.onkeydown = event => {
+    const index = tabs.indexOf(tab);
+    const next = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    openTab(tabs[next], true);
+  };
+}
+
+async function request(path, body, audio = false) {
+  const response = await fetch('/api/' + path, body === undefined ? {} : {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+  });
+  if (response.ok && audio) return response.arrayBuffer();
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+function iconLabel(button, label, icon) {
+  button.setAttribute('aria-label', label);
+  if (icon) button.firstElementChild.firstElementChild.setAttribute('href', '#icon-' + icon);
+}
+
+for (const button of document.querySelectorAll('button[data-icon]')) {
+  const label = button.textContent;
+  button.classList.add('icon-action');
+  button.innerHTML = '<svg aria-hidden="true"><use></use></svg>';
+  if (button.classList.contains('labelled')) button.append(document.createTextNode(label));
+  iconLabel(button, label, button.dataset.icon);
+}
+
+function message(text, error = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('error', error);
+}
+
+function action(id, handler) {
+  $(id).onclick = async () => {
+    try { await handler(); }
+    catch (error) { message(error.message, true); }
+  };
+}
+
+function options(element, pairs, preferred) {
+  element.replaceChildren(...pairs.map(([value, name]) => new Option(name, value)));
+  if (pairs.some(([value]) => value === preferred)) element.value = preferred;
+}
+
+function rowOptions(row) {
+  const group = Object.values(settings.groups).find(item => item.clips.includes(row.path));
+  return {filter: row.police ? 'metrocop' : 'none', ...profileOptions(profileKey(row)),
+    ...settings.folders[row.folder], ...group?.settings, ...settings.clips[row.path]};
+}
+
+function subtitleKey(row) { return row.path.replace(/_f\.ogg$/, '.ogg'); }
+function gameText(row) { return settings.subtitles?.[subtitleKey(row)] ?? row.text; }
+function editSubtitle(row, value) {
+  settings.subtitles ??= {};
+  if (value.trim() && value !== row.text) settings.subtitles[subtitleKey(row)] = value;
+  else delete settings.subtitles[subtitleKey(row)];
+  setDirty(true);
+}
+
+function profileKey(row) { return settings.bindings[row.cast] ?? row.profile; }
+function profileOptions(key) { return {engine: 'qwen', ...profileDefaults[key], ...settings.profiles[key]}; }
+
+function filterOptions(id, value, inherited) {
+  options($(id), [['', inherited ? `По умолчанию · ${filters[inherited]}` : 'По умолчанию'],
+    ...Object.entries(filters)], value ?? '');
+}
+
+function filterForm(id, local, effective) {
+  filterOptions(id, local?.filter, local?.filter === undefined ? effective : undefined);
+}
+
+function writeFilter(target, value) {
+  if (value) target.filter = value;
+  else delete target.filter;
+  setDirty(true);
+}
+
+function selectedVoiceRows() {
+  const female = $('voiceGender').value === 'female';
+  return [...new Map(voiceRows.filter(row => row.female === female).map(row => [row.cast, row])).values()];
+}
+
+function drawVoice() {
+  const selected = selectedVoiceRows();
+  const keys = [...new Set(selected.map(profileKey))];
+  const assigned = keys.length === 1 ? keys[0] : '';
+  const gender = $('voiceGender').value;
+  const candidates = [...new Set([...keys, ...Object.keys(settings.profiles),
+    ...Object.keys(profileDefaults).filter(key => !key.includes('/'))])]
+    .map(key => [key, profileOptions(key)]).filter(([, profile]) => profile.gender === gender)
+    .map(([key, profile]) => [key, profile.name]).sort((a, b) => a[1].localeCompare(b[1], 'ru'));
+  if (!assigned) candidates.unshift(['', 'У персонажей разные профили']);
+  options($('voiceProfile'), candidates, assigned);
+  $('voiceForm').hidden = !assigned;
+  $('voiceCount').textContent = selected.length > 1 ? `Назначение затронет персонажей: ${selected.length}.` : '';
+  $('voiceCount').hidden = selected.length < 2;
+  $('defaultProfile').disabled = !selected.some(row => Object.hasOwn(settings.bindings, row.cast));
+  $('newProfile').disabled = !selected.length;
+  if (!assigned) return;
+  const profile = profileOptions(assigned);
+  $('profileName').value = profile.name;
+  $('engine').value = profile.engine;
+  $('seed').value = profile.seed;
+  $('speaker').value = profile.speaker;
+  $('seedLabel').hidden = $('defaultPromptLabel').hidden = profile.engine !== 'qwen';
+  $('speakerLabel').hidden = profile.engine !== 'xtts';
+  $('useDefaultPrompt').checked = profile.use_default_prompt ?? !('direction' in profile);
+  $('direction').value = profile.direction ?? '';
+  $('direction').parentElement.hidden = profile.engine !== 'qwen' || $('useDefaultPrompt').checked;
+  filterOptions('profileFilter', profile.filter);
+  const used = new Set(rows.filter(row => !row.builtin && profileKey(row) === assigned).map(row => row.cast));
+  $('profileUse').textContent = `Этот профиль используют персонажи: ${used.size}.`;
+}
+
+function openVoice(members, label, preferFemale) {
+  voiceRows = members.filter(row => !row.builtin);
+  if (!voiceRows.length) return;
+  const genders = [...new Set(voiceRows.map(row => row.female ? 'female' : 'male'))];
+  options($('voiceGender'), genders.map(gender => [gender, gender === 'female' ? 'Женский' : 'Мужской']),
+    preferFemale ? 'female' : 'male');
+  $('voiceGenderLabel').hidden = genders.length < 2;
+  $('voiceContext').textContent = label;
+  drawVoice();
+  $('voiceDialog').showModal();
+}
+
+function assignVoice(key) {
+  if (!key) return;
+  for (const row of selectedVoiceRows()) {
+    if (row.profile === key) delete settings.bindings[row.cast];
+    else settings.bindings[row.cast] = key;
+  }
+  setDirty(true);
+  drawVoice();
+}
+
+$('voiceGender').onchange = drawVoice;
+$('voiceProfile').onchange = () => assignVoice($('voiceProfile').value);
+$('voiceForm').onsubmit = event => event.preventDefault();
+$('voiceDialog').onclose = () => {
+  drawClip();
+  if (!$('scenesPanel').hidden) drawScene();
+  if (!$('enginesPanel').hidden) pickEngineSettings(settingsRow);
+};
+action('newProfile', () => {
+  const row = selectedVoiceRows()[0];
+  const base = profileOptions(profileKey(row));
+  const key = 'profile/' + crypto.randomUUID();
+  settings.profiles[key] = {...base, name: base.name.slice(0, 90) + ' · копия'};
+  assignVoice(key);
+  $('profileName').focus();
+  $('profileName').select();
+});
+action('defaultProfile', () => {
+  for (const row of selectedVoiceRows()) delete settings.bindings[row.cast];
+  setDirty(true);
+  drawVoice();
+});
+for (const [id, field] of [['profileName', 'name'], ['engine', 'engine'], ['seed', 'seed'],
+  ['speaker', 'speaker'], ['direction', 'direction'], ['profileFilter', 'filter'], ['useDefaultPrompt', 'use_default_prompt']]) {
+  $(id).onchange = () => {
+    const key = $('voiceProfile').value;
+    if (!key) return;
+    const entry = settings.profiles[key] ??= {};
+    const value = $(id).value.trim();
+    if (id === 'useDefaultPrompt') entry[field] = $(id).checked;
+    else if (value && $(id).checkValidity()) entry[field] = field === 'seed' ? Number(value) : value;
+    else if (field === 'direction' || field === 'filter') delete entry[field];
+    else {
+      message(field === 'seed' ? 'Seed должен быть целым числом от 0 до 4294967295.' : 'Укажи имя профиля.', true);
+      drawVoice();
+      return;
+    }
+    setDirty(true);
+    drawVoice();
+    if (id === 'useDefaultPrompt' && !$(id).checked) $('direction').focus();
+  };
+}
+
+function dxFields(scope) {
+  return {enabled: $(scope === 'qwen' ? 'useDxRevive' : 'cutDxEnabled'), preset: $(scope + 'DxPreset'), mix: $(scope + 'DxMix')};
+}
+
+function readDx(scope) {
+  const {enabled, preset, mix} = dxFields(scope);
+  return {use_dxrevive: enabled.checked, dxrevive_preset: preset.value, dxrevive_mix: Number(mix.value)};
+}
+
+function showDx(scope, values) {
+  const {enabled, preset, mix} = dxFields(scope);
+  const fx = {...dxReviveDefaults, ...values};
+  enabled.checked = fx.use_dxrevive;
+  preset.value = fx.dxrevive_preset;
+  mix.value = fx.dxrevive_mix;
+  drawDx(scope);
+}
+
+function drawDx(scope, disabled = false) {
+  const {enabled, preset, mix} = dxFields(scope);
+  enabled.disabled = disabled;
+  preset.disabled = mix.disabled = disabled || !enabled.checked;
+  $(scope + 'DxAmount').value = mix.value + '%';
+}
+
+function showQwenSettings() {
+  showDx('qwen', settings);
+  for (const gender of ['male', 'female']) $(gender + 'Prompt').value = (settings.prompts ?? defaults)[gender];
+}
+
+function pickEngineSettings(row) {
+  settingsRow = row?.builtin ? undefined : row;
+  $('settingsEngine').value = settingsRow ? rowOptions(settingsRow).engine : 'qwen';
+  drawEngineSettings();
+}
+
+function drawEngineSettings() {
+  const isXtts = $('settingsEngine').value === 'xtts';
+  const profile = settingsRow ? profileOptions(profileKey(settingsRow)) : undefined;
+  $('engineProfileContext').hidden = !profile;
+  $('engineProfileName').textContent = profile?.name ?? '';
+  $('qwenEffects').hidden = $('qwenPrompts').hidden = isXtts;
+  $('xttsSettings').hidden = !isXtts;
+  if (!isXtts) return;
+  $('xttsProfileHint').hidden = Boolean(profile);
+  $('xttsProfileFields').hidden = !profile;
+  if (!profile) return;
+  $('xttsSettingsSpeaker').value = profile.speaker;
+  filterForm('xttsSettingsFilter', profile, settingsRow.police ? 'metrocop' : 'none');
+}
+
+$('settingsEngine').onchange = drawEngineSettings;
+$('xttsSettingsSpeaker').onchange = () => {
+  (settings.profiles[profileKey(settingsRow)] ??= {}).speaker = $('xttsSettingsSpeaker').value;
+  setDirty(true);
+};
+$('xttsSettingsFilter').onchange = () => {
+  writeFilter(settings.profiles[profileKey(settingsRow)] ??= {}, $('xttsSettingsFilter').value);
+  drawEngineSettings();
+};
+action('engineProfile', () => openVoice([settingsRow], settingsRow.folder, settingsRow.female));
+
+function catalogRows() {
+  const kind = $('catalogKind').value;
+  return rows.filter(row => row.language === $('language').value && (
+    kind === 'all' || (kind === 'dialogue' ? row.role !== null :
+      row.role === null && (kind === 'standalone' || row.police === (kind === 'police')))
+  ));
+}
+
+function visible() {
+  const folder = $('folder').value;
+  const query = $('query').value.trim().toLowerCase();
+  return catalogRows().filter(row => (!folder || row.folder === folder) &&
+    (row.text + ' ' + row.path).toLowerCase().includes(query));
+}
+
+function folderOptions() {
+  const folders = [...new Set(catalogRows().map(row => row.folder))].sort();
+  options($('folder'), [['', 'Все папки'], ...folders.map(path => [path, path.split('/')[1]])], $('folder').value);
+}
+
+function groups(preferred = $('group').value) {
+  const entries = Object.keys(settings.groups).sort().map(name => [name, name]);
+  options($('group'), entries.length ? entries : [['', 'Групп пока нет']], preferred);
+}
+
+function setDirty(value) {
+  dirty = value;
+  $('save').disabled = !value;
+}
+
+function batchSelection() {
+  const group = settings.groups[$('group').value];
+  const folder = $('folder').value || current?.folder;
+  switch ($('buildScope').value) {
+    case 'group': return {label: $('group').value || 'Группа не выбрана', paths: group?.clips ?? []};
+    case 'folder': return {label: folder || 'Папка не выбрана', paths: rows.filter(row => row.folder === folder).map(row => row.path)};
+    case 'all': return {label: 'Русский и английский', paths: rows.map(row => row.path)};
+    default: return {label: 'Отмечено в каталоге', paths: [...marked]};
+  }
+}
+
+function renderSelection(paths) {
+  const chosen = new Set(paths.filter(path => !rowsByPath.get(path)?.builtin));
+  const actorKeys = new Set([...chosen].map(path => rowsByPath.get(path))
+    .filter(row => rowOptions(row).engine === 'qwen').map(row => `${row.language}/${row.cast}`));
+  for (const row of rows) {
+    if (!row.builtin && actorKeys.has(`${row.language}/${row.cast}`)) chosen.add(row.path);
+  }
+  return chosen;
+}
+
+function updateActions() {
+  const group = settings.groups[$('group').value];
+  $('selection').textContent = 'Отмечено ' + marked.size;
+  $('groupInfo').textContent = group ? 'Реплик в группе: ' + group.clips.length : 'Выбери или создай группу.';
+  $('groupFilterLabel').hidden = !group;
+  if (group) filterOptions('groupFilter', group.settings.filter);
+  $('makeGroup').disabled = !marked.size;
+  for (const id of ['editGroup', 'selectGroup', 'deleteGroup']) $(id).disabled = !group;
+  $('updateGroup').disabled = !group || !marked.size;
+  const batch = batchSelection();
+  const count = renderSelection(batch.paths).size;
+  $('buildSummary').textContent = batch.label + ' · Файлов к сборке: ' + count;
+  $('build').disabled = running || !count;
+}
+
+const rowsByPath = new Map();
+
+function drawList() {
+  const available = visible();
+  if (!available.includes(current)) current = available[0];
+  if (!available.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Реплики не найдены.';
+    $('lines').replaceChildren(empty);
+    drawClip();
+    return;
+  }
+  $('lines').replaceChildren(...available.map(row => {
+    const item = document.createElement('div');
+    item.className = 'line';
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.checked = marked.has(row.path);
+    check.disabled = row.builtin;
+    check.setAttribute('aria-label', 'Отметить ' + row.path);
+    check.onchange = () => {
+      if (check.checked) marked.add(row.path);
+      else marked.delete(row.path);
+      updateActions();
+    };
+    const button = document.createElement('button');
+    button.classList.toggle('selected', row === current);
+    if (row === current) button.setAttribute('aria-current', 'true');
+    button.title = row.text;
+    const title = document.createElement('small');
+    title.textContent = row.path.split('/').slice(1).join('/') + (row.builtin ? ' · HL2' : '');
+    const line = document.createElement('span');
+    line.textContent = gameText(row);
+    button.append(title, line);
+    button.onclick = () => {
+      const previous = $('lines').querySelector('.selected');
+      previous?.classList.remove('selected');
+      previous?.removeAttribute('aria-current');
+      button.classList.add('selected');
+      button.setAttribute('aria-current', 'true');
+      current = row;
+      drawClip();
+      if (!$('enginesPanel').hidden) pickEngineSettings(row);
+    };
+    item.append(check, button);
+    return item;
+  }));
+  drawClip();
+}
+
+function target() {
+  const scope = $('scope').value;
+  if (scope === 'groups') return settings.groups[$('group').value]?.settings;
+  if (scope === 'folders') return current && (settings.folders[current.folder] ??= {});
+  return current && !current.builtin ? (settings.clips[current.path] ??= {}) : undefined;
+}
+
+function scopeRows() {
+  switch ($('scope').value) {
+    case 'groups': return (settings.groups[$('group').value]?.clips ?? []).map(path => rowsByPath.get(path));
+    case 'folders': return sceneFolders.get(current?.folder) ?? [];
+    default: return current ? [current] : [];
+  }
+}
+
+function audioURL(path, preview = false) {
+  const row = rowsByPath.get(path);
+  const query = new URLSearchParams({clip: path, engine: rowOptions(row).engine ?? 'qwen', v: Date.now()});
+  if (preview) query.set('preview', '1');
+  return '/api/audio?' + query;
+}
+
+function castRole(row) {
+  return row.role ?? 0;
+}
+
+function sceneRows() {
+  return sceneFolders.get(activeScene) ?? [];
+}
+
+function actorRows(role) {
+  const lines = sceneRows().filter(row => castRole(row) === role);
+  const female = sceneVoices.get(activeScene + '/' + role) === true;
+  return lines.filter(row => row.female === female);
+}
+
+function speakerLabel(row) {
+  if (!row.role) return row.police ? 'Полицейский' : row.female ? 'Жительница' : 'Житель';
+  const type = row.actor_types[0];
+  return (actorLabels[type] ?? type ?? 'Роль') + ' ' + row.role;
+}
+
+function drawScenes() {
+  const language = $('language').value;
+  const dialogue = $('sceneKind').value === 'scene';
+  const query = $('sceneQuery').value.trim().toLowerCase();
+  const visible = [...sceneFolders].filter(([key, lines]) =>
+    lines[0].language === language && (lines[0].role !== null) === dialogue &&
+    (!query || key.includes(query) || lines.some(row => row.text.toLowerCase().includes(query))));
+  if (!visible.some(([key]) => key === activeScene)) {
+    stopPlayback();
+    activeScene = visible[0]?.[0];
+    activeRole = undefined;
+    sceneLine = undefined;
+  }
+  const buttons = visible.map(([key, lines]) => {
+    const button = document.createElement('button');
+    button.className = 'scene-link';
+    button.setAttribute('aria-current', key === activeScene);
+    const title = document.createElement('span');
+    title.textContent = key.split('/')[1];
+    const detail = document.createElement('small');
+    const participants = new Set(lines.map(castRole)).size;
+    const turns = new Set(lines.map(row => row.number)).size;
+    detail.textContent = dialogue ? `Персонажей: ${participants} · Реплик: ${turns}` : `Вариантов: ${turns}`;
+    button.append(title, detail);
+    button.onclick = () => {
+      stopPlayback();
+      activeScene = key;
+      activeRole = undefined;
+      sceneLine = undefined;
+      for (const other of $('sceneList').children) other.setAttribute('aria-current', other === button);
+      drawScene();
+    };
+    return button;
+  });
+  if (!buttons.length) {
+    const empty = document.createElement('small');
+    empty.textContent = 'Ничего не найдено.';
+    buttons.push(empty);
+  }
+  $('sceneList').replaceChildren(...buttons);
+  drawScene();
+}
+
+function setAudio(player, url, key = url) {
+  if (player.dataset.key === key) return;
+  player.dataset.key = key;
+  player.hidden = true;
+  if (url) player.src = url;
+  else {
+    player.removeAttribute('src');
+    player.load();
+  }
+}
+
+for (const id of ['current', 'take']) {
+  const player = $(id);
+  player.onloadedmetadata = () => {
+    player.hidden = !Number.isFinite(player.duration) || player.duration <= 0;
+  };
+  player.onerror = () => { player.hidden = true; };
+}
+
+function selectedTake(role = activeRole) {
+  const selected = actorRows(role);
+  if (!selected.length || rowOptions(selected[0]).engine !== 'qwen') return;
+  return previewTakes.find(item => item.clips.length === selected.length &&
+    item.clips.every((path, index) => path === selected[index].path));
+}
+
+function previewReady(row) {
+  return previewClips[row.path] === rowOptions(row).engine;
+}
+
+function drawScene() {
+  const rows = sceneRows();
+  const actors = [...new Map(rows.map(row => [castRole(row), row])).entries()].sort(([a], [b]) => a - b);
+  $('sceneTitle').textContent = activeScene?.split('/')[1] ?? 'Выбери сцену или набор реплик';
+  const first = rows[0];
+  $('sceneContext').textContent = first?.role
+    ? `Вес выбора: ${first.scene_weight} · Финал: ${finalLabels[first.scene_final] ?? first.scene_final ?? 'Обычное завершение'}`
+    : first ? 'В игре выбирается отдельная реплика по ситуации.' : '';
+  $('sceneVoiceControls').hidden = $('sceneBody').hidden = $('sceneDock').hidden = !actors.length;
+  if (!actors.length) return;
+  if (!actors.some(([role]) => role === activeRole)) activeRole = actors[0][0];
+  $('actorsTitle').textContent = activeRole === 0 ? 'Персонаж' : 'Персонажи';
+  $('turnsTitle').textContent = activeRole === 0 ? 'Варианты реплики' : 'Порядок реплик';
+  $('sceneActors').replaceChildren(...actors.map(([role, row], index) => {
+    const button = document.createElement('button');
+    button.className = 'actor';
+    button.dataset.actor = index % 3;
+    button.setAttribute('aria-pressed', role === activeRole);
+    const info = document.createElement('small');
+    const cast = actorRows(role);
+    info.textContent = profileOptions(profileKey(cast[0])).name + ' · ' + cast.length + ' реплик' +
+      (selectedTake(role)?.split_error ? ' · Нужна нарезка' : '');
+    button.append(document.createTextNode(speakerLabel(row)), info);
+    button.onclick = () => {
+      activeRole = role;
+      sceneLine = undefined;
+      drawScene();
+      $('sceneActors').children[index].focus();
+    };
+    return button;
+  }));
+  const selected = actorRows(activeRole);
+  if (!selected.some(row => row.path === sceneLine)) sceneLine = selected[0]?.path;
+  const variant = selected[0];
+  $('sceneGender').value = variant?.female ? 'female' : 'male';
+  $('sceneGender').options[1].disabled = !rows.some(row => castRole(row) === activeRole && row.female);
+  $('sceneVoiceActor').textContent = speakerLabel(variant);
+  const voice = rowOptions(variant);
+  $('openSceneVoice').textContent = voice.engine === 'qwen' ? `Seed Qwen · ${voice.seed}` : 'Голос XTTS';
+  const take = selectedTake();
+  $('editCuts').hidden = voice.engine !== 'qwen';
+  iconLabel($('editCuts'), running ? 'Открыть нарезку после текущей операции' :
+    take ? 'Открыть нарезку персонажа' : 'Подготовить дорожку и открыть нарезку');
+  const needsCut = take?.split_error;
+  $('sceneAudioInfo').textContent = needsCut ? 'Открой «Нарезка», чтобы проверить границы фрагментов.' : '';
+  $('sceneAudioInfo').hidden = !needsCut;
+  const turns = actors.flatMap(([role], index) => actorRows(role).map(row => ({row, index})))
+    .sort((a, b) => a.row.number - b.row.number);
+  $('sceneTurns').replaceChildren(...turns.map(({row, index}) => {
+      const item = document.createElement('li');
+      item.className = 'turn';
+      item.dataset.actor = index % 3;
+      item.dataset.path = row.path;
+      item.classList.toggle('playing', playback?.clip === row.path);
+      const button = document.createElement('button');
+      button.setAttribute('aria-current', sceneLine === row.path);
+      const label = document.createElement('small');
+      label.textContent = row.role ? `${row.number} · ${speakerLabel(row)}` : `Вариант ${row.number}`;
+      if (row.mood && row.mood !== 'talk') label.textContent += ' · ' + (moodLabels[row.mood] ?? row.mood);
+      button.append(label, document.createTextNode(gameText(row)));
+      button.onclick = () => {
+        if (!row.role) stopPlayback();
+        activeRole = castRole(row);
+        sceneLine = row.path;
+        drawScene();
+        $('sceneText').focus();
+      };
+      item.append(button);
+      return item;
+    }));
+  const line = rowsByPath.get(sceneLine);
+  $('sceneEdit').hidden = !line;
+  $('sceneLineTitle').textContent = line ? `${speakerLabel(line)} · реплика ${line.number}` : '';
+  $('sceneGameText').value = line ? gameText(line) : '';
+  const value = line ? (settings.clips[line.path]?.text ?? '') : '';
+  if ($('sceneText').value !== value) $('sceneText').value = value;
+  $('sceneText').placeholder = line?.text ?? '';
+  if (line) filterForm('sceneFilter', settings.clips[line.path], rowOptions(line).filter);
+  $('listenActor').disabled = $('buildActor').disabled = running || !selected.length;
+  $('buildScene').disabled = running;
+  $('previewScene').hidden = $('buildScene').hidden = !first.role;
+  $('scenePlaybackTitle').textContent = first.role ? 'Сцена' : 'Реплика';
+  $('scenePlayback').setAttribute('aria-label', $('scenePlaybackTitle').textContent);
+  loadSceneAudio();
+}
+
+let playback, sceneAudioKey, sceneAudio = {};
+
+function sceneOrder() {
+  return [...new Set(sceneRows().map(castRole))].flatMap(actorRows).sort((a, b) => a.number - b.number);
+}
+
+function playbackQueue() {
+  const rows = activeRole === 0 ? actorRows(activeRole).filter(row => row.path === sceneLine) : sceneOrder();
+  const queue = rows.map(row => ({path: row.path, number: row.number, prepared: previewReady(row),
+    recorded: sceneAudio[rowOptions(row).engine]?.includes(row.path) === true}));
+  const canCompare = queue.some(clip => clip.prepared) && queue.every(clip => clip.recorded);
+  const currentOnly = canCompare && $('sceneCurrentOnly').checked;
+  const clips = queue.map(({path, number, prepared, recorded}) => ({path, number,
+    preview: prepared && !currentOnly, available: prepared || recorded}));
+  return {clips, canCompare};
+}
+
+function showPlayback(note) {
+  const button = $('playScene');
+  const {clips, canCompare} = playbackQueue();
+  const missing = clips.filter(clip => !clip.available);
+  const prepared = clips.filter(clip => clip.preview).length;
+  $('sceneCurrentOnlyLabel').hidden = !canCompare;
+  if (!canCompare) $('sceneCurrentOnly').checked = false;
+  iconLabel(button, playback ? 'Остановить воспроизведение' :
+    activeRole === 0 ? 'Слушать выбранную реплику' : 'Слушать сцену по порядку', playback ? 'stop' : 'play');
+  button.disabled = !playback && (running || !clips.length || missing.length > 0);
+  $('previewScene').disabled = running;
+  $('playbackInfo').textContent = note ?? (playback ? `Реплика ${playback.index + 1} из ${playback.queue.length}`
+    : missing.length ? `Нет аудио для ${missing.length === 1 ? 'реплики' : 'реплик'} ${missing.map(clip => clip.number).join(', ')}.`
+    : prepared && prepared < clips.length ? `Новых ${prepared} · Текущих ${clips.length - prepared}` : '');
+  for (const turn of $('sceneTurns').children) turn.classList.toggle('playing', turn.dataset.path === playback?.clip);
+}
+
+function loadSceneAudio() {
+  const key = `${activeScene}:${previewVersion}`;
+  if (key !== sceneAudioKey) {
+    sceneAudioKey = key;
+    sceneAudio = {};
+    request('scene-audio?' + new URLSearchParams({folder: activeScene})).then(available => {
+      if (sceneAudioKey !== key) return;
+      sceneAudio = available;
+      showPlayback();
+    }).catch(error => { if (sceneAudioKey === key) message(error.message, true); });
+  }
+  showPlayback();
+}
+
+function stopPlayback(note) {
+  if (!playback) return;
+  const player = $('sceneSequence');
+  playback = undefined;
+  player.onended = player.onerror = null;
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  showPlayback(note);
+}
+
+async function playTurn(sequence) {
+  if (playback !== sequence) return;
+  const clip = sequence.queue[sequence.index];
+  if (!clip) { stopPlayback(activeRole === 0 ? '' : 'Сцена прослушана.'); return; }
+  const player = $('sceneSequence');
+  sequence.clip = clip.path;
+  player.onended = () => { sequence.index++; setTimeout(() => playTurn(sequence), 160); };
+  player.onerror = () => { if (playback === sequence) stopPlayback('Не удалось воспроизвести ' + clip.path); };
+  player.src = audioURL(clip.path, clip.preview);
+  showPlayback();
+  try { await player.play(); }
+  catch (error) { if (playback === sequence) stopPlayback(error.message); }
+}
+
+action('playScene', () => {
+  if (playback) { stopPlayback(); return; }
+  const {clips: queue} = playbackQueue();
+  if (!queue.length || queue.some(clip => !clip.available)) return;
+  playback = {queue, index: 0};
+  return playTurn(playback);
+});
+$('sceneCurrentOnly').onchange = () => { stopPlayback(); showPlayback(); };
+
+function showEffective() {
+  if (!current) { $('effective').textContent = ''; return; }
+  if (current.builtin) { $('effective').textContent = 'Встроенный звук HL2'; return; }
+  const effective = rowOptions(current);
+  $('effective').textContent = [
+    effective.name, effective.engine.toUpperCase(),
+    effective.engine === 'qwen' ? 'Seed ' + effective.seed : effective.speaker,
+  ].join(' · ');
+}
+
+function drawClip() {
+  $('clipInfo').textContent = current ? current.path + (current.role ? ' · Роль ' + current.role : '') : 'Выбери реплику';
+  $('gameText').value = current ? gameText(current) : '';
+  const local = target();
+  const scope = $('scope').value;
+  $('texts').hidden = !current || scope !== 'clips';
+  $('ttsLabel').hidden = current?.builtin;
+  $('text').disabled = !local || scope !== 'clips';
+  $('targetInfo').hidden = scope === 'clips';
+  $('targetInfo').textContent = scope === 'groups'
+    ? ($('group').value ? 'Группа · ' + $('group').value : 'Выбери группу на вкладке «Группы».')
+    : (current ? 'Папка · ' + current.folder : 'Выбери папку в каталоге.');
+  $('text').value = scope === 'clips' ? local?.text ?? '' : '';
+  $('text').placeholder = current?.text ?? '';
+  $('clipVoice').hidden = !local;
+  $('openClipVoice').textContent = scope === 'clips' ? 'Голос персонажа' : 'Назначить профиль';
+  $('openClipVoice').disabled = !scopeRows().some(row => !row.builtin);
+  $('effective').hidden = scope !== 'clips';
+  $('clipFilterLabel').hidden = !local;
+  filterForm('clipFilter', local, scope === 'clips' && current ? rowOptions(current).filter : undefined);
+  $('preview').disabled = running || !current || current.builtin;
+  const shared = current && rowOptions(current).engine === 'qwen';
+  iconLabel($('preview'), shared ? 'Предпрослушать персонажа' : 'Предпрослушать');
+  iconLabel($('buildClip'), shared && !current.builtin
+    ? 'Собрать персонажа · ' + renderSelection([current.path]).size : 'Собрать реплику');
+  $('buildClip').disabled = $('preview').disabled;
+  updateActions();
+  const playable = current && !current.builtin;
+  setAudio($('current'), playable ? audioURL(current.path) : '',
+    playable ? [current.path, rowOptions(current).engine, previewVersion].join(':') : '');
+  const previews = !playable ? [] : Object.keys(previewClips).filter(path => {
+    const row = rowsByPath.get(path);
+    if (!row || !previewReady(row)) return false;
+    return shared ? row.cast === current.cast && row.language === current.language : path === current.path;
+  });
+  if (previews.join() !== [...$('previewList').options].map(option => option.value).join()) {
+    options($('previewList'), previews.map(path => [path, path.split('/').pop()]), current?.path);
+  }
+  $('previewList').hidden = previews.length < 2;
+  $('previewName').hidden = previews.length !== 1;
+  $('previewName').textContent = previews[0]?.split('/').pop() ?? '';
+  const previewPath = $('previewList').value;
+  setAudio($('take'), previewPath ? audioURL(previewPath, true) : '', `preview:${previewPath}:${previewVersion}`);
+  showEffective();
+}
+
+function draft() {
+  const copy = structuredClone(settings);
+  for (const key of ['clips', 'folders']) {
+    for (const [path, value] of Object.entries(copy[key])) {
+      if (!Object.keys(value).length) delete copy[key][path];
+    }
+  }
+  return copy;
+}
+
+async function refreshHistory() {
+  const document = await request('document');
+  showBackups(document.backups);
+}
+
+function showBackups(names) {
+  options($('backups'), names.length ? names.map(name => [name, name]) : [['', 'Копий пока нет']], $('backups').value);
+  $('restore').disabled = !names.length;
+}
+
+async function save() {
+  const updated = draft();
+  let result;
+  try {
+    result = await request('save', {settings: updated, revision});
+  } catch (error) {
+    if ('subtitles' in updated && error.message === 'Неверная структура настроек.' &&
+        !(await request('document')).supportsSubtitles) {
+      throw new Error('Сервер редактора ещё не поддерживает подписи. После его перезапуска повтори сохранение в этой вкладке.');
+    }
+    throw error;
+  }
+  revision = result.revision;
+  setDirty(false);
+  if (!$('scenesPanel').hidden) drawScene();
+  else drawList();
+  message('Настройки сохранены.');
+  await refreshHistory();
+}
+
+function groupMembers() {
+  if (!marked.size) throw new Error('Отметьте хотя бы одну реплику.');
+  return [...marked].sort();
+}
+
+async function render(paths, preview, cuts) {
+  if (running) throw new Error('Сборка уже выполняется.');
+  if (!paths.length) throw new Error('Выберите реплики.');
+  stopPlayback();
+  pendingCut = cuts;
+  running = true;
+  drawClip();
+  if (!$('scenesPanel').hidden) drawScene();
+  try {
+    if (!preview && dirty) await save();
+    await request(preview ? 'preview' : 'build', {clips: paths, revision, settings: preview ? draft() : undefined});
+  } catch (error) {
+    pendingCut = undefined;
+    running = false;
+    drawClip();
+    if (!$('scenesPanel').hidden) drawScene();
+    throw error;
+  }
+  await watch();
+}
+
+async function watch() {
+  const status = await request('status');
+  $('buildStatus').textContent = status.message;
+  $('buildStatus').classList.toggle('error', status.error);
+  window.cutEditor?.showStatus(status);
+  running = status.running;
+  if (running) {
+    drawClip();
+    if (!$('scenesPanel').hidden) drawScene();
+    setTimeout(() => watch().catch(error => message(error.message, true)), 900);
+    return;
+  }
+  previewVersion++;
+  previewClips = status.preview;
+  previewTakes = status.takes ?? [];
+  if (!$('scenesPanel').hidden) drawScene();
+  drawClip();
+  const cutRequest = pendingCut;
+  pendingCut = undefined;
+  if (cutRequest && !status.error && !$('scenesPanel').hidden) {
+    const actor = actorRows(activeRole);
+    if (actor[0]?.path !== cutRequest.anchor || rowOptions(actor[0]).engine !== 'qwen') return;
+    const take = selectedTake();
+    if (take?.anchor === cutRequest.anchor && (!cutRequest.onlyIfUncut || take.split_error)) await openCuts(take);
+    else if (!take && cutRequest.queued) await render(actor.map(row => row.path), true, {anchor: cutRequest.anchor});
+  }
+}
+
+$('text').oninput = () => {
+  const clip = target();
+  if ($('text').value.trim()) clip.text = $('text').value;
+  else delete clip.text;
+  setDirty(true);
+};
+$('gameText').oninput = () => editSubtitle(current, $('gameText').value);
+$('sceneGameText').oninput = () => editSubtitle(rowsByPath.get(sceneLine), $('sceneGameText').value);
+$('clipFilter').onchange = () => {
+  writeFilter(target(), $('clipFilter').value);
+  drawClip();
+};
+$('groupFilter').onchange = () => {
+  writeFilter(settings.groups[$('group').value].settings, $('groupFilter').value);
+  drawClip();
+};
+$('sceneFilter').onchange = () => {
+  writeFilter(settings.clips[sceneLine] ??= {}, $('sceneFilter').value);
+  drawScene();
+};
+$('qwenDxMix').oninput = () => drawDx('qwen');
+for (const field of Object.values(dxFields('qwen'))) {
+  field.onchange = () => {
+    Object.assign(settings, readDx('qwen'));
+    drawDx('qwen');
+    setDirty(true);
+  };
+}
+for (const gender of ['male', 'female']) $(gender + 'Prompt').oninput = () => {
+  settings.prompts ??= {...defaults};
+  settings.prompts[gender] = $(gender + 'Prompt').value;
+  setDirty(true);
+};
+$('language').onchange = () => {
+  folderOptions();
+  $('lines').scrollTop = $('sceneList').scrollTop = 0;
+  drawList();
+  if (!$('scenesPanel').hidden) drawScenes();
+};
+$('catalogKind').onchange = () => { folderOptions(); $('lines').scrollTop = 0; drawList(); };
+$('sceneKind').onchange = $('sceneQuery').oninput = () => { $('sceneList').scrollTop = 0; drawScenes(); };
+$('sceneGender').onchange = () => {
+  stopPlayback();
+  sceneVoices.set(activeScene + '/' + activeRole, $('sceneGender').value === 'female');
+  sceneLine = undefined;
+  drawScene();
+};
+$('sceneText').oninput = () => {
+  const clip = settings.clips[sceneLine] ??= {};
+  if ($('sceneText').value.trim()) clip.text = $('sceneText').value;
+  else delete clip.text;
+  setDirty(true);
+};
+$('folder').onchange = $('query').oninput = () => { $('lines').scrollTop = 0; drawList(); };
+$('scope').onchange = drawClip;
+$('group').onchange = drawClip;
+$('buildScope').onchange = updateActions;
+$('previewList').onchange = drawClip;
+action('save', save);
+action('clear', () => { marked.clear(); drawList(); });
+action('selectVisible', () => { for (const row of visible()) if (!row.builtin) marked.add(row.path); drawList(); });
+action('makeGroup', () => {
+  const name = $('groupName').value.trim();
+  if (!name || Object.hasOwn(settings.groups, name)) throw new Error('Укажите новое имя группы.');
+  Object.defineProperty(settings.groups, name, {value: {clips: groupMembers(), settings: {}}, enumerable: true, configurable: true});
+  groups(name);
+  $('scope').value = 'groups';
+  setDirty(true);
+  $('groupName').value = '';
+  drawClip();
+  openTab($('editTab'), true);
+});
+action('editGroup', () => {
+  const name = $('group').value;
+  openVoice(settings.groups[name].clips.map(path => rowsByPath.get(path)), 'Группа · ' + name, current?.female);
+});
+action('updateGroup', () => {
+  const group = settings.groups[$('group').value];
+  if (!group) throw new Error('Выберите группу.');
+  group.clips = groupMembers();
+  setDirty(true);
+  updateActions();
+});
+action('selectGroup', () => {
+  const group = settings.groups[$('group').value];
+  if (!group) throw new Error('Выберите группу.');
+  marked = new Set(group.clips);
+  drawList();
+});
+action('deleteGroup', () => {
+  if (!Object.hasOwn(settings.groups, $('group').value)) return;
+  delete settings.groups[$('group').value];
+  groups();
+  setDirty(true);
+  drawClip();
+});
+action('openClipVoice', () => openVoice(scopeRows(), $('scope').value === 'groups' ? 'Группа · ' + $('group').value
+  : $('scope').value === 'folders' ? 'Папка · ' + current.folder : current.folder + ' · ' + speakerLabel(current), current?.female));
+action('openSceneVoice', () => {
+  const cast = actorRows(activeRole);
+  openVoice(cast, activeScene + ' · ' + speakerLabel(cast[0]), cast[0].female);
+});
+action('preview', () => {
+  const row = current;
+  if (rowOptions(row).engine !== 'qwen') return render([row.path], true);
+  activeScene = row.folder;
+  activeRole = castRole(row);
+  sceneLine = row.path;
+  sceneVoices.set(activeScene + '/' + activeRole, row.female);
+  $('sceneKind').value = row.role ? 'scene' : 'variants';
+  $('sceneQuery').value = '';
+  openTab($('scenesTab'));
+  return render([row.path], true);
+});
+action('listenActor', () => render(actorRows(activeRole).map(row => row.path), true));
+action('previewScene', () => {
+  $('sceneCurrentOnly').checked = false;
+  return render(sceneOrder().map(row => row.path), true);
+});
+function openCuts(take) {
+  stopPlayback();
+  return window.cutEditor.open(take, take.clips.map(path => rowsByPath.get(path)));
+}
+action('editCuts', () => {
+  const paths = actorRows(activeRole).map(row => row.path);
+  if (running) {
+    pendingCut = {anchor: paths[0], queued: true};
+    message('Нарезка откроется после текущей операции.');
+    return;
+  }
+  const take = selectedTake();
+  if (take) return openCuts(take);
+  return render(paths, true, {anchor: paths[0]});
+});
+action('buildActor', () => {
+  const paths = actorRows(activeRole).map(row => row.path);
+  return render(paths, false, {anchor: paths[0], onlyIfUncut: true});
+});
+action('buildScene', () => {
+  const actor = actorRows(activeRole)[0];
+  return render(sceneOrder().map(row => row.path), false, {anchor: actor.path, onlyIfUncut: true});
+});
+action('buildClip', () => render([current.path], false));
+action('build', () => render(batchSelection().paths, false));
+action('restore', async () => {
+  if (!$('backups').value) return;
+  const result = await request('restore', {backup: $('backups').value, revision});
+  settings = result.settings;
+  revision = result.revision;
+  setDirty(false);
+  groups();
+  showQwenSettings();
+  drawEngineSettings();
+  drawClip();
+  message('Настройки восстановлены.');
+  await refreshHistory();
+});
+window.addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
+request('document').then(data => {
+  ({rows, settings, defaults, profileDefaults, filters, dxReviveDefaults, revision} = data);
+  for (const scope of ['qwen', 'cut']) {
+    options(dxFields(scope).preset, data.dxRevivePresets.map(name => [name, name]));
+  }
+  for (const row of rows) rowsByPath.set(row.path, row);
+  rows.sort((a, b) => a.folder.localeCompare(b.folder) || a.number - b.number || a.female - b.female);
+  for (const row of rows) {
+    if (row.builtin) continue;
+    if (!sceneFolders.has(row.folder)) sceneFolders.set(row.folder, []);
+    sceneFolders.get(row.folder).push(row);
+  }
+  for (const id of ['speaker', 'xttsSettingsSpeaker']) options($(id), data.speakers.map(name => [name, name]));
+  showBackups(data.backups);
+  folderOptions();
+  groups();
+  showQwenSettings();
+  drawList();
+  return watch();
+}).catch(error => message(error.message, true));
+</script>
+<script src="/manual-cuts.js"></script>
+</body>
+</html>

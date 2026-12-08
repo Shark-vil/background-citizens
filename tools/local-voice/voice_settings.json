@@ -1,0 +1,109 @@
+{
+  "folders": {},
+  "groups": {},
+  "clips": {
+    "russian/call_911/1.ogg": {
+      "text": "Алло? Тут происходит что-то ужа́сное, пришлите кого-нибудь!"
+    },
+    "russian/call_911/1_f.ogg": {
+      "text": "Алло? Тут происходит что-то ужа́сное, пришлите кого-нибудь!"
+    },
+    "russian/calm/12_f.ogg": {
+      "text": "Так много времени прошло, а я ещё не обедала."
+    },
+    "russian/calm/16_f.ogg": {
+      "text": "Я должна признаться ей..."
+    },
+    "russian/calm/17_f.ogg": {
+      "text": "Я должна признаться ему..."
+    },
+    "russian/calm/18.ogg": {
+      "text": "Я должен признаться ей..."
+    },
+    "russian/calm/19.ogg": {
+      "text": "Я должен признаться ему..."
+    },
+    "russian/calm/22_f.ogg": {
+      "text": "Я не спала всю ночь, как-бы не уснуть посреди улицы."
+    },
+    "russian/calm/23_f.ogg": {
+      "text": "Я сегодня такая бодрая!"
+    },
+    "russian/calm/24_f.ogg": {
+      "text": "Я сегодня такая бодрая! Мне всё по силам!"
+    },
+    "russian/calm/37_f.ogg": {
+      "text": "Я психованная, не подходи."
+    },
+    "russian/calm/39_f.ogg": {
+      "text": "Я потеряла свой кошелёк..."
+    },
+    "russian/calm/3_f.ogg": {
+      "text": "Кажется я забыла отправить письмо..."
+    },
+    "russian/conv_car_scratch/1.ogg": {
+      "text": "Эй! Цара́пина на моей машине — твоих рук дело!"
+    },
+    "russian/conv_car_scratch/1_f.ogg": {
+      "text": "Эй! Цара́пина на моей машине — твоих рук дело!"
+    }
+  },
+  "profiles": {
+    "role/call_911/0/male": {
+      "seed": 231
+    },
+    "role/call_911/0/female": {
+      "seed": 231
+    },
+    "role/calm/0/male": {
+      "seed": 137
+    },
+    "role/calm/0/female": {
+      "seed": 137
+    },
+    "role/brawl_lose/0/male": {
+      "seed": 454,
+      "engine": "qwen"
+    },
+    "role/brawl_lose/0/female": {
+      "seed": 137
+    },
+    "role/brawl_win/0/male": {
+      "seed": 137
+    },
+    "role/brawl_start/0/female": {
+      "seed": 999,
+      "use_default_prompt": true
+    },
+    "role/conv_car_scratch/1/male": {
+      "seed": 77
+    },
+    "role/conv_car_scratch/1/female": {
+      "seed": 137
+    },
+    "role/conv_football/3/male": {
+      "seed": 44
+    },
+    "role/conv_car_scratch/2/male": {
+      "seed": 67
+    },
+    "role/conv_gangster_deal/1/male": {
+      "seed": 77
+    },
+    "role/conv_gangster_extort/1/male": {
+      "seed": 41,
+      "use_default_prompt": false,
+      "direction": "A maniacal criminal threatens his victim and mocks them."
+    },
+    "role/conv_gangster_extort/2/male": {
+      "seed": 77,
+      "use_default_prompt": false,
+      "direction": "A frightened adult man asks for help in a panic."
+    },
+    "role/conv_gangster_insult/1/male": {
+      "use_default_prompt": false,
+      "direction": "The criminal, a bandit, speaks in an irritated manner."
+    }
+  },
+  "bindings": {}
+}
