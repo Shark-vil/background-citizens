@@ -29,7 +29,8 @@ wrapped by words. It rises and fades in, fades out at the end and from 600 to 80
 
 The local editor's in-game text field changes the overhead subtitle for the selected language. Saving writes
 `config/replics/language/subtitles.lua` under the addon core. Both voice variants share the subtitle. The synthesis
-field controls speech separately. Subtitle changes load when scripts or the map reload.
+field can override the speech text. While it is empty, both engines use the in-game text. Subtitle changes
+load when scripts or the map reload.
 
 Phrases live in `lua/background_npcs_core/config/replics/language/sh_<language>.lua`
 (`bgNPC.cfg.replics[id]`). A clip is
@@ -68,7 +69,8 @@ The cut editor lets you adjust the boundaries of a Qwen take and audition only t
 Automatic Qwen cuts trim silence at each fragment's edges. The Cut button prepares and opens a take if needed.
 Qwen takes that need manual cuts remain available after a build. Raw audio and exported clips are cached for
 both engines, so changing a cut or audio effect can reuse synthesized speech. The synthesis text is editable
-independently of the subtitle. Generated police audio uses the Metrocop filter by default. Choose a filter
+independently of the subtitle. The editor keeps the active tab, filters and selected line or scene in the URL
+so reloading returns to the same selection. Generated police audio uses the Metrocop filter by default. Choose a filter
 in the profile, folder, group or line settings. The Engines tab opens the selected character's engine. The XTTS
 section sets the voice and profile filter. The Qwen section sets the prompts and the default dxRevive Pro preset
 and strength. The cut editor compares the same saved take with and without dxRevive Pro and applies the
