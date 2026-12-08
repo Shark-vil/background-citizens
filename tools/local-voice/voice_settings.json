@@ -46,6 +46,9 @@
     },
     "russian/conv_car_scratch/1_f.ogg": {
       "text": "Эй! Цара́пина на моей машине — твоих рук дело!"
+    },
+    "russian/conv_gangster_turf/2.ogg": {
+      "text": "На нашу улицу? НарывА́ются сука."
     }
   },
   "profiles": {
@@ -103,10 +106,45 @@
     "role/conv_gangster_insult/1/male": {
       "use_default_prompt": false,
       "direction": "The criminal, a bandit, speaks in an irritated manner."
+    },
+    "role/conv_gangster_insult/2/male": {
+      "use_default_prompt": false,
+      "direction": "An irritated adult man"
+    },
+    "role/conv_gangster_turf/2/male": {
+      "use_default_prompt": true,
+      "direction": "An indignant exclamation from the criminal—the bandit.",
+      "seed": 74
+    },
+    "role/conv_gangster_turf/1/male": {
+      "use_default_prompt": false,
+      "direction": "A man’s calm, deep, rough voice",
+      "seed": 222
+    },
+    "role/conv_gossip/1/male": {
+      "seed": 44
+    },
+    "role/conv_police_gangster/1/male": {
+      "use_default_prompt": true,
+      "direction": "A man’s persistent, gruff voice",
+      "seed": 66
+    },
+    "role/conv_police_gangster_calm/1/male": {
+      "seed": 55,
+      "use_default_prompt": true
+    },
+    "role/conv_thief_plan/2/male": {
+      "seed": 77
+    },
+    "role/conv_thief_plan/1/male": {
+      "seed": 46
     }
   },
   "bindings": {},
   "subtitles": {
-    "russian/conv_gangster_insult/3.ogg": "То есть я по-твоему вру?"
+    "russian/conv_gangster_insult/3.ogg": "То есть я по-твоему вру?",
+    "russian/conv_gangster_turf/2.ogg": "На нашу улицу? Нарываются сука.",
+    "russian/conv_police_gangster/3.ogg": "Ты - подходишь под описание подозреваемого. Руки, чтобы я видел!",
+    "russian/conv_police_gangster/1.ogg": "Ты! А ну стоять!"
   }
 }
