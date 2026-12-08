@@ -105,5 +105,8 @@
       "direction": "The criminal, a bandit, speaks in an irritated manner."
     }
   },
-  "bindings": {}
+  "bindings": {},
+  "subtitles": {
+    "russian/conv_gangster_insult/3.ogg": "То есть я по-твоему вру?"
+  }
 }

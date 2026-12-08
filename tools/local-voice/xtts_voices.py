@@ -21,7 +21,7 @@ if __name__ == "__main__":
     for path, row in rows.items():
         if not row["builtin"]:
             options = resolve(settings, row, defaults)
-            wanted[path] = (options.get("text", row["text"]), voices.LANGS[row["language"]],
+            wanted[path] = (options["text"], voices.LANGS[row["language"]],
                             options["speaker"], options["filter"] == "metrocop")
     voices.main(
         remaining,

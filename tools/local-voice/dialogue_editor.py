@@ -355,7 +355,7 @@ def qwen_jobs(settings, paths, rows, resolved):
             row, opts = rows[path], resolved[path]
             language = row["language"].title()
             gender = "female" if row["female"] else "male"
-            phrases.append((path, opts.get("text", row["text"]), opts["seed"],
+            phrases.append((path, opts["text"], opts["seed"],
                             voice_prompt(settings, opts, language, gender, tone_for(row))))
         jobs[members[0]] = (audio_key("qwen-take-v1", phrases), members)
     return jobs
@@ -416,7 +416,7 @@ def render(settings, batches, rows, preview):
         fresh = [path for anchor, (_, paths) in jobs.items() if not takes[anchor] for path in paths]
         xtts_clips = {
             path: cached_clip("xtts", audio_key("xtts-ogg-v1", rows[path]["language"],
-                opts.get("text", rows[path]["text"]), opts["speaker"], opts["filter"], voices.RADIO, voices.v.REVIVE_SIG))
+                opts["text"], opts["speaker"], opts["filter"], voices.RADIO, voices.v.REVIVE_SIG))
             for path in batches["xtts"] for opts in (resolved[path],)
         }
         with TemporaryDirectory(dir=WORK) as folder:

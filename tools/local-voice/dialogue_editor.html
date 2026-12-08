@@ -415,6 +415,55 @@ const moodLabels = {talk: 'Разговор', wave: 'Приветствие', an
 const finalLabels = {fight: 'Драка', attack: 'Нападение', flee: 'Побег', run_off: 'Уход персонажа'};
 const tabs = [...document.querySelectorAll('[role=tab]')];
 let voiceRows = [], settingsRow;
+let navigationReady = false;
+const navigationFields = ['language', 'catalogKind', 'folder', 'query', 'sceneKind', 'sceneQuery', 'scope', 'group'];
+
+function saveLocation() {
+  if (!navigationReady) return;
+  const url = new URL(location.href);
+  const state = {
+    tab: tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.id,
+    clip: current?.path, scene: activeScene, turn: sceneLine, role: activeRole,
+    female: sceneRows().filter(row => row.female && sceneVoices.get(activeScene + '/' + castRole(row)))
+      .map(castRole).filter((role, index, roles) => roles.indexOf(role) === index).join(','),
+  };
+  for (const id of navigationFields) state[id] = $(id).value;
+  for (const [key, value] of Object.entries(state)) {
+    if (value !== undefined && value !== '') url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
+  if (url.href !== location.href) history.replaceState(null, '', url);
+}
+
+function restoreLocation() {
+  const params = new URLSearchParams(location.search);
+  for (const id of navigationFields) {
+    if (id === 'folder') folderOptions();
+    const element = $(id);
+    const value = params.get(id);
+    if (value !== null && (!element.options || [...element.options].some(option => option.value === value))) {
+      element.value = value;
+    }
+  }
+  current = rowsByPath.get(params.get('clip'));
+  activeScene = sceneFolders.has(params.get('scene')) ? params.get('scene') : undefined;
+  if (activeScene) {
+    const line = rowsByPath.get(params.get('turn'));
+    if (line?.folder === activeScene) sceneLine = line.path;
+    const role = params.get('role');
+    activeRole = sceneLine ? castRole(line) : role !== null && /^\d+$/.test(role) ? Number(role) : undefined;
+    for (const role of (params.get('female') ?? '').split(',').filter(Boolean)) {
+      sceneVoices.set(activeScene + '/' + role, true);
+    }
+    if (sceneLine && line.female) sceneVoices.set(activeScene + '/' + activeRole, true);
+  }
+  drawList();
+  openTab(tabs.find(tab => tab.id === params.get('tab')) ?? $('editTab'));
+  navigationReady = true;
+  saveLocation();
+  document.querySelectorAll('#lines .selected, #sceneList [aria-current="true"], #sceneTurns [aria-current="true"]')
+    .forEach(element => element.scrollIntoView({block: 'nearest'}));
+}
 
 function openTab(tab, focus = false) {
   if (tab.id === 'enginesTab' && settings && tab.getAttribute('aria-selected') !== 'true') {
@@ -435,6 +484,7 @@ function openTab(tab, focus = false) {
     if (settings) drawScenes();
   } else stopPlayback();
   if (focus) tab.focus();
+  saveLocation();
 }
 
 for (const tab of tabs) {
@@ -495,7 +545,7 @@ function options(element, pairs, preferred) {
 
 function rowOptions(row) {
   const group = Object.values(settings.groups).find(item => item.clips.includes(row.path));
-  return {filter: row.police ? 'metrocop' : 'none', ...profileOptions(profileKey(row)),
+  return {text: gameText(row), filter: row.police ? 'metrocop' : 'none', ...profileOptions(profileKey(row)),
     ...settings.folders[row.folder], ...group?.settings, ...settings.clips[row.path]};
 }
 
@@ -931,7 +981,7 @@ function drawScene() {
     ? `Вес выбора: ${first.scene_weight} · Финал: ${finalLabels[first.scene_final] ?? first.scene_final ?? 'Обычное завершение'}`
     : first ? 'В игре выбирается отдельная реплика по ситуации.' : '';
   $('sceneVoiceControls').hidden = $('sceneBody').hidden = $('sceneDock').hidden = !actors.length;
-  if (!actors.length) return;
+  if (!actors.length) { saveLocation(); return; }
   if (!actors.some(([role]) => role === activeRole)) activeRole = actors[0][0];
   $('actorsTitle').textContent = activeRole === 0 ? 'Персонаж' : 'Персонажи';
   $('turnsTitle').textContent = activeRole === 0 ? 'Варианты реплики' : 'Порядок реплик';
@@ -998,7 +1048,7 @@ function drawScene() {
   $('sceneGameText').value = line ? gameText(line) : '';
   const value = line ? (settings.clips[line.path]?.text ?? '') : '';
   if ($('sceneText').value !== value) $('sceneText').value = value;
-  $('sceneText').placeholder = line?.text ?? '';
+  $('sceneText').placeholder = line ? gameText(line) : '';
   if (line) filterForm('sceneFilter', settings.clips[line.path], rowOptions(line).filter);
   $('listenActor').disabled = $('buildActor').disabled = running || !selected.length;
   $('buildScene').disabled = running;
@@ -1006,6 +1056,7 @@ function drawScene() {
   $('scenePlaybackTitle').textContent = first.role ? 'Сцена' : 'Реплика';
   $('scenePlayback').setAttribute('aria-label', $('scenePlaybackTitle').textContent);
   loadSceneAudio();
+  saveLocation();
 }
 
 let playback, sceneAudioKey, sceneAudio = {};
@@ -1113,7 +1164,7 @@ function drawClip() {
     ? ($('group').value ? 'Группа · ' + $('group').value : 'Выбери группу на вкладке «Группы».')
     : (current ? 'Папка · ' + current.folder : 'Выбери папку в каталоге.');
   $('text').value = scope === 'clips' ? local?.text ?? '' : '';
-  $('text').placeholder = current?.text ?? '';
+  $('text').placeholder = current ? gameText(current) : '';
   $('clipVoice').hidden = !local;
   $('openClipVoice').textContent = scope === 'clips' ? 'Голос персонажа' : 'Назначить профиль';
   $('openClipVoice').disabled = !scopeRows().some(row => !row.builtin);
@@ -1144,6 +1195,7 @@ function drawClip() {
   const previewPath = $('previewList').value;
   setAudio($('take'), previewPath ? audioURL(previewPath, true) : '', `preview:${previewPath}:${previewVersion}`);
   showEffective();
+  saveLocation();
 }
 
 function draft() {
@@ -1246,8 +1298,15 @@ $('text').oninput = () => {
   else delete clip.text;
   setDirty(true);
 };
-$('gameText').oninput = () => editSubtitle(current, $('gameText').value);
-$('sceneGameText').oninput = () => editSubtitle(rowsByPath.get(sceneLine), $('sceneGameText').value);
+$('gameText').oninput = () => {
+  editSubtitle(current, $('gameText').value);
+  $('text').placeholder = gameText(current);
+};
+$('sceneGameText').oninput = () => {
+  const line = rowsByPath.get(sceneLine);
+  editSubtitle(line, $('sceneGameText').value);
+  $('sceneText').placeholder = gameText(line);
+};
 $('clipFilter').onchange = () => {
   writeFilter(target(), $('clipFilter').value);
   drawClip();
@@ -1415,7 +1474,7 @@ request('document').then(data => {
   folderOptions();
   groups();
   showQwenSettings();
-  drawList();
+  restoreLocation();
   return watch();
 }).catch(error => message(error.message, true));
 </script>

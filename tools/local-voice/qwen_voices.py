@@ -107,7 +107,7 @@ def main():
         language = row["language"].title()
         gender = "female" if row["female"] else "male"
         options = resolve(settings, row, defaults)
-        line = options.get("text", row["text"])
+        line = options["text"]
         direction = voice_prompt(settings, options, language, gender, tone_for(row))
         seed, effect = options["seed"], options["filter"]
         slot = row["slot"]

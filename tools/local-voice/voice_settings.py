@@ -141,7 +141,9 @@ def resolve(settings, row, defaults):
     key = settings["bindings"].get(row["cast"], row["profile"])
     profile = {**defaults.get(key, {}), **settings["profiles"].get(key, {})}
     folder, group, clip = layers(settings, row["path"])
+    subtitle_key = row["path"].removesuffix("_f.ogg") + ".ogg" if row["female"] else row["path"]
     return {"seed": row["seed"], "speaker": row["speaker"], "engine": "qwen",
+            "text": settings.get("subtitles", {}).get(subtitle_key, row["text"]),
             "filter": "metrocop" if row["police"] else "none", **profile, **folder, **group, **clip}
 
 
