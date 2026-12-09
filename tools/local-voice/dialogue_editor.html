@@ -87,6 +87,8 @@ footer #status:empty { visibility: hidden }
 #status, #buildStatus { color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; max-height: 6em; overflow-y: auto }
 .error, #status.error, #buildStatus.error { color: var(--danger) }
 #buildStatus.warning { color: #ffd18a }
+.cut-needed { color: #ffd18a; border-color: #9e7547 }
+#buildCut { min-height: 24px; padding: 2px 6px }
 .work-progress { width: min(15rem, 100%); accent-color: var(--accent) }
 #buildSummary { overflow-wrap: anywhere }
 .scene-link { flex: none; text-align: left; display: block; background: transparent; border-color: transparent; min-width: 0; min-height: calc(2.9em + 12px) }
@@ -126,13 +128,23 @@ footer #status:empty { visibility: hidden }
 dialog { width: min(94vw, 940px); max-height: 92dvh; padding: 0; border: 1px solid var(--edge); border-radius: 9px; background: var(--panel); color: var(--ink) }
 dialog::backdrop { background: #080b10ba }
 .cut-content { display: grid; gap: 12px; padding: 14px }
-#cutWave { display: block; width: 100%; height: 150px; border: 1px solid var(--edge); border-radius: 6px; touch-action: none; cursor: ew-resize }
+#cutDialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden }
+.cut-header, .cut-body, .cut-actions { padding: 8px 14px }
+.cut-header { border-bottom: 1px solid var(--edge) }
+.cut-body { display: grid; align-content: start; gap: 8px; overflow: auto; overscroll-behavior: contain }
+.cut-actions { display: grid; gap: 6px; border-top: 1px solid var(--edge) }
+.cut-actions .row { justify-content: flex-end }
+#cutDialog button, #cutDialog select { min-height: 30px; padding-block: 3px }
+#cutDialog input[type=range] { min-height: 22px; margin: 0; padding: 0 }
+#cutDxMix { flex: 1 1 75px; width: auto }
+#cutWave { display: block; width: 100%; height: clamp(72px, 22dvh, 150px); border: 1px solid var(--edge); border-radius: 6px; touch-action: none; cursor: ew-resize }
 #cutClock { display: flex; justify-content: space-between }
 #cutFragments { display: flex; gap: 6px; flex-wrap: wrap }
 #cutFragments button[aria-pressed=true] { border-color: var(--accent); background: var(--active) }
 #cutStart, #cutEnd { width: 100%; accent-color: var(--accent) }
 #cutPhrase { overflow-wrap: anywhere }
-#cutStatus { min-height: 1.4em; overflow-wrap: anywhere }
+#cutStatus { overflow-wrap: anywhere; max-height: 3em; overflow-y: auto }
+#cutStatus:empty { display: none }
 @media (max-width: 720px) {
   main { grid-template-columns: 1fr; grid-template-rows: minmax(128px, 29%) minmax(0, 1fr); gap: 6px; padding: 6px }
   .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 6px; gap: 4px 8px }
@@ -250,7 +262,7 @@ dialog::backdrop { background: #080b10ba }
         </div>
       </div>
       <div class="dock" id="sceneDock" hidden>
-        <small id="sceneAudioInfo" class="muted"></small>
+        <div id="sceneCuts" class="row" aria-label="Дубли для ручной нарезки" hidden></div>
         <div class="row scene-actions">
           <div class="row" role="group" aria-label="Персонаж">
             <small>Персонаж</small>
@@ -351,7 +363,7 @@ dialog::backdrop { background: #080b10ba }
 <footer>
   <label class="row" title="Заново синтезировать звук при следующей подготовке или сборке"><input id="forceRender" type="checkbox"> Принудительный синтез</label>
   <span id="status" role="status"></span>
-  <div id="buildFeedback"><progress id="buildProgress" class="work-progress" aria-label="Прогресс сборки" hidden></progress><span id="buildStatus" role="status"></span></div>
+  <div id="buildFeedback"><progress id="buildProgress" class="work-progress" aria-label="Прогресс сборки" hidden></progress><span id="buildStatus" role="status"></span><button id="buildCut" class="cut-needed" hidden>Открыть нарезку</button></div>
 </footer>
 </div>
 <dialog id="voiceDialog" aria-labelledby="voiceTitle">
@@ -382,39 +394,43 @@ dialog::backdrop { background: #080b10ba }
   </div>
 </dialog>
 <dialog id="cutDialog" aria-labelledby="cutTitle">
-  <div class="cut-content">
-    <div class="clip-head">
-      <div><h2 id="cutTitle">Нарезка дубля</h2><small id="cutSubtitle"></small></div>
-      <form method="dialog"><button>Закрыть</button></form>
-    </div>
-    <p class="muted">Выбери фрагмент и перетащи его границы на волне или подвинь ползунки.</p>
+  <div class="clip-head cut-header">
+    <div><h2 id="cutTitle">Нарезка дубля</h2><small id="cutSubtitle"></small></div>
+    <form method="dialog"><button autofocus>Закрыть</button></form>
+  </div>
+  <div class="cut-body">
+    <small>Выбери реплику и подгони её границы на волне или ползунками. Тёмные промежутки пропускаются.</small>
     <div>
       <canvas id="cutWave" aria-label="Волна и границы фрагментов"></canvas>
       <div id="cutClock" class="muted"><small>0:00</small><small id="cutDuration"></small></div>
     </div>
+    <div class="row" role="group" aria-label="Прослушивание">
+      <button id="cutPlayRaw">Весь дубль</button>
+      <button id="cutPlayPiece">Выбранная реплика</button>
+      <button id="cutPlayAll">Все фрагменты</button>
+      <button id="cutStop" disabled>Стоп</button>
+    </div>
     <div id="cutFragments" aria-label="Фрагменты"></div>
-    <div class="card">
-      <p id="cutPhrase"></p>
-      <div class="columns">
-        <label><span>Начало · <output id="cutStartTime"></output></span><input id="cutStart" type="range" min="0" max="0" step="1"></label>
-        <label><span>Конец · <output id="cutEndTime"></output></span><input id="cutEnd" type="range" min="0" max="0" step="1"></label>
-      </div>
+    <p id="cutPhrase"></p>
+    <div class="columns">
+      <label><span>Начало · <output id="cutStartTime"></output></span><input id="cutStart" type="range" min="0" max="0" step="1"></label>
+      <label><span>Конец · <output id="cutEndTime"></output></span><input id="cutEnd" type="range" min="0" max="0" step="1"></label>
     </div>
     <div class="dx-settings">
       <label class="row"><input id="cutDxEnabled" type="checkbox"> dxRevive Pro</label>
-      <label>Пресет <select id="cutDxPreset"></select></label>
-      <label class="dx-mix"><span>Сила · <output id="cutDxAmount" for="cutDxMix"></output></span><input id="cutDxMix" type="range" min="0" max="100" step="1"></label>
+      <label class="row">Пресет <select id="cutDxPreset"></select></label>
+      <label class="row dx-mix"><span>Сила · <output id="cutDxAmount" for="cutDxMix"></output></span><input id="cutDxMix" type="range" min="0" max="100" step="1"></label>
       <small id="cutDxState" class="muted" role="status"></small>
     </div>
+  </div>
+  <div class="cut-actions">
+    <div id="cutStatus" class="muted" role="status"></div>
+    <progress id="cutProgress" class="work-progress" aria-label="Прогресс нарезки" hidden></progress>
     <div class="row">
-      <button id="cutPlayAll" data-icon="play">Послушать все фрагменты без промежутков</button>
-      <button id="cutPlayPiece" data-icon="headphones">Послушать выбранный фрагмент</button>
-      <button id="cutStop" data-icon="stop" disabled>Остановить прослушивание</button>
-      <button id="cutReset" data-icon="reset">Сбросить границы</button>
-      <button id="cutPreview" data-icon="prepare">Применить для прослушивания сцены</button>
-      <button id="cutInstall" data-icon="install" class="primary">Установить фрагменты</button>
+      <button id="cutReset">Сбросить границы</button>
+      <button id="cutPreview">Сохранить для предпрослушивания</button>
+      <button id="cutInstall" class="primary">Установить эти реплики в игру</button>
     </div>
-    <div class="row"><progress id="cutProgress" class="work-progress" aria-label="Прогресс нарезки" hidden></progress><div id="cutStatus" class="muted" role="status"></div></div>
   </div>
 </dialog>
 <script>
@@ -423,7 +439,7 @@ let rows = [], settings, defaults, profileDefaults, filters, revision, current, 
 let dxReviveDefaults;
 let marked = new Set();
 let activeScene, activeRole, sceneLine;
-let previewClips = {}, previewTakes = [], pendingCut;
+let previewClips = {}, previewTakes = [], pendingCut, cutJob;
 const sceneFolders = new Map(), sceneVoices = new Map();
 let previewVersion = 0;
 const actorLabels = {citizen: 'Житель', taxi_driver: 'Таксист', police: 'Полицейский', gangster: 'Бандит', thief: 'Вор', medic: 'Медик'};
@@ -1028,11 +1044,20 @@ function drawScene() {
   $('openSceneVoice').textContent = voice.engine === 'qwen' ? `Seed Qwen · ${voice.seed}` : 'Голос XTTS';
   const take = selectedTake();
   $('editCuts').hidden = voice.engine !== 'qwen';
-  iconLabel($('editCuts'), running ? 'Открыть нарезку после текущей операции' :
-    take ? 'Открыть нарезку персонажа' : 'Подготовить дорожку и открыть нарезку');
-  const needsCut = take?.split_error;
-  $('sceneAudioInfo').textContent = needsCut ? 'Открой «Нарезка», чтобы проверить границы фрагментов.' : '';
-  $('sceneAudioInfo').hidden = !needsCut;
+  $('editCuts').disabled = running;
+  iconLabel($('editCuts'), take ? 'Открыть нарезку персонажа' : 'Подготовить дорожку и открыть нарезку');
+  const cutButtons = actors.flatMap(([role]) => {
+    const pending = selectedTake(role);
+    if (!pending?.split_error) return [];
+    const button = document.createElement('button');
+    button.className = 'cut-needed';
+    button.textContent = 'Нарезать дубль · ' + speakerLabel(rowsByPath.get(pending.anchor));
+    button.disabled = running;
+    button.onclick = () => selectCut(pending).catch(error => message(error.message, true));
+    return [button];
+  });
+  $('sceneCuts').replaceChildren(...cutButtons);
+  $('sceneCuts').hidden = !cutButtons.length;
   const turns = actors.flatMap(([role], index) => actorRows(role).map(row => ({row, index})))
     .sort((a, b) => a.row.number - b.row.number);
   $('sceneTurns').replaceChildren(...turns.map(({row, index}) => {
@@ -1263,6 +1288,7 @@ async function render(paths, preview, cuts) {
   if (!paths.length) throw new Error('Выберите реплики.');
   stopPlayback();
   pendingCut = cuts;
+  cutJob = {paths: new Set(paths), scene: $('scenesPanel').hidden ? undefined : activeScene};
   running = true;
   const force = $('forceRender').checked;
   beginJobNotice();
@@ -1277,6 +1303,7 @@ async function render(paths, preview, cuts) {
     finishJobNotice({error: true});
     $('buildProgress').hidden = true;
     pendingCut = undefined;
+    cutJob = undefined;
     running = false;
     drawClip();
     if (!$('scenesPanel').hidden) drawScene();
@@ -1328,12 +1355,13 @@ function showJobProgress(bar, status) {
 
 async function watch() {
   const status = await request('status');
-  $('buildStatus').textContent = status.message;
+  $('buildStatus').textContent = status.message.replace(/\. Открой «Нарезка»\.$/, '');
   $('buildStatus').classList.toggle('error', status.error);
   $('buildStatus').classList.toggle('warning', status.warning && !status.error);
   showJobProgress($('buildProgress'), status);
   window.cutEditor?.showStatus(status);
   running = status.running;
+  $('buildCut').hidden = true;
   if (running) {
     drawClip();
     if (!$('scenesPanel').hidden) drawScene();
@@ -1344,16 +1372,31 @@ async function watch() {
   previewVersion++;
   previewClips = status.preview;
   previewTakes = status.takes ?? [];
+  const job = cutJob;
+  cutJob = undefined;
+  const cuts = previewTakes.filter(take => take.split_error && rowsByPath.has(take.anchor) &&
+    (status.pending_cuts?.includes(take.id) ?? (status.warning &&
+      (job ? take.clips.some(path => job.paths.has(path)) : rowsByPath.get(take.anchor).folder === activeScene))));
+  const next = cuts[0];
+  if (next) {
+    $('buildCut').hidden = false;
+    $('buildCut').textContent = 'Нарезать · ' + speakerLabel(rowsByPath.get(next.anchor));
+    action('buildCut', () => selectCut(next));
+  }
   if (!$('scenesPanel').hidden) drawScene();
   drawClip();
   const cutRequest = pendingCut;
   pendingCut = undefined;
-  if (cutRequest && !status.error && !$('scenesPanel').hidden) {
+  if (cutRequest && !$('scenesPanel').hidden) {
     const actor = actorRows(activeRole);
-    if (actor[0]?.path !== cutRequest.anchor || rowOptions(actor[0]).engine !== 'qwen') return;
-    const take = selectedTake();
-    if (take?.anchor === cutRequest.anchor && (!cutRequest.onlyIfUncut || take.split_error)) await openCuts(take);
-    else if (!take && cutRequest.queued) await render(actor.map(row => row.path), true, {anchor: cutRequest.anchor});
+    if (actor[0]?.path === cutRequest.anchor && rowOptions(actor[0]).engine === 'qwen') {
+      const take = selectedTake();
+      if (take && !status.error) return openCuts(take);
+    }
+  }
+  if (job?.scene && job.scene === activeScene && !$('scenesPanel').hidden) {
+    const take = cuts.find(item => rowsByPath.get(item.anchor).folder === activeScene);
+    if (take) await selectCut(take);
   }
 }
 
@@ -1487,25 +1530,34 @@ function openCuts(take) {
   stopPlayback();
   return window.cutEditor.open(take, take.clips.map(path => rowsByPath.get(path)));
 }
+function selectCut(take) {
+  const row = rowsByPath.get(take.anchor);
+  const languageChanged = $('language').value !== row.language;
+  const sceneChanged = activeScene !== row.folder;
+  $('language').value = row.language;
+  if (languageChanged) folderOptions();
+  if (sceneChanged) $('sceneQuery').value = '';
+  $('sceneKind').value = row.role ? 'scene' : 'variants';
+  activeScene = row.folder;
+  activeRole = castRole(row);
+  sceneLine = row.path;
+  sceneVoices.set(activeScene + '/' + activeRole, row.female);
+  if ($('scenesPanel').hidden || sceneChanged || languageChanged) openTab($('scenesTab'));
+  else drawScene();
+  return openCuts(take);
+}
 action('editCuts', () => {
+  if (running) return;
   const paths = actorRows(activeRole).map(row => row.path);
-  if (running) {
-    pendingCut = {anchor: paths[0], queued: true};
-    message('Нарезка откроется после текущей операции.');
-    return;
-  }
   const take = selectedTake();
   if (take) return openCuts(take);
   return render(paths, true, {anchor: paths[0]});
 });
 action('buildActor', () => {
   const paths = actorRows(activeRole).map(row => row.path);
-  return render(paths, false, {anchor: paths[0], onlyIfUncut: true});
+  return render(paths, false);
 });
-action('buildScene', () => {
-  const actor = actorRows(activeRole)[0];
-  return render(sceneOrder().map(row => row.path), false, {anchor: actor.path, onlyIfUncut: true});
-});
+action('buildScene', () => render(sceneOrder().map(row => row.path), false));
 action('buildClip', () => render([current.path], false));
 action('build', () => render(batchSelection().paths, false));
 action('restore', async () => {

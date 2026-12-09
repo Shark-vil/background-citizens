@@ -81,7 +81,12 @@
       for (const [time, side] of [[start, 1], [end, -1]]) {
         const edge = x(time);
         paint.fillRect(edge - 0.75, 0, 1.5, height);
-        paint.fillRect(edge + (side < 0 ? -6 : 0), 0, 6, 12);
+        paint.fillRect(edge + (side < 0 ? -8 : 0), side > 0 ? 0 : height - 12, 8, 12);
+      }
+      if (x(end - start) >= 24) {
+        paint.font = 'bold 13px system-ui';
+        paint.textAlign = 'center';
+        paint.fillText(rows[index].number, x((start + end) / 2), 25);
       }
     });
     if (playback) {
@@ -96,6 +101,7 @@
   function controls() {
     const range = bounds[selected];
     const editable = Boolean(range) && !installing;
+    $('cutPlayRaw').disabled = !buffer;
     $('cutPlayAll').disabled = !buffer || !bounds.length;
     drawDx('cut', !buffer || installing);
     for (const id of ['cutPlayPiece', 'cutReset', 'cutPreview', 'cutInstall', 'cutStart', 'cutEnd']) $(id).disabled = !editable;
@@ -114,7 +120,7 @@
       $('cutEndTime').value = seconds(end);
       const row = rows[selected];
       const slot = row.slot ? ` · Время реплики в игре: ${row.slot.toFixed(2)} с` : '';
-      $('cutPhrase').textContent = `${rowOptions(row).text ?? row.text} · ${seconds(end - start)}${slot}`;
+      $('cutPhrase').textContent = `Реплика ${row.number} · ${rowOptions(row).text ?? row.text} · ${seconds(end - start)}${slot}`;
     } else {
       $('cutPhrase').textContent = '';
       $('cutStartTime').value = $('cutEndTime').value = '';
@@ -230,12 +236,16 @@
     if (!bounds.length || installing) return;
     const time = timeAt(event);
     const radius = 8 * total / canvas.clientWidth;
-    // At a shared boundary the left half moves the previous end and the right half moves the next start.
+    // At a shared boundary the upper handle moves the start and the lower handle moves the end.
+    const heightRatio = (event.clientY - canvas.getBoundingClientRect().top) / canvas.clientHeight;
+    const upper = heightRatio < 0.5;
     const edges = bounds.flatMap((range, index) => range.map((point, edge) => ({point, index, edge})));
     edges.sort((a, b) => Math.abs(a.point - time) - Math.abs(b.point - time)
-      || (time < a.point ? b.edge - a.edge : a.edge - b.edge));
+      || (upper ? a.edge - b.edge : b.edge - a.edge));
     if (Math.abs(edges[0].point - time) <= radius) {
       drag = edges[0];
+      const joint = bounds.findIndex((range, index) => range[1] === drag.point && bounds[index + 1]?.[0] === drag.point);
+      if (joint >= 0 && heightRatio > 0.25 && heightRatio < 0.75) drag.joint = joint;
       selected = drag.index;
       canvas.setPointerCapture(event.pointerId);
     } else {
@@ -244,12 +254,25 @@
     }
     controls();
   };
-  canvas.onpointermove = event => { if (drag && !installing) changeEdge(drag.index, drag.edge, timeAt(event)); };
+  canvas.onpointermove = event => {
+    if (!drag || installing) return;
+    const time = timeAt(event);
+    if (drag.joint === undefined) {
+      changeEdge(drag.index, drag.edge, time);
+      return;
+    }
+    stop();
+    const left = bounds[drag.joint], right = bounds[drag.joint + 1];
+    left[1] = right[0] = clamp(Math.round(time), left[0] + minLength, right[1] - minLength);
+    drafts.set(take.id, bounds);
+    controls();
+  };
   canvas.onlostpointercapture = () => { drag = undefined; };
   $('cutStart').oninput = () => changeEdge(selected, 0, Number($('cutStart').value));
   $('cutEnd').oninput = () => changeEdge(selected, 1, Number($('cutEnd').value));
   $('cutDxMix').oninput = () => drawDx('cut');
   for (const field of Object.values(dxFields('cut'))) field.onchange = () => refreshDx().catch(error => status(error.message, true));
+  $('cutPlayRaw').onclick = () => play([[0, total]]).catch(error => status(error.message, true));
   $('cutPlayAll').onclick = () => play(bounds).catch(error => status(error.message, true));
   $('cutPlayPiece').onclick = () => play([bounds[selected]]).catch(error => status(error.message, true));
   $('cutStop').onclick = stop;
@@ -297,9 +320,11 @@
       $('cutDuration').textContent = '';
       $('cutProgress').hidden = true;
       $('cutFragments').replaceChildren();
-      $('cutSubtitle').textContent = info.anchor.split('/').slice(0, 2).join('/') + ` · Фрагментов: ${rows.length}`;
+      const row = rows[0];
+      $('cutSubtitle').textContent = `${row.folder.split('/')[1]} · ${speakerLabel(row)} · ${row.female ? 'Женский голос' : 'Мужской голос'} · Реплик: ${rows.length}`;
       status('Загрузка дорожки…');
       dialog.showModal();
+      dialog.querySelector('.cut-body').scrollTop = 0;
       controls();
       try {
         context ??= new AudioContext();
@@ -315,11 +340,13 @@
         bounds = drafts.get(take.id) ?? structuredClone(original);
         $('cutFragments').replaceChildren(...bounds.map((_, index) => {
           const button = document.createElement('button');
-          button.textContent = rows[index].number + '. ' + rows[index].text;
-          button.onclick = () => { selected = index; controls(); };
+          const row = rows[index];
+          button.textContent = row.number + '. ' + (rowOptions(row).text ?? row.text);
+          button.onclick = () => { stop(); selected = index; controls(); };
           return button;
         }));
-        status(bounds.length ? (info.split_error || '') : 'Дорожка слишком короткая для такого числа реплик.', !bounds.length);
+        status(bounds.length ? (info.split_error ? 'Проверь границы перед сохранением. ' + info.split_error : '')
+          : 'Дорожка слишком короткая для такого числа реплик.', !bounds.length);
         controls();
         await refreshDx();
       } catch (error) {

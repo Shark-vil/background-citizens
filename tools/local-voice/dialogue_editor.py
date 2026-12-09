@@ -33,7 +33,7 @@ ENGINES_PYTHON = {
 }
 LOCK = Lock()
 STATUS = {"running": False, "message": "", "error": False, "warning": False,
-          "done": 0, "total": 0, "preview": {}, "takes": []}
+          "done": 0, "total": 0, "preview": {}, "takes": [], "pending_cuts": []}
 SUBTITLES_LUA = Path("lua/background_npcs_core/config/replics/language/subtitles.lua")
 
 
@@ -490,7 +490,7 @@ def render(settings, batches, rows, preview, force=False):
         with LOCK:
             message = f"Готово · {len(clips)} реплик" if preview else f"Установлено · {len(clips)} реплик"
             if pending:
-                message = f"Дубли для ручной нарезки · {len(pending)}. Открой «Нарезка»."
+                message = f"Дублей для ручной нарезки: {len(pending)}"
             if problems:
                 message = "\n".join(problems + ([message] if pending else []))
             elif not pending and len(clips) != len(changed):
@@ -500,6 +500,7 @@ def render(settings, batches, rows, preview, force=False):
             ready.update(previewed)
             old_takes = [take for take in STATUS["takes"] if not takes.get(take["anchor"])]
             STATUS.update(message=message, error=bool(problems), warning=bool(pending), done=len(clips), preview=ready,
+                          pending_cuts=[take["id"] for take in pending],
                           takes=[*old_takes, *(take for take in takes.values() if take)])
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         with LOCK:
@@ -557,7 +558,8 @@ def apply_cuts(take, ranges, install, dxrevive, settings):
             else:
                 ready.update(dict.fromkeys(clips, "qwen"))
             STATUS.update(message=(f"Установлено фрагментов: {len(clips)}" if install else
-                                   f"Фрагментов для прослушивания: {len(clips)}"), preview=ready)
+                                   f"Фрагментов для прослушивания: {len(clips)}"), preview=ready,
+                          pending_cuts=[item for item in STATUS["pending_cuts"] if item != take["id"]])
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
         with LOCK:
             STATUS.update(message=str(error), error=True)
@@ -695,7 +697,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not isinstance(force, bool):
                         raise ValueError("Некорректный режим перегенерации.")
                     STATUS.update(running=True, message="Подготовка сборки…", error=False, warning=False,
-                                  done=0, total=sum(map(len, batches.values())))
+                                  done=0, total=sum(map(len, batches.values())), pending_cuts=[])
                     Thread(target=render, args=(settings, batches, rows, preview, force), daemon=True).start()
                 return self.respond({"running": True}, 202)
             return self.respond({"error": "Неизвестная операция."}, 404)

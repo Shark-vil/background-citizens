@@ -67,7 +67,9 @@ Qwen seed and prompt, or XTTS voice for all of a character's lines in a scene or
 can audition a scene in speaking order, using current recordings for any new clips still in progress.
 The cut editor lets you adjust the boundaries of a Qwen take and audition only the selected ranges.
 Automatic Qwen cuts trim silence at each fragment's edges. The Cut button prepares and opens a take if needed.
-Qwen takes that need manual cuts remain available after a build. Raw audio and exported clips are cached for
+When a scene job needs manual cuts, the editor opens the affected character's take. Use the named buttons
+in the scene to open other takes that still need cuts. Listen to the full take, then match the numbered
+regions to the lines. Raw audio and exported clips are cached for
 both engines, so changing a cut or audio effect can reuse synthesized speech. The synthesis text is editable
 independently of the subtitle. The editor keeps the active tab, filters and selected line or scene in the URL
 so reloading returns to the same selection. Generated police audio uses the Metrocop filter by default. Choose a filter
