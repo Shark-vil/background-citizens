@@ -3,10 +3,10 @@
   "groups": {},
   "clips": {
     "russian/call_911/1.ogg": {
-      "text": "Алло? Тут происходит что-то ужа́сное, пришлите кого-нибудь!"
+      "text": "Алло? Тут происходит что-то ужААсное, пришлите кого-нибудь!"
     },
     "russian/call_911/1_f.ogg": {
-      "text": "Алло? Тут происходит что-то ужа́сное, пришлите кого-нибудь!"
+      "text": "Алло? Тут происходит что-то ужААсное, пришлите кого-нибудь!"
     },
     "russian/calm/12_f.ogg": {
       "text": "Так много времени прошло, а я ещё не обедала."
@@ -49,14 +49,21 @@
     },
     "russian/conv_gangster_turf/2.ogg": {
       "text": "На нашу улицу? НарывА́ются сука."
+    },
+    "russian/fear/4.ogg": {
+      "text": "Пожалуйста, поЩАди!"
     }
   },
   "profiles": {
     "role/call_911/0/male": {
-      "seed": 231
+      "seed": 231,
+      "use_default_prompt": false,
+      "direction": "The agitated voice of a grown man, panic, a shout."
     },
     "role/call_911/0/female": {
-      "seed": 231
+      "seed": 34,
+      "use_default_prompt": false,
+      "direction": "The agitated voice of a grown woman, panic, a shout."
     },
     "role/calm/0/male": {
       "seed": 137
@@ -66,35 +73,44 @@
     },
     "role/brawl_lose/0/male": {
       "seed": 454,
-      "engine": "qwen"
+      "engine": "qwen",
+      "use_default_prompt": false,
+      "direction": "A frightened man"
     },
     "role/brawl_lose/0/female": {
-      "seed": 137
+      "seed": 976,
+      "use_default_prompt": false,
+      "direction": "A frightened adult woman"
     },
     "role/brawl_win/0/male": {
-      "seed": 137
+      "seed": 137,
+      "use_default_prompt": false,
+      "direction": "The voice of an angry adult man"
     },
     "role/brawl_start/0/female": {
-      "seed": 999,
-      "use_default_prompt": true
+      "seed": 74,
+      "use_default_prompt": false,
+      "direction": "An angry voice of an adult woman"
     },
     "role/conv_car_scratch/1/male": {
       "seed": 77
     },
     "role/conv_car_scratch/1/female": {
-      "seed": 137
+      "seed": 23,
+      "use_default_prompt": false,
+      "direction": "An angry, aggressive woman"
     },
     "role/conv_football/3/male": {
       "seed": 44
     },
     "role/conv_car_scratch/2/male": {
-      "seed": 67
-    },
-    "role/conv_gangster_deal/1/male": {
       "seed": 77
     },
+    "role/conv_gangster_deal/1/male": {
+      "seed": 123
+    },
     "role/conv_gangster_extort/1/male": {
-      "seed": 41,
+      "seed": 55,
       "use_default_prompt": false,
       "direction": "A maniacal criminal threatens his victim and mocks them."
     },
@@ -130,7 +146,7 @@
       "seed": 66
     },
     "role/conv_police_gangster_calm/1/male": {
-      "seed": 55,
+      "seed": 77,
       "use_default_prompt": true
     },
     "role/conv_thief_plan/2/male": {
@@ -138,6 +154,130 @@
     },
     "role/conv_thief_plan/1/male": {
       "seed": 46
+    },
+    "role/conv_car_scratch/2/female": {
+      "seed": 753
+    },
+    "role/conv_gangster_extort/2/female": {
+      "use_default_prompt": false,
+      "direction": "A frightened adult woman",
+      "seed": 77
+    },
+    "role/conv_gangster_extort/1/female": {
+      "use_default_prompt": false,
+      "direction": "An adult, malicious woman—a maniac, criminal, and raider—extorting money from a victim."
+    },
+    "role/conv_gangster_insult/2/female": {
+      "seed": 44
+    },
+    "role/conv_gangster_insult/1/female": {
+      "use_default_prompt": false,
+      "direction": "Aggressive female bandit"
+    },
+    "role/conv_gangster_turf/1/female": {
+      "seed": 56
+    },
+    "role/conv_gossip/1/female": {
+      "seed": 66
+    },
+    "role/conv_greet/1/female": {
+      "seed": 55
+    },
+    "role/conv_iron/2/female": {
+      "seed": 44
+    },
+    "role/conv_lost_dog/2/female": {
+      "seed": 47
+    },
+    "role/conv_lost_dog/1/female": {
+      "seed": 13,
+      "use_default_prompt": false,
+      "direction": "An agitated adult woman"
+    },
+    "role/conv_medic_check/1/female": {
+      "seed": 34
+    },
+    "role/conv_medic_check/2/female": {
+      "seed": 66
+    },
+    "role/conv_police_gangster/2/female": {
+      "use_default_prompt": false,
+      "direction": "A female criminal threatens the police"
+    },
+    "role/conv_rain/1/female": {
+      "seed": 96
+    },
+    "role/conv_rain/2/female": {
+      "seed": 66,
+      "use_default_prompt": false,
+      "direction": "A woman’s indignant exclamation"
+    },
+    "role/conv_rain/3/female": {
+      "seed": 77,
+      "use_default_prompt": false,
+      "direction": "A woman’s mocking voice"
+    },
+    "role/conv_gangster_deal/2/male": {
+      "seed": 456
+    },
+    "role/conv_lost_dog/1/male": {
+      "seed": 66,
+      "use_default_prompt": false,
+      "direction": "An agitated adult man"
+    },
+    "role/conv_lost_dog/2/male": {
+      "seed": 23
+    },
+    "role/conv_iron/1/female": {
+      "use_default_prompt": false,
+      "direction": "An agitated adult woman"
+    },
+    "role/conv_iron/1/male": {
+      "use_default_prompt": false,
+      "direction": "An agitated adult man"
+    },
+    "role/conv_prices/2/male": {
+      "use_default_prompt": false,
+      "direction": "The man speaks with disappointment.",
+      "seed": 77
+    },
+    "role/conv_prices/1/male": {
+      "use_default_prompt": false,
+      "direction": "The man speaks with displeasure.",
+      "seed": 54
+    },
+    "role/conv_prices/2/female": {
+      "use_default_prompt": false,
+      "direction": "The woman speaks with displeasure.",
+      "seed": 78
+    },
+    "role/conv_prices/1/female": {
+      "use_default_prompt": true,
+      "direction": "The woman speaks indignantly"
+    },
+    "role/conv_rain/2/male": {
+      "use_default_prompt": false,
+      "direction": "A man’s exclamation of dissatisfaction",
+      "seed": 77
+    },
+    "role/brawl_start/0/male": {
+      "use_default_prompt": false,
+      "direction": "An angry shout in the voice of an adult man",
+      "seed": 65
+    },
+    "role/brawl_win/0/female": {
+      "use_default_prompt": false,
+      "direction": "The voice of an angry adult woman"
+    },
+    "role/fear/0/male": {
+      "use_default_prompt": false,
+      "direction": "The cry of a frightened grown man. A deep, gruff voice.",
+      "seed": 212
+    },
+    "role/fear/0/female": {
+      "use_default_prompt": false,
+      "direction": "The scream of a frightened adult woman.",
+      "seed": 65
     }
   },
   "bindings": {},
@@ -145,6 +285,8 @@
     "russian/conv_gangster_insult/3.ogg": "То есть я по-твоему вру?",
     "russian/conv_gangster_turf/2.ogg": "На нашу улицу? Нарываются сука.",
     "russian/conv_police_gangster/3.ogg": "Ты - подходишь под описание подозреваемого. Руки, чтобы я видел!",
-    "russian/conv_police_gangster/1.ogg": "Ты! А ну стоять!"
+    "russian/conv_police_gangster/1.ogg": "Ты! А ну стоять!",
+    "english/conv_iron/1.ogg": "Wait... Is the kettle actually turned off?",
+    "english/conv_police_gangster_calm/1.ogg": "I won’t take my eyes off you."
   }
 }
