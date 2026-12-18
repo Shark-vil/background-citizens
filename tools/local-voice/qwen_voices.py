@@ -110,20 +110,19 @@ def main():
         line = options["text"]
         direction = voice_prompt(settings, options, language, gender, tone_for(row))
         seed, effect = options["seed"], options["filter"]
-        slot = row["slot"]
-        signature = (REVISION, seed, line, direction, slot, effect, voices.RADIO if effect == "metrocop" else "", 5)
+        signature = (REVISION, seed, line, direction, effect, voices.RADIO if effect == "metrocop" else "", 6)
         if dxrevive:
             signature += ("dxrevive", *dxrevive)
         sig = hashlib.sha256(repr(signature).encode()).hexdigest()
         dest = args.output / path
         stamp = dest.with_suffix(".sha256")
-        jobs.append((line, language, direction, row["police"], slot, dest, stamp, sig, seed, effect))
+        jobs.append((line, language, direction, row["police"], dest, stamp, sig, seed, effect))
         if args.shared_takes:
             roles[language, row["cast"]].append((row["number"], jobs[-1]))
 
-    if args.only and not any(job[5].parent.name == args.only for job in jobs):
+    if args.only and not any(job[4].parent.name == args.only for job in jobs):
         parser.error("Unknown line ID")
-    unknown = selected - {job[5].relative_to(args.output).as_posix() for job in jobs}
+    unknown = selected - {job[4].relative_to(args.output).as_posix() for job in jobs}
     if unknown:
         parser.error(f"Unknown clip: {min(unknown)}")
     jobs.sort(key=lambda job: (job[1], len(job[0])))
@@ -134,17 +133,17 @@ def main():
         if len(members) < 2:
             continue
         group = [job for _, job in sorted(members)]
-        signature = hashlib.sha256(repr((ROLE_PROMPT, 3, [job[7] for job in group])).encode()).hexdigest()
-        group = [(*job[:7], f"role:{signature}:{i}", *job[8:]) for i, job in enumerate(group)]
-        role_jobs.update((job[5], group) for job in group)
+        signature = hashlib.sha256(repr((ROLE_PROMPT, 3, [job[6] for job in group])).encode()).hexdigest()
+        group = [(*job[:6], f"role:{signature}:{i}", *job[7:]) for i, job in enumerate(group)]
+        role_jobs.update((job[4], group) for job in group)
     for batch in batches:
-        batch_sig = hashlib.sha256("".join(job[7] for job in batch).encode()).hexdigest()
+        batch_sig = hashlib.sha256("".join(job[6] for job in batch).encode()).hexdigest()
         for i, job in enumerate(batch):
-            dest, stamp = job[5:7]
+            dest, stamp = job[4:6]
             sig = f"{batch_sig}:{i}"
             if dest in role_jobs:
-                sig = next(member[7] for member in role_jobs[dest] if member[5] == dest)
-            batch[i] = (*job[:7], sig, *job[8:])
+                sig = next(member[6] for member in role_jobs[dest] if member[4] == dest)
+            batch[i] = (*job[:6], sig, *job[7:])
             if args.police and not job[3]:
                 continue
             if args.language and dest.parent.parent.name != args.language:
@@ -157,7 +156,7 @@ def main():
                 pending.add(dest)
     for dest in tuple(pending):
         if dest in role_jobs:
-            pending.update(job[5] for job in role_jobs[dest])
+            pending.update(job[4] for job in role_jobs[dest])
     print(f"{len(pending)} clips to generate (citizens seed {SEED}, police seed {POLICE_SEED})", flush=True)
     if not pending:
         return
@@ -173,7 +172,7 @@ def main():
         raw = Path(folder) / "raw.wav"
         encoded = raw.with_suffix(".ogg")
         def generate(batch):
-            torch.manual_seed(batch[0][8])
+            torch.manual_seed(batch[0][7])
             return model.generate_voice_design(
                 text=[job[0] for job in batch], language=[job[1] for job in batch],
                 instruct=[job[2] for job in batch], max_new_tokens=384,
@@ -185,68 +184,66 @@ def main():
             for group in groups.values():
                 lines = [job[0] for job in group]
                 token_limit = min(4096, max(192, 32 * len(lines) + 2 * sum(map(len, lines))))
-                torch.manual_seed(group[0][8])
+                torch.manual_seed(group[0][7])
                 (samples,), rate = model.generate_voice_design(
                     text="\n\n".join(lines), language=group[0][1],
                     instruct=group[0][2] + ROLE_PROMPT, max_new_tokens=token_limit,
                 )
-                paths = [job[5].relative_to(args.output).as_posix() for job in group]
+                paths = [job[4].relative_to(args.output).as_posix() for job in group]
                 try:
                     if len(samples) >= (token_limit - 1) * 1920:
                         raise ValueError("shared take reached the token limit")
                     bounds = split_role(samples, rate, lines)
                     pieces = [samples[start:end] for start, end in bounds]
-                    if any(np.std(piece) < 0.001 or len(piece) < MIN_CLIP_SECONDS * rate
-                           or len(piece) > 1.5 * ((job[4] - 0.2) if job[4] else max(3.5, 1.5 + 0.16 * len(job[0]))) * rate
-                           for job, piece in zip(group, pieces, strict=True)):
+                    if any(not np.isfinite(piece).all() or np.std(piece) < 0.001
+                           or len(piece) < MIN_CLIP_SECONDS * rate for piece in pieces):
                         raise ValueError("implausible segment length")
                 except ValueError as exc:
                     if args.takes_dir and len(samples) and np.isfinite(samples).all() and np.std(samples) >= 0.001:
                         save_take(args.takes_dir, paths, samples, rate, error=str(exc))
-                        shared.update(job[5] for job in group)
+                        shared.update(job[4] for job in group)
                         print(f"Uncut preview for {paths[0]}: {exc}", flush=True)
                         continue
                     if args.strict_shared_takes:
                         raise ValueError(f"{paths[0]}: {exc}") from exc
-                    print(f"Separate takes for {group[0][5]}: {exc}", flush=True)
+                    print(f"Separate takes for {group[0][4]}: {exc}", flush=True)
                     continue
-                shared.update(job[5] for job in group)
+                shared.update(job[4] for job in group)
                 if args.takes_dir:
                     save_take(args.takes_dir, paths, samples, rate, bounds)
                 for job, samples in zip(group, pieces, strict=True):
                     yield job, samples, rate
             for batch in batches:
-                batch = [job for job in batch if job[5] not in shared]
-                if not any(job[5] in pending for job in batch):
+                batch = [job for job in batch if job[4] not in shared]
+                if not any(job[4] in pending for job in batch):
                     continue
                 if selected:
                     for job in batch:
-                        if job[5] in pending:
+                        if job[4] in pending:
                             (samples,), rate = generate([job])
                             yield job, samples, rate
                     continue
                 by_seed = defaultdict(list)
                 for job in batch:
-                    by_seed[job[8]].append(job)
+                    by_seed[job[7]].append(job)
                 for group in by_seed.values():
-                    if not any(job[5] in pending for job in group):
+                    if not any(job[4] in pending for job in group):
                         continue
                     try:
                         wavs, rate = generate(group)
                     except torch.OutOfMemoryError:
                         torch.cuda.empty_cache()
                         for job in group:
-                            if job[5] in pending:
+                            if job[4] in pending:
                                 (samples,), rate = generate([job])
                                 yield job, samples, rate
                     else:
                         for job, samples in zip(group, wavs, strict=True):
-                            if job[5] in pending:
+                            if job[4] in pending:
                                 yield job, samples, rate
 
         for n, (job, samples, rate) in enumerate(render(), 1):
-            line, language, direction, _, slot, dest, stamp, sig, _, effect = job
-            ceiling = 1.5 * (slot - 0.2) if slot else max(3.5, 1.5 + 0.16 * len(line))
+            _, _, direction, _, dest, stamp, sig, _, effect = job
             for attempt in range(3):
                 sound_present = (
                     rate == 24000 and 0 < len(samples) < 383 * 1920
@@ -255,18 +252,18 @@ def main():
                 if sound_present:
                     start, end = (0, len(samples)) if dest in role_jobs else trim_edges(samples, rate, 0, len(samples))
                     seconds = encode_speech(samples[start:end], rate, effect, raw, encoded, dxrevive=dxrevive)
-                    if MIN_CLIP_SECONDS <= seconds <= ceiling:
+                    if seconds >= MIN_CLIP_SECONDS:
                         break
                 if args.strict_shared_takes and dest in role_jobs:
                     raise ValueError(f"Invalid segment in shared take: {dest}")
                 if attempt == 0 and not selected:
                     (samples,), rate = generate([job])
                 elif attempt == 1 or (attempt == 0 and selected):
-                    concise = direction + " Speak briskly, exactly once, with no trailing sounds." if direction else ""
+                    concise = direction + " Speak exactly once, with no trailing sounds." if direction else ""
                     (samples,), rate = generate([(*job[:2], concise, *job[3:])])
             else:
                 raise ValueError(f"Qwen could not produce a usable take for {dest}")
-            seconds = finish_speech(encoded, seconds, slot)
+            finish_speech(encoded, seconds)
             if args.takes_dir and dest not in role_jobs:
                 save_take(args.takes_dir, [dest.relative_to(args.output).as_posix()], samples, rate, [(start, end)])
             dest.parent.mkdir(parents=True, exist_ok=True)

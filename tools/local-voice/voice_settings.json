@@ -75,12 +75,12 @@
       "seed": 454,
       "engine": "qwen",
       "use_default_prompt": false,
-      "direction": "A frightened man"
+      "direction": "A man’s alarmed cry"
     },
     "role/brawl_lose/0/female": {
-      "seed": 976,
+      "seed": 42,
       "use_default_prompt": false,
-      "direction": "A frightened adult woman"
+      "direction": "A female alarmed cry"
     },
     "role/brawl_win/0/male": {
       "seed": 137,
@@ -88,9 +88,9 @@
       "direction": "The voice of an angry adult man"
     },
     "role/brawl_start/0/female": {
-      "seed": 74,
+      "seed": 99,
       "use_default_prompt": false,
-      "direction": "An angry voice of an adult woman"
+      "direction": "An angry female. Snaps at others. Rage. Fury."
     },
     "role/conv_car_scratch/1/male": {
       "seed": 77
@@ -262,7 +262,7 @@
     },
     "role/brawl_start/0/male": {
       "use_default_prompt": false,
-      "direction": "An angry shout in the voice of an adult man",
+      "direction": "An angry man. Snaps at others. Rage. Fury.",
       "seed": 65
     },
     "role/brawl_win/0/female": {

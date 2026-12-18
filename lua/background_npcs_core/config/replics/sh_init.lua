@@ -38,9 +38,11 @@ bgNPC.cfg.replics_language = 'english'
 -- Only clients translate: the server keeps the English table, it picks phrase indexes from it.
 if CLIENT then
   CreateClientConVar('bgn_cl_voice_language', 'auto', true, false, 'Language of the NPC phrases and voices: auto (the game language), english, russian.')
+  local resolved = CreateClientConVar('bgn_cl_replics_language', 'english', false, true)
   local function Load()
     local path = GetLanguagePath()
     bgNPC.cfg.replics_language = path:match('sh_(%a+)%.lua$') -- voice clips folder (actor/cl_actor_voice.lua)
+    resolved:SetString(bgNPC.cfg.replics_language)
     include(path)
     LoadOverrides(bgNPC.cfg.replics_language)
   end

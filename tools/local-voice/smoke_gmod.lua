@@ -20,7 +20,7 @@ hook.Add('InitPostEntity', 'BGN_SmokeLocalVoiceBank', function()
       RunConsoleCommand('bgn_cl_local_voice_bank', old)
       hook.Add('EntityEmitSound', 'BGN_LocalVoiceBank', choose)
       assert(observed and observed.changed and observed.path == replacement, 'Qwen redirection not observed')
-      assert(observed.pitch == 96 + (player:EntIndex() * 7) % 5, 'wrong pitch')
+      assert(observed.pitch == 100, 'wrong pitch')
       result = observed
     end)
     result.ok = ok

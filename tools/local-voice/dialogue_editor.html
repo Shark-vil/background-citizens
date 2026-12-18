@@ -1164,7 +1164,7 @@ async function playTurn(sequence) {
   if (!clip) { stopPlayback(activeRole === 0 ? '' : 'Сцена прослушана.'); return; }
   const player = $('sceneSequence');
   sequence.clip = clip.path;
-  player.onended = () => { sequence.index++; setTimeout(() => playTurn(sequence), 160); };
+  player.onended = () => { sequence.index++; playTurn(sequence); };
   player.onerror = () => { if (playback === sequence) stopPlayback('Не удалось воспроизвести ' + clip.path); };
   player.src = audioURL(clip.path, clip.preview);
   showPlayback();

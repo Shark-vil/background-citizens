@@ -33,18 +33,9 @@ def is_builtin(path):
     return folder == "fear" and filename in ("7.ogg", "7_f.ogg", "8.ogg", "8_f.ogg")
 
 
-def dialogue_slot(folder, number, english):
-    # These are the scripted and event lines played by Conv.Say.
-    if (folder.startswith(("conv_", "brawl_", "stare_", "police_stare_", "gangster_stare_"))
-            or folder in ("police_brawl", "police_interrupt", "gangster_interrupt")):
-        return 1.2 + 0.09 * len(english[folder][number - 1])
-    return None
-
-
 def catalog(voices):
     rows = {}
     scenes = voices.conversation_data()
-    english = voices.load("english")
     for path, (text, _, speaker, police) in voices.jobs().items():
         language, folder, name = path.split("/")
         number = int(name.split(".")[0].split("_")[0])
@@ -61,7 +52,7 @@ def catalog(voices):
             "path": path, "language": language, "folder": f"{language}/{folder}",
             "number": number, "female": female, "text": text, "role": role,
             "actor_types": actor_types, "police": police, "builtin": is_builtin(path),
-            "slot": dialogue_slot(folder, number, english), "cast": cast, "profile": profile,
+            "cast": cast, "profile": profile,
             "speaker": speaker, "seed": (84 if police else 42) + (role - 1 if role else 0),
             "mood": scene["moods"][number - 1] if scene else None,
             "scene_weight": scene["chance"] if scene else None,

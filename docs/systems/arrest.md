@@ -64,13 +64,11 @@ hits every occupant for the full damage; a crash (`DMG_CRUSH`, `DMG_VEHICLE`) on
 
 ## Second chance
 
-Enable **Offer another chance to surrender** in **Arrest** or set `bgn_arrest_surrender_retry 1` on the server. With arrest mode enabled, a player the police shoot at who carries only safe weapons (or nothing) and
-has hurt no one for `bgn_arrest_surrender_delay` seconds is offered an arrest again, even after a rampage or
-while wanted: every officer fighting the player switches to arrest (`police_surrender` voice line). Refusing
+Enable **Offer another chance to surrender** in **Arrest** or set `bgn_arrest_surrender_retry 1` on the server. With arrest mode enabled, a player the police shoot at who looks at the floor (the same gaze an
+arrest requires) and moves at walking speed or slower is offered an arrest again, even after a rampage or while
+wanted: every officer fighting the player switches to arrest (`police_surrender` voice line). Safe weapons or calm hands are no reason for it on their own. Refusing
 within the time limit, or meeting the harm/escape conditions below, ends the chance. The next chance comes after
 time limit + delay. Hook: `BGN_PlayerSurrenderChance(ply, police_actor)`.
-
-Receiving or gaining a wanted level restarts the delay before the second chance. The offer requires movement at walking speed or slower.
 
 Fist fights never lead to shooting: the police arrest both fighters ([Conversations](./conversations.md)).
 

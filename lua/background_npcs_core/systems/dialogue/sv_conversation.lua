@@ -61,8 +61,10 @@ function Conv.Say(actor, line_id, index)
   local lines = bgNPC.cfg.replics[line_id]
   if not lines or #lines == 0 then return 0 end
   index = index or math.random(#lines)
-  -- shortcut: the clip length is only known on the client; 0.09 s a letter fits the Russian takes too
-  local time = 1.2 + utf8.len(lines[index]) * 0.09
+  local text = lines[index]
+  if not text then return 0 end
+  local time = bgNPC.VoiceDuration(actor, line_id, index)
+  if time <= 0 then time = 1.2 + utf8.len(utf8.force(text)) * 0.09 end -- reading time for unvoiced text
   actor:SayReplic(line_id, index, time)
   return time
 end
@@ -234,6 +236,7 @@ end
 
 -- @param final boolean run the script's final action
 function Conv.Finish(conv, final)
+  conv.phase = 'finished'
   table.RemoveByValue(Conv.list, conv)
   for _, actor in ipairs(conv.cast) do
     if actor.conversation == conv then actor.conversation = nil end
@@ -252,14 +255,7 @@ function Conv.Finish(conv, final)
 end
 
 function Conv.Interrupt(conv, ply)
-  conv.phase, conv.react_target, conv.next_time = 'react', ply, CurTime() + 4
-  local speaker = table.Random(conv.cast)
-  for _, actor in ipairs(conv.cast) do
-    actor:StopWalk()
-  end
-
-  Conv.Animate(speaker, 'angry', 3)
-  Conv.Say(speaker, FactionLine(speaker, 'interrupt', 'conv_interrupt'))
+  conv.react_target = ply
 end
 
 local function IsIntact(conv)
@@ -267,6 +263,28 @@ local function IsIntact(conv)
     if not actor:IsAlive() or actor.conversation ~= conv or not actor:HasState('dialogue') then return false end
   end
   return true
+end
+
+local function Advance(conv)
+  if conv.phase == 'finished' then return end
+  if conv.phase ~= 'talk' or not IsIntact(conv) then return Conv.Finish(conv, false) end
+  if IsValid(conv.react_target) then
+    conv.phase = 'react'
+    local speaker = table.Random(conv.cast)
+    local time = Conv.Say(speaker, FactionLine(speaker, 'interrupt', 'conv_interrupt'))
+    if time > 0 then Conv.Animate(speaker, 'angry', time) end
+    timer.Simple(time, function() Advance(conv) end)
+    return
+  end
+
+  conv.line = conv.line + 1
+  local line = conv.script.lines[conv.line]
+  if not line then return Conv.Finish(conv, true) end
+  local speaker = conv.cast[line[1]]
+  conv.speaker = speaker
+  local time = Conv.Say(speaker, 'conv_' .. conv.script.id, conv.line)
+  if time > 0 then Conv.Animate(speaker, line[2] or 'talk', time) end
+  timer.Simple(time, function() Advance(conv) end)
 end
 
 local function Tick(conv)
@@ -289,13 +307,14 @@ local function Tick(conv)
         actor:StopWalk()
       end
 
-      conv.phase, conv.next_time = 'talk', now + 0.5
+      conv.phase = 'talk'
+      Advance(conv)
     end
     return
   end
 
   if conv.phase == 'react' then
-    if not IsValid(conv.react_target) or conv.next_time < now then return Conv.Finish(conv, false) end
+    if not IsValid(conv.react_target) then return Conv.Finish(conv, false) end
     for _, actor in ipairs(cast) do
       Face(actor, conv.react_target:GetPos())
     end
@@ -304,21 +323,6 @@ local function Tick(conv)
 
   -- talk: the speaker faces the others, the others face the speaker
   local speaker = conv.speaker
-  if conv.next_time < now then
-    conv.line = conv.line + 1
-    local line = conv.script.lines[conv.line]
-    if not line then return Conv.Finish(conv, true) end
-    speaker = cast[line[1]]
-    conv.speaker = speaker
-    local time = Conv.Say(speaker, 'conv_' .. conv.script.id, conv.line)
-    Conv.Animate(speaker, line[2] or 'talk', time)
-    conv.next_time = now + time + 0.4
-  end
-
-  if not speaker then -- the pause before the first phrase
-    return
-  end
-
   local center = Vector()
   for _, actor in ipairs(cast) do
     if actor ~= speaker then center:Add(actor:GetPos()) end
@@ -338,7 +342,11 @@ timer.Create('BGN_Conversations', 0.2, 0, function()
   end
 end)
 
-hook.Add('PostCleanupMap', 'BGN_Conversations', function() Conv.list = {} end)
+hook.Add('PostCleanupMap', 'BGN_Conversations', function()
+  for i = #Conv.list, 1, -1 do
+    Conv.Finish(Conv.list[i], false)
+  end
+end)
 -- ---------------------------------------------------------------------------
 -- Arrests and fist fights
 -- ---------------------------------------------------------------------------
@@ -484,8 +492,8 @@ local function Stare(ply, actor, time)
     return actor:SetState('walk', nil, true) -- walks away
   end
 
-  Conv.Animate(actor, stage == 1 and 'talk' or 'angry', 2.5)
-  Conv.Say(actor, FactionLine(actor, 'stare_' .. stage))
+  local duration = Conv.Say(actor, FactionLine(actor, 'stare_' .. stage))
+  if duration > 0 then Conv.Animate(actor, stage == 1 and 'talk' or 'angry', duration) end
 end
 
 hook.Add('BGN_PlayerLookAtObject', 'BGN_Conversations', function(ply, ent, time)

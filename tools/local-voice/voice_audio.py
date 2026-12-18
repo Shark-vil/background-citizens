@@ -74,18 +74,7 @@ def encode_speech(samples, rate, effect, raw, encoded, *, dxrevive=None):
     return duration(encoded)
 
 
-def finish_speech(encoded, seconds, slot):
-    if slot and seconds > slot - 0.15:
-        # Fit the server's dialogue slot while retaining the pitch.
-        speed = seconds / (slot - 0.2)
-        adjusted = encoded.with_suffix(".adjusted.ogg")
-        subprocess.run([
-            "ffmpeg", "-v", "error", "-y", "-i", str(encoded),
-            "-af", f"atempo={speed:.5f}", *voices.OGG, str(adjusted),
-        ], check=True)
-        adjusted.replace(encoded)
-        seconds = duration(encoded)
-    if seconds < MIN_CLIP_SECONDS or (slot and seconds > slot):
+def finish_speech(encoded, seconds):
+    if seconds < MIN_CLIP_SECONDS:
         raise ValueError(f"Недопустимая длительность фрагмента: {seconds:.2f} с.")
     limit_pitch(encoded)
-    return seconds

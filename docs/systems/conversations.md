@@ -10,6 +10,11 @@ places around a point (8 s at most), face each other and say the lines one after
 Text appears over the speaker's head, the voice plays on clients that have it on ([Voices](./voices.md)).
 Anything that changes one participant's state (danger, damage) ends the conversation for all.
 
+The next line or final action starts when the selected recording ends. Male and female takes can make the
+same scene run for different lengths. In multiplayer, the server uses the longest selected recording it can
+read for each line so the scene stays in sync across languages. Local banks must be mounted on the server
+for their recordings to count. Unvoiced lines stay on screen for a reading interval based on the subtitle.
+
 SERVER suppresses random state phrases and ambient coughs for all participants while gathering, talking
 or reacting to a player's interruption. These resume after the actor leaves the conversation;
 scripted lines and the conversation's player reactions still play normally on CLIENT.
@@ -39,8 +44,8 @@ The self-test `conversations.scripts` checks that every script has as many phras
 ## Interrupting
 
 A player within 250 units who looks at an ordinary conversation (no `final`) for 2 s interrupts it with a 50%
-chance, once per conversation: they turn to the player and one of them tells them off
-(`conv_interrupt`, `police_interrupt`, `gangster_interrupt`).
+chance, once per conversation. At the end of the current line they turn to the player, and one of them
+tells them off (`conv_interrupt`, `police_interrupt`, `gangster_interrupt`).
 
 ## Staring
 

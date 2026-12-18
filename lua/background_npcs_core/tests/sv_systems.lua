@@ -3,7 +3,6 @@ local Squads = bgNPC.Squads
 local SPACING = Squads.SPACING
 local GetPlayersDisposition = bgNPC.NextBotBody.GetPlayersDisposition
 local Cast, FINALS = bgNPC.Conversation.Cast, bgNPC.Conversation.FINALS
-local SafeSet = bgNPC.Modules.Get('player_arrest').SafeSet
 local NextBot = scripted_ents.GetStored('bgn_nextbot').t
 local SwepStats, PROFICIENCY, DEFAULT_WEAPON = NextBot.SwepStats, NextBot.PROFICIENCY, NextBot.DEFAULT_WEAPON
 bgNPC.Test.Add('server_load', function(check)
@@ -70,11 +69,6 @@ bgNPC.Test.Add('conversations.cast', function(check)
   check(cast and cast[1] == police and cast[2] == thief, 'the initiator takes its own role, a candidate the other')
   check(Cast(script, citizen, {police, thief}) == nil, 'no role for the initiator: no conversation')
   check(Cast(script, police, {citizen}) == nil, 'a role nobody can take: no conversation')
-end)
-
-bgNPC.Test.Add('arrest.safe_weapons', function(check)
-  local safe = SafeSet('weapon_fists, gmod_tool,weapon_physgun')
-  check(safe.weapon_fists and safe.gmod_tool and safe.weapon_physgun and not safe[''], 'comma list, spaces ignored')
 end)
 
 bgNPC.Test.Add('nextbot.swep_stats', function(check)

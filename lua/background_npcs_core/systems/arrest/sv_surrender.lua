@@ -1,32 +1,14 @@
 ﻿--[[
-	A second chance to give up: a player moving at walking speed or slower, who now carries only safe weapons
-	(bgn_arrest_safe_weapons, or nothing) and has not hurt anyone for bgn_arrest_surrender_delay seconds
-	is offered an arrest again, even after a rampage or while wanted. Refusing (bgn_arrest_time_limit)
+	A second chance to give up: a player looking at the floor (the same gaze an arrest requires, EyeAngles pitch
+	over 40) and moving at walking speed or slower is offered an arrest again, even after a rampage or while
+	wanted. Safe weapons or calm hands are no reason for it on their own. Refusing (bgn_arrest_time_limit)
 	or attacking again ends it like any arrest: the police open fire. The next chance comes after another delay.
 --]]
 local ArrestModule = bgNPC.Modules.Get('player_arrest')
-local Wanted = bgNPC.Modules.Get('wanted')
 local cvar_mode = GetConVar('bgn_arrest_mode')
 local cvar_retry = GetConVar('bgn_arrest_surrender_retry')
 local cvar_delay = GetConVar('bgn_arrest_surrender_delay')
-local cvar_safe = GetConVar('bgn_arrest_safe_weapons')
 local cvar_time_limit = GetConVar('bgn_arrest_time_limit')
-local function SafeSet(list)
-  local safe = {}
-  for class in list:gmatch('[^,%s]+') do
-    safe[class] = true
-  end
-  return safe
-end
-
-ArrestModule.SafeSet = SafeSet -- read by tests/sv_systems.lua
-local function IsDisarmed(ply)
-  local safe = SafeSet(cvar_safe:GetString())
-  for _, weapon in ipairs(ply:GetWeapons()) do
-    if not safe[weapon:GetClass()] then return false end
-  end
-  return true
-end
 
 hook.Add('EntityTakeDamage', 'BGN_Surrender_LastAttack', function(target, dmginfo)
   local attacker = bgNPC.Combat.ResolveVehicleAttacker(dmginfo:GetAttacker(), dmginfo:GetInflictor())
@@ -60,10 +42,9 @@ timer.Create('BGN_Surrender', 1, 0, function()
   local now = CurTime()
   for _, ply in ipairs(player.GetAll()) do
     if not ply:Alive() or (ply.bgn_surrender_next or 0) > now then continue end
-    local wanted = Wanted:GetWanted(ply)
-    local last_threat = math.max(ply.bgn_last_attack or 0, wanted and wanted.escalated_at or 0)
-    if now - last_threat < delay then continue end
     if ply:GetVelocity():Length2DSqr() > ply:GetWalkSpeed() ^ 2 then continue end
+    -- The floor gaze of an arrest (brain/fsm/states/sv_arrest.lua): the only trigger for a second chance.
+    if ply:EyeAngles().x <= 40 then continue end
     if ArrestModule:CanArrest(ply) then -- already being arrested
       continue
     end
@@ -73,7 +54,7 @@ timer.Create('BGN_Surrender', 1, 0, function()
       if actor:IsAlive() and actor:HasEnemy(ply) then police[#police + 1] = actor end
     end
 
-    if #police == 0 or not IsDisarmed(ply) then continue end
+    if #police == 0 then continue end
     ArrestModule:RemoveTarget(ply)
     ArrestModule:AddTarget(ply, police[1])
     ArrestModule:GetTarget(ply).surrender = now

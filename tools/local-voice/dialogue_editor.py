@@ -210,7 +210,7 @@ def explain_split(reason):
         return f"Не удалось выбрать границы реплик. Ожидалось пауз: {expected}, найдено: {found}."
     return {
         "shared take reached the token limit": "Общий дубль достиг предельной длины Qwen.",
-        "implausible segment length": "После нарезки один из отрезков оказался слишком коротким или длинным.",
+        "implausible segment length": "После нарезки один из отрезков оказался слишком коротким или без звука.",
     }.get(reason, reason)
 
 
@@ -386,9 +386,9 @@ def cached_take(anchor, key):
     return take
 
 
-def encode_take(take, ranges, filters, dxrevive, rows, work, generated=None, *, completed=0):
-    keys = [audio_key("qwen-ogg-v2", take["id"], path, span, filters[path],
-                      dxrevive, rows[path]["slot"]) for path, span in zip(take["clips"], ranges, strict=True)]
+def encode_take(take, ranges, filters, dxrevive, work, generated=None, *, completed=0):
+    keys = [audio_key("qwen-ogg-v3", take["id"], path, span, filters[path], dxrevive)
+            for path, span in zip(take["clips"], ranges, strict=True)]
     clips = {path: cached_clip("qwen", key) for path, key in zip(take["clips"], keys, strict=True)}
     if all(path.is_file() for path in clips.values()):
         progress(completed + len(clips))
@@ -412,7 +412,7 @@ def encode_take(take, ranges, filters, dxrevive, rows, work, generated=None, *, 
             log_message(f"Обработка звука · {path}")
             output = work / "clip.ogg"
             seconds = encode_speech(piece, rate, filters[path], work / "raw.wav", output, dxrevive=dxrevive)
-            finish_speech(output, seconds, rows[path]["slot"])
+            finish_speech(output, seconds)
         atomic(clips[path], output.read_bytes())
     progress(completed + len(clips))
     return clips
@@ -463,7 +463,7 @@ def render(settings, batches, rows, preview, force=False):
                     fx = tuple(take.get("manual_dxrevive", ())) or None
                 try:
                     generated = work / "qwen" if anchor in generated_anchors else None
-                    clips.update(encode_take(take, take["ranges"], filters, fx, rows, work, generated, completed=len(clips)))
+                    clips.update(encode_take(take, take["ranges"], filters, fx, work, generated, completed=len(clips)))
                 except (ValueError, RuntimeError, subprocess.SubprocessError) as error:
                     problems.append(str(error))
             missing_xtts = [path for path, target in xtts_clips.items() if force or not target.is_file()]
@@ -539,7 +539,7 @@ def apply_cuts(take, ranges, install, dxrevive, settings):
         resolved = {path: resolve(settings, rows[path], defaults) for path in take["clips"]}
         filters = {path: opts["filter"] for path, opts in resolved.items()}
         with TemporaryDirectory(dir=WORK) as folder:
-            clips = encode_take(take, ranges, filters, dxrevive, rows, Path(folder))
+            clips = encode_take(take, ranges, filters, dxrevive, Path(folder))
             if install:
                 publish(clips)
             else:

@@ -5,6 +5,8 @@ Local version 2.7.0 updates `version.txt` and `bgNPC.VERSION`; publication is no
 The current working tree adds a local Qwen and XTTS [voice editor](systems/voices.md). It supports
 character profiles, draft playback, manual cuts and reusable audio caches. The editor exports subtitles
 separately from speech and installs generated audio in a local bank excluded from Workshop builds.
+Qwen export preserves the recorded pace. [Conversations](systems/conversations.md) advance by the length
+of each selected recording, including the final line.
 
 The 2.6.0 working tree makes repeat surrender offers opt-in through the Arrest menu or `bgn_arrest_surrender_retry`. See [arrest](systems/arrest.md#second-chance).
 
