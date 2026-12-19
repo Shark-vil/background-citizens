@@ -2,6 +2,8 @@
 
 Local version 2.7.0 updates `version.txt` and `bgNPC.VERSION`; publication is not verified.
 
+The working tree applies the [medic population limit](systems/medics.md) to automatic spawns from dispatch, scenes and revivals, including medics in vehicles.
+
 The current working tree adds a local Qwen and XTTS [voice editor](systems/voices.md). It supports
 character profiles, draft playback, manual cuts and reusable audio caches. The editor exports subtitles
 separately from speech and installs generated audio in a local bank excluded from Workshop builds.

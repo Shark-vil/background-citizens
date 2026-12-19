@@ -3,7 +3,7 @@
   ['russian'] = 'Врач'
 })
 
--- Spawned only by bgNPC.Medics (systems/sv_medics.lua) when an actor dies; with Decent Vehicle and a car in
+-- Dispatch is handled by bgNPC.Medics (systems/sv_medics.lua); with Decent Vehicle and a car in
 -- "vehicles" a medic comes by ambulance (siren on, shortest way, like the police chasing).
 bgNPC.cfg:SetActor('medic', {
   enabled = true,

@@ -157,3 +157,44 @@ bgNPC.Test.Add('medics.only_innocent', function(check)
   mate.fighting = true
   check(not w.Kill(bandit), 'nor one whose teammate is fighting the residents')
 end)
+
+bgNPC.Test.Add('medics.automatic_spawns_share_limit', function(check)
+  local w = World()
+  local enabled, count, limit = true, 3, 4
+  local reached_spawn_hook = false
+  w.bgNPC.Table = bgNPC.Table
+  w.bgNPC.Util = {IsVectorInWater = function() return false end}
+  w.bgNPC.Config.GetActor = function() return {class = 'npc_citizen'} end
+  w.bgNPC.Config.IsTypeActive = function() return enabled end
+  w.bgNPC.Config.GetTypeLimit = function() return limit end
+  w.bgNPC.Actors.Count = function() return count end
+  w.bgNPC.Actors.GetNPCsByType = function() return {} end
+  w.player = {GetCount = function() return 1 end}
+  w.GetConVar = function() return {GetFloat = function() return 0 end} end
+  w.hook.Run = function(event)
+    if event == 'BGN_OnValidSpawnActor' then
+      reached_spawn_hook = true
+      return true
+    end
+  end
+
+  setfenv(assert(CompileFile('background_npcs_core/spawner/sv_spawner.lua')), w)()
+  local function CanReachSpawn(kind, owner)
+    reached_spawn_hook = false
+    w.bgNPC:SpawnActor(kind, Vector(), false, true, owner)
+    return reached_spawn_hook
+  end
+
+  check(CanReachSpawn('medic'), 'the final free slot can be used')
+  count = 4
+  check(not CanReachSpawn('medic'), 'a partner or scene cannot spawn at the limit, even without NPC bodies in the list')
+  check(CanReachSpawn('medic', {}), 'manual spawn still goes through its existing checks')
+  check(CanReachSpawn('citizen'), 'other actor types keep their existing spawn rules')
+  local ragdoll = {valid = true, Remove = function(self) self.removed = true end}
+  w.bgNPC.Medics.Revive({type = 'medic', pos = Vector(), ragdoll = ragdoll})
+  check(not ragdoll.removed, 'refusing a revive at the limit preserves the body')
+  count, limit = 0, 0
+  check(not CanReachSpawn('medic'), 'zero slots disables automatic spawn')
+  enabled, limit = false, 4
+  check(not CanReachSpawn('medic'), 'disabled medics do not spawn through scenes')
+end)

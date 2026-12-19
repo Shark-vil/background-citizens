@@ -218,6 +218,7 @@ do
   local table_HasValueBySeq = bgNPC.Table.HasValue
   function bgNPC:SpawnActor(npc_type, desiredPosition, enableSpawnEffect, require_hidden, owner)
     if player.GetCount() == 0 then return end
+    if npc_type == 'medic' and owner == nil and not bgNPC.Medics.CanSpawn() then return end
     if bgNPC.Util.IsVectorInWater(desiredPosition) then return end
     local npc_data = bgNPC.Config.GetActor(npc_type)
     local is_many_classes = false
