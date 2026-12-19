@@ -57,8 +57,6 @@ site/
 
 # Local Workshop builds and cached build tools
 /build/
-/sound/bgn_local_voice/
-/lua/autorun/client/cl_background_citizens_voice_bank.lua
 /tools/local-voice/python/
 /tools/local-voice/qwen-venv/
 /tools/local-voice/qwen-cache/
