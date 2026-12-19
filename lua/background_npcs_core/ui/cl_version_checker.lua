@@ -4,14 +4,21 @@ local text_color_mod_title = Color(85, 180, 243)
 local text_color_orange = Color(255, 196, 0)
 local text_color_green = Color(30, 255, 0)
 local text_color_yellow = Color(255, 235, 59)
--- -1 / 0 / 1 by each number: "2.0.0" is newer than "1.13.7" (gluing the digits, 200 < 1137, was not)
+-- Compare numeric version components before the optional -pre.N suffix.
 local function CompareVersions(a, b)
-  local pa, pb = string.Explode('.', string.Trim(a)), string.Explode('.', string.Trim(b))
+  a, b = string.Trim(a), string.Trim(b)
+  local base_a, pre_a = a:match('^(%d+%.%d+%.%d+)%-pre%.(%d+)$')
+  local base_b, pre_b = b:match('^(%d+%.%d+%.%d+)%-pre%.(%d+)$')
+  local pa, pb = string.Explode('.', base_a or a), string.Explode('.', base_b or b)
   for i = 1, math.max(#pa, #pb) do
     local x, y = tonumber(pa[i]) or 0, tonumber(pb[i]) or 0
     if x ~= y then return x < y and -1 or 1 end
   end
-  return 0
+  local x, y = tonumber(pre_a), tonumber(pre_b)
+  if x == y then return 0 end
+  if not x then return 1 end
+  if not y then return -1 end
+  return x < y and -1 or 1
 end
 
 local function Phrase(key, ...)

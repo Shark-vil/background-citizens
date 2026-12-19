@@ -1,6 +1,6 @@
 # Version history and documentation baseline
 
-Local version 2.7.0 updates `version.txt` and `bgNPC.VERSION`; publication is not verified.
+The local prerelease is **2.7.1-pre.1**.
 
 The working tree applies the [medic population limit](systems/medics.md) to automatic spawns from dispatch, scenes and revivals, including medics in vehicles.
 
