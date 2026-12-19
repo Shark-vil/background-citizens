@@ -16,7 +16,7 @@ from qwen_tts import Qwen3TTSModel
 LOCAL = Path(__file__).resolve().parent
 sys.path.insert(0, str(LOCAL.parent))
 import make_voices as voices
-from voice_audio import MIN_CLIP_SECONDS, check_dxrevive, encode_speech, finish_speech
+from voice_audio import MIN_CLIP_SECONDS, check_dxrevive, encode_speech
 from voice_settings import SETTINGS, catalog, defaults_for, dxrevive_options, load_settings, resolve, tone_for, upgrade, voice_prompt
 
 REVISION = "5ecdb67327fd37bb2e042aab12ff7391903235d3"
@@ -65,6 +65,11 @@ def split_role(samples, rate, lines):
     return [trim_edges(samples, rate, start, end) for start, end in zip(points, points[1:])]
 
 
+def usable_audio(samples, rate):
+    return (rate == 24000 and 0 < len(samples) < 383 * 1920
+            and np.isfinite(samples).all() and np.std(samples) >= 0.001)
+
+
 def save_take(root, paths, samples, rate, bounds=(), error=""):
     take = root / Path(paths[0]).with_suffix(".wav")
     take.parent.mkdir(parents=True, exist_ok=True)
@@ -108,9 +113,10 @@ def main():
         gender = "female" if row["female"] else "male"
         options = resolve(settings, row, defaults)
         line = options["text"]
-        direction = voice_prompt(settings, options, language, gender, tone_for(row))
+        tone = tone_for(row)
+        direction = voice_prompt(settings, options, language, gender, tone)
         seed, effect = options["seed"], options["filter"]
-        signature = (REVISION, seed, line, direction, effect, voices.RADIO if effect == "metrocop" else "", 6)
+        signature = (REVISION, seed, line, direction, effect, voices.RADIO if effect == "metrocop" else "", 7)
         if dxrevive:
             signature += ("dxrevive", *dxrevive)
         sig = hashlib.sha256(repr(signature).encode()).hexdigest()
@@ -118,7 +124,9 @@ def main():
         stamp = dest.with_suffix(".sha256")
         jobs.append((line, language, direction, row["police"], dest, stamp, sig, seed, effect))
         if args.shared_takes:
-            roles[language, row["cast"]].append((row["number"], jobs[-1]))
+            cue = options.get("delivery")
+            profile_prompt = voice_prompt(settings, {**options, "delivery": None}, language, gender, tone) if cue else direction
+            roles[language, row["cast"]].append((row["number"], jobs[-1], profile_prompt, cue))
 
     if args.only and not any(job[4].parent.name == args.only for job in jobs):
         parser.error("Unknown line ID")
@@ -129,11 +137,18 @@ def main():
     batches = [jobs[i:i + BATCH_SIZE] for i in range(0, len(jobs), BATCH_SIZE)]
     pending = set()
     role_jobs = {}
+    role_prompts = {}
     for members in roles.values():
         if len(members) < 2:
             continue
-        group = [job for _, job in sorted(members)]
-        signature = hashlib.sha256(repr((ROLE_PROMPT, 3, [job[6] for job in group])).encode()).hexdigest()
+        members.sort()
+        group = [job for _, job, _, _ in members]
+        cues = [f"Paragraph {i}: {cue}" for i, (_, _, _, cue) in enumerate(members, 1) if cue]
+        take_prompt = ROLE_PROMPT
+        if cues:
+            take_prompt += "\nFollow these delivery cues in the same voice. Do not speak the cues.\n" + "\n".join(cues)
+        role_prompts[group[0][4]] = members[0][2] + take_prompt
+        signature = hashlib.sha256(repr((take_prompt, 3, [job[6] for job in group])).encode()).hexdigest()
         group = [(*job[:6], f"role:{signature}:{i}", *job[7:]) for i, job in enumerate(group)]
         role_jobs.update((job[4], group) for job in group)
     for batch in batches:
@@ -182,14 +197,14 @@ def main():
             shared = set()
             groups = {group[0][5]: group for dest, group in role_jobs.items() if dest in pending}
             for group in groups.values():
+                paths = [job[4].relative_to(args.output).as_posix() for job in group]
                 lines = [job[0] for job in group]
                 token_limit = min(4096, max(192, 32 * len(lines) + 2 * sum(map(len, lines))))
                 torch.manual_seed(group[0][7])
                 (samples,), rate = model.generate_voice_design(
                     text="\n\n".join(lines), language=group[0][1],
-                    instruct=group[0][2] + ROLE_PROMPT, max_new_tokens=token_limit,
+                    instruct=role_prompts[group[0][4]], max_new_tokens=token_limit,
                 )
-                paths = [job[4].relative_to(args.output).as_posix() for job in group]
                 try:
                     if len(samples) >= (token_limit - 1) * 1920:
                         raise ValueError("shared take reached the token limit")
@@ -245,11 +260,7 @@ def main():
         for n, (job, samples, rate) in enumerate(render(), 1):
             _, _, direction, _, dest, stamp, sig, _, effect = job
             for attempt in range(3):
-                sound_present = (
-                    rate == 24000 and 0 < len(samples) < 383 * 1920
-                    and np.isfinite(samples).all() and np.std(samples) >= 0.001
-                )
-                if sound_present:
+                if usable_audio(samples, rate):
                     start, end = (0, len(samples)) if dest in role_jobs else trim_edges(samples, rate, 0, len(samples))
                     seconds = encode_speech(samples[start:end], rate, effect, raw, encoded, dxrevive=dxrevive)
                     if seconds >= MIN_CLIP_SECONDS:
@@ -263,7 +274,6 @@ def main():
                     (samples,), rate = generate([(*job[:2], concise, *job[3:])])
             else:
                 raise ValueError(f"Qwen could not produce a usable take for {dest}")
-            finish_speech(encoded, seconds)
             if args.takes_dir and dest not in role_jobs:
                 save_take(args.takes_dir, [dest.relative_to(args.output).as_posix()], samples, rate, [(start, end)])
             dest.parent.mkdir(parents=True, exist_ok=True)

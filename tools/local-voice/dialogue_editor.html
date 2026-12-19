@@ -138,7 +138,9 @@ dialog::backdrop { background: #080b10ba }
 #cutDialog input[type=range] { min-height: 22px; margin: 0; padding: 0 }
 #cutDxMix { flex: 1 1 75px; width: auto }
 #cutWave { display: block; width: 100%; height: clamp(72px, 22dvh, 150px); border: 1px solid var(--edge); border-radius: 6px; touch-action: none; cursor: ew-resize }
+#cutWave.selecting { cursor: crosshair }
 #cutClock { display: flex; justify-content: space-between }
+#cutSelection input { width: 7em }
 #cutFragments { display: flex; gap: 6px; flex-wrap: wrap }
 #cutFragments button[aria-pressed=true] { border-color: var(--accent); background: var(--active) }
 #cutStart, #cutEnd { width: 100%; accent-color: var(--accent) }
@@ -218,6 +220,7 @@ dialog::backdrop { background: #080b10ba }
             <label id="gameLabel">Текст в игре <textarea id="gameText" maxlength="4000" rows="2"></textarea></label>
             <label id="ttsLabel">Текст для синтеза <textarea id="text" spellcheck="false" maxlength="4000" rows="2"></textarea></label>
           </div>
+          <label>Промпт Qwen для реплики <input id="clipDelivery" lang="en" maxlength="4000" placeholder="По умолчанию"></label>
           <div class="row" id="clipVoice">
             <button id="openClipVoice">Голос персонажа</button>
             <small id="effective"></small>
@@ -257,6 +260,7 @@ dialog::backdrop { background: #080b10ba }
             <h3 id="sceneLineTitle"></h3>
             <label>Текст в игре <textarea id="sceneGameText" maxlength="4000" rows="2"></textarea></label>
             <label>Текст для синтеза <textarea id="sceneText" maxlength="4000" rows="2"></textarea></label>
+            <label>Промпт Qwen для реплики <input id="sceneDelivery" lang="en" maxlength="4000" placeholder="По умолчанию"></label>
             <label>Фильтр аудио <select id="sceneFilter"></select></label>
           </div>
         </div>
@@ -399,7 +403,7 @@ dialog::backdrop { background: #080b10ba }
     <form method="dialog"><button autofocus>Закрыть</button></form>
   </div>
   <div class="cut-body">
-    <small>Выбери реплику и подгони её границы на волне или ползунками. Тёмные промежутки пропускаются.</small>
+    <small>Выбери реплику и подгони её границы на волне или ползунками.</small>
     <div>
       <canvas id="cutWave" aria-label="Волна и границы фрагментов"></canvas>
       <div id="cutClock" class="muted"><small>0:00</small><small id="cutDuration"></small></div>
@@ -409,6 +413,14 @@ dialog::backdrop { background: #080b10ba }
       <button id="cutPlayPiece">Выбранная реплика</button>
       <button id="cutPlayAll">Все фрагменты</button>
       <button id="cutStop" disabled>Стоп</button>
+    </div>
+    <div class="row" role="group" aria-label="Удаление участка">
+      <label class="row"><input id="cutSelect" type="checkbox" aria-controls="cutSelection"> Выделить для удаления</label>
+      <div id="cutSelection" class="row" hidden>
+        <label>Начало, с <input id="cutSelectStart" type="number" min="0" step="0.001"></label>
+        <label>Конец, с <input id="cutSelectEnd" type="number" min="0" step="0.001"></label>
+        <button id="cutRemove">Удалить выделенное</button>
+      </div>
     </div>
     <div id="cutFragments" aria-label="Фрагменты"></div>
     <p id="cutPhrase"></p>
@@ -427,7 +439,7 @@ dialog::backdrop { background: #080b10ba }
     <div id="cutStatus" class="muted" role="status"></div>
     <progress id="cutProgress" class="work-progress" aria-label="Прогресс нарезки" hidden></progress>
     <div class="row">
-      <button id="cutReset">Сбросить границы</button>
+      <button id="cutReset">Сбросить правки</button>
       <button id="cutPreview">Сохранить для предпрослушивания</button>
       <button id="cutInstall" class="primary">Установить эти реплики в игру</button>
     </div>
@@ -1089,6 +1101,8 @@ function drawScene() {
   const value = line ? (settings.clips[line.path]?.text ?? '') : '';
   if ($('sceneText').value !== value) $('sceneText').value = value;
   $('sceneText').placeholder = line ? gameText(line) : '';
+  $('sceneDelivery').parentElement.hidden = !line || line.builtin || rowOptions(line).engine !== 'qwen';
+  $('sceneDelivery').value = settings.clips[line?.path]?.delivery ?? '';
   if (line) filterForm('sceneFilter', settings.clips[line.path], rowOptions(line).filter);
   $('listenActor').disabled = $('buildActor').disabled = running || !selected.length;
   $('buildScene').disabled = running;
@@ -1213,6 +1227,8 @@ function drawClip() {
   filterForm('clipFilter', local, scope === 'clips' && current ? rowOptions(current).filter : undefined);
   $('preview').disabled = running || !current || current.builtin;
   const shared = current && rowOptions(current).engine === 'qwen';
+  $('clipDelivery').parentElement.hidden = !shared || current.builtin || scope !== 'clips';
+  $('clipDelivery').value = scope === 'clips' ? local?.delivery ?? '' : '';
   iconLabel($('preview'), shared ? 'Предпрослушать персонажа' : 'Предпрослушать');
   iconLabel($('buildClip'), shared && !current.builtin
     ? 'Собрать персонажа · ' + renderSelection([current.path]).size : 'Собрать реплику');
@@ -1460,6 +1476,15 @@ $('sceneText').oninput = () => {
   else delete clip.text;
   setDirty(true);
 };
+for (const [id, selectedLine] of [['clipDelivery', () => current?.path], ['sceneDelivery', () => sceneLine]]) {
+  $(id).oninput = () => {
+    const clip = settings.clips[selectedLine()] ??= {};
+    const delivery = $(id).value;
+    if (delivery.trim()) clip.delivery = delivery;
+    else delete clip.delivery;
+    setDirty(true);
+  };
+}
 $('folder').onchange = $('query').oninput = () => { $('lines').scrollTop = 0; drawList(); };
 $('scope').onchange = drawClip;
 $('group').onchange = drawClip;

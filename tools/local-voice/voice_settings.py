@@ -139,7 +139,15 @@ def resolve(settings, row, defaults):
 
 
 def voice_prompt(settings, options, language, gender, tone):
-    if not options.get("use_default_prompt", "direction" not in options):
-        return options.get("direction", "")
-    template = settings.get("prompts", DEFAULT_PROMPTS)[gender]
-    return template.replace("{language}", language).replace("{tone}", tone)
+    delivery = options.get("delivery")
+    if options.get("use_default_prompt", "direction" not in options):
+        template = settings.get("prompts", DEFAULT_PROMPTS)[gender]
+        prompt = template.replace("{language}", language).replace("{tone}", delivery or tone)
+        if not delivery or "{tone}" in template:
+            return prompt
+    else:
+        prompt = options.get("direction", "")
+        if not delivery:
+            return prompt
+    identity = f"Native {language} adult {gender} voice."
+    return " ".join(part for part in (identity, prompt, f"Deliver with {delivery}.") if part)

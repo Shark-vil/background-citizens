@@ -7,7 +7,6 @@ from threading import Lock
 import soundfile as sf
 
 import make_voices as voices
-from limit_pitch import limit_pitch
 from voice_settings import DXREVIVE_PRESETS
 
 MIN_CLIP_SECONDS = 0.15
@@ -66,15 +65,10 @@ def encode_speech(samples, rate, effect, raw, encoded, *, dxrevive=None):
         voices.finish(raw, True, encoded, trim=False)
     else:
         length = len(samples) / rate
+        # Count normalized samples from zero so the duration cap keeps the cut's end.
         subprocess.run([
             "ffmpeg", "-v", "error", "-y", "-i", str(source), "-af",
-            f"loudnorm=I=-18:TP=-2:LRA=11,atrim=duration={length:.9f}",
+            f"loudnorm=I=-18:TP=-2:LRA=11,asetpts=N/SR/TB,atrim=duration={length:.9f}",
             *voices.OGG, str(encoded),
         ], check=True)
     return duration(encoded)
-
-
-def finish_speech(encoded, seconds):
-    if seconds < MIN_CLIP_SECONDS:
-        raise ValueError(f"Недопустимая длительность фрагмента: {seconds:.2f} с.")
-    limit_pitch(encoded)

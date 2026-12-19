@@ -3,9 +3,11 @@
   const canvas = $('cutWave');
   const paint = canvas.getContext('2d');
   const minLength = 150;
+  const selectionFields = [$('cutSelectStart'), $('cutSelectEnd')];
   const drafts = new Map();
   const dxDrafts = new Map();
-  let context, buffer, take, rows, bounds, original, total, selected = 0;
+  let context, source, buffer, restored, take, rows, bounds, original, retained, total, selected = 0;
+  let selection, selectionStart;
   let playback, drag, installing = false;
   let peaks, peakWidth = 0;
   let playbackBuffer, wet, dxVersion = 0, playVersion = 0;
@@ -76,6 +78,11 @@
       paint.lineTo(pixel + 0.5, (1 - low) * height / 2);
     });
     paint.stroke();
+    if ($('cutSelect').checked && selection) {
+      const [start, end] = selection;
+      paint.fillStyle = '#ffae6066';
+      paint.fillRect(x(start), 0, x(end - start), height);
+    }
     bounds.forEach(([start, end], index) => {
       paint.fillStyle = index === selected ? '#eafaf4' : '#819c9c';
       for (const [time, side] of [[start, 1], [end, -1]]) {
@@ -105,6 +112,9 @@
     $('cutPlayAll').disabled = !buffer || !bounds.length;
     drawDx('cut', !buffer || installing);
     for (const id of ['cutPlayPiece', 'cutReset', 'cutPreview', 'cutInstall', 'cutStart', 'cutEnd']) $(id).disabled = !editable;
+    $('cutSelect').disabled = !editable;
+    for (const id of ['cutSelectStart', 'cutSelectEnd']) $(id).disabled = !editable;
+    $('cutRemove').disabled = !editable || !selection || selection[0] === selection[1];
     for (const [index, button] of [...$('cutFragments').children].entries()) {
       button.setAttribute('aria-pressed', index === selected);
     }
@@ -136,7 +146,7 @@
     range[edge] = edge === 0
       ? clamp(Math.round(time), before, range[1] - minLength)
       : clamp(Math.round(time), range[0] + minLength, after);
-    drafts.set(take.id, bounds);
+    drafts.set(take.id, {bounds, retained});
     controls();
   }
 
@@ -200,7 +210,7 @@
     if (!buffer) return;
     const version = ++dxVersion;
     const enabled = draft.use_dxrevive && draft.dxrevive_mix > 0;
-    let next = buffer;
+    let next;
     if (enabled) {
       const key = `${draft.dxrevive_preset}/${draft.dxrevive_mix}`;
       if (wet?.key !== key) {
@@ -222,9 +232,67 @@
     }
     if (version !== dxVersion || !dialog.open) return;
     $('cutDxState').textContent = enabled ? 'С обработкой' : 'Исходный звук';
-    if (next === playbackBuffer) return;
-    playbackBuffer = next;
+    if (next === restored) return;
+    restored = next;
+    playbackBuffer = restored ? editedAudio(restored) : buffer;
     if (playback) await play(playback.ranges, playbackTime(playback));
+  }
+
+  function editedAudio(audio) {
+    if (!retained) return audio;
+    const spans = retained.map(pair => pair.map(ms => Math.min(audio.length, Math.round(ms * audio.sampleRate / 1000))))
+      .filter(([start, end]) => end > start);
+    const length = spans.reduce((sum, [start, end]) => sum + end - start, 0);
+    const edited = context.createBuffer(audio.numberOfChannels, length, audio.sampleRate);
+    for (let channel = 0; channel < audio.numberOfChannels; channel++) {
+      const data = audio.getChannelData(channel);
+      let offset = 0;
+      for (const [start, end] of spans) {
+        edited.copyToChannel(data.subarray(start, end), channel, offset);
+        offset += end - start;
+      }
+    }
+    return edited;
+  }
+
+  function updateWave() {
+    buffer = editedAudio(source);
+    playbackBuffer = restored ? editedAudio(restored) : buffer;
+    total = Math.floor(buffer.duration * 1000 + 1e-6);
+    $('cutDuration').textContent = seconds(total);
+    peakWidth = 0;
+    setSelection(0, 0);
+  }
+
+  function setSelection(start, end) {
+    selection = [Math.min(start, end), Math.max(start, end)];
+    for (const [index, field] of selectionFields.entries()) {
+      field.max = total / 1000;
+      field.value = selection[index] / 1000;
+    }
+  }
+
+  function removeSelection() {
+    const [start, end] = selection;
+    const moved = bounds.map(pair => pair.map(time => time - clamp(time - start, 0, end - start)));
+    if (moved.some(([from, to]) => to - from < minLength)) {
+      status('После удаления каждая реплика должна остаться не короче 0,15 с.', true);
+      return;
+    }
+    stop();
+    let offset = 0;
+    // Keep source-time spans so successive deletions reuse the original recording.
+    retained = (retained ?? [[0, source.duration * 1000]]).flatMap(([from, to]) => {
+      const toSource = time => from + clamp(time - offset, 0, to - from);
+      const pieces = [[from, toSource(start)], [toSource(end), to]];
+      offset += to - from;
+      return pieces.filter(([a, b]) => b - a > 1e-6);
+    });
+    bounds = moved;
+    drafts.set(take.id, {bounds, retained});
+    updateWave();
+    status(`Удалено ${seconds(end - start)}. Проверь границы перед сохранением.`);
+    controls();
   }
 
   function timeAt(event) {
@@ -233,8 +301,16 @@
   }
 
   canvas.onpointerdown = event => {
-    if (!bounds.length || installing) return;
+    if (!bounds.length || installing || event.button !== 0) return;
     const time = timeAt(event);
+    if ($('cutSelect').checked) {
+      stop();
+      selectionStart = Math.round(time);
+      setSelection(selectionStart, selectionStart);
+      canvas.setPointerCapture(event.pointerId);
+      controls();
+      return;
+    }
     const radius = 8 * total / canvas.clientWidth;
     // At a shared boundary the upper handle moves the start and the lower handle moves the end.
     const heightRatio = (event.clientY - canvas.getBoundingClientRect().top) / canvas.clientHeight;
@@ -254,9 +330,14 @@
     }
     controls();
   };
-  canvas.onpointermove = event => {
-    if (!drag || installing) return;
+  canvas.onpointermove = canvas.onpointerup = event => {
+    if (installing || (!drag && selectionStart === undefined)) return;
     const time = timeAt(event);
+    if (selectionStart !== undefined) {
+      setSelection(selectionStart, Math.round(time));
+      controls();
+      return;
+    }
     if (drag.joint === undefined) {
       changeEdge(drag.index, drag.edge, time);
       return;
@@ -264,10 +345,25 @@
     stop();
     const left = bounds[drag.joint], right = bounds[drag.joint + 1];
     left[1] = right[0] = clamp(Math.round(time), left[0] + minLength, right[1] - minLength);
-    drafts.set(take.id, bounds);
+    drafts.set(take.id, {bounds, retained});
     controls();
   };
-  canvas.onlostpointercapture = () => { drag = undefined; };
+  canvas.onlostpointercapture = () => { drag = selectionStart = undefined; };
+  function showSelectionMode() {
+    $('cutSelection').hidden = !$('cutSelect').checked;
+    canvas.classList.toggle('selecting', $('cutSelect').checked);
+  }
+  $('cutSelect').onchange = () => {
+    setSelection(0, 0);
+    showSelectionMode();
+    controls();
+  };
+  for (const field of selectionFields) field.oninput = () => {
+    const [start, end] = selectionFields.map(input => Math.round(input.valueAsNumber * 1000));
+    selection = start >= 0 && end <= total && end > start ? [start, end] : undefined;
+    controls();
+  };
+  $('cutRemove').onclick = removeSelection;
   $('cutStart').oninput = () => changeEdge(selected, 0, Number($('cutStart').value));
   $('cutEnd').oninput = () => changeEdge(selected, 1, Number($('cutEnd').value));
   $('cutDxMix').oninput = () => drawDx('cut');
@@ -278,8 +374,10 @@
   $('cutStop').onclick = stop;
   $('cutReset').onclick = () => {
     stop();
-    bounds = structuredClone(original);
-    drafts.set(take.id, bounds);
+    ({bounds, retained} = structuredClone(original));
+    drafts.delete(take.id);
+    updateWave();
+    status('Правки сброшены.');
     controls();
   };
   async function apply(install) {
@@ -290,6 +388,7 @@
     controls();
     try {
       await request('cuts', {take: take.id, ranges: bounds.map(pair => pair.map(value => value / 1000)),
+        retained: retained?.map(pair => pair.map(value => value / 1000)) ?? null,
         install, settings: draft(), ...readDx('cut')});
       await watch();
     } catch (error) {
@@ -310,7 +409,10 @@
       stop();
       take = info;
       rows = clipRows;
-      buffer = playbackBuffer = wet = undefined;
+      source = buffer = playbackBuffer = restored = wet = undefined;
+      $('cutSelect').checked = false;
+      showSelectionMode();
+      selection = undefined;
       showDx('cut', dxDrafts.get(info.id) ?? settings);
       $('cutDxState').textContent = '';
       bounds = [];
@@ -333,11 +435,12 @@
         if (!response.ok) throw new Error('Дорожка недоступна. Запусти предпрослушивание ещё раз.');
         const audio = await context.decodeAudioData(await response.arrayBuffer());
         if (!dialog.open || take !== info) return;
-        buffer = playbackBuffer = audio;
-        total = Math.floor(buffer.duration * 1000);
-        $('cutDuration').textContent = seconds(total);
-        original = initialRanges();
-        bounds = drafts.get(take.id) ?? structuredClone(original);
+        source = audio;
+        retained = take.retained?.map(pair => pair.map(value => value * 1000));
+        updateWave();
+        original = {bounds: initialRanges(), retained};
+        ({bounds, retained} = drafts.get(take.id) ?? structuredClone(original));
+        if (drafts.has(take.id)) updateWave();
         $('cutFragments').replaceChildren(...bounds.map((_, index) => {
           const button = document.createElement('button');
           const row = rows[index];
@@ -358,6 +461,10 @@
       showJobProgress($('cutProgress'), result);
       status(result.message, result.error);
       installing = result.running;
+      if (!installing && !result.error) {
+        original = structuredClone({bounds, retained});
+        drafts.delete(take.id);
+      }
       controls();
     }
   };

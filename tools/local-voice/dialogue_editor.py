@@ -16,7 +16,7 @@ import webbrowser
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import make_voices as voices
-from voice_audio import MIN_CLIP_SECONDS, check_dxrevive, encode_speech, finish_speech, restore_wave
+from voice_audio import MIN_CLIP_SECONDS, check_dxrevive, encode_speech, restore_wave
 from voice_settings import (BANKS, DEFAULT_PROMPTS, DXREVIVE_DEFAULTS, DXREVIVE_PRESETS, ENGINES, FILTERS, LOCAL, ROOT,
                             RUNTIME_HOOK, SETTINGS, catalog as voice_catalog, defaults_for,
                             dxrevive_options, load_settings, resolve, tone_for, upgrade, voice_prompt)
@@ -99,7 +99,10 @@ def validate(settings, rows):
     for path, value in settings["clips"].items():
         if path not in rows or rows[path]["builtin"]:
             raise ValueError(f"Недоступная реплика {path}")
-        options(value, {"text", "filter"})
+        options(value, {"text", "filter", "delivery"})
+        delivery = value.get("delivery")
+        if delivery and delivery.splitlines() != [delivery]:
+            raise ValueError(f"Укажи промпт Qwen для {path} в одну строку.")
     used = set()
     for name, group in settings["groups"].items():
         if not name.strip() or len(name) > 100 or not isinstance(group, dict) or set(group) != {"settings", "clips"}:
@@ -367,7 +370,9 @@ def qwen_jobs(settings, paths, rows, resolved):
             gender = "female" if row["female"] else "male"
             phrases.append((path, opts["text"], opts["seed"],
                             voice_prompt(settings, opts, language, gender, tone_for(row))))
-        jobs[members[0]] = (audio_key("qwen-take-v1", phrases), members)
+        directed = len(members) > 1 and any(resolved[path].get("delivery") for path in members)
+        version = "qwen-directed-take-v2" if directed else "qwen-take-v1"
+        jobs[members[0]] = (audio_key(version, phrases), members)
     return jobs
 
 
@@ -387,7 +392,9 @@ def cached_take(anchor, key):
 
 
 def encode_take(take, ranges, filters, dxrevive, work, generated=None, *, completed=0):
-    keys = [audio_key("qwen-ogg-v3", take["id"], path, span, filters[path], dxrevive)
+    retained = take.get("retained")
+    edit_key = [retained] if retained is not None else []
+    keys = [audio_key("qwen-ogg-v5", take["id"], path, span, filters[path], dxrevive, *edit_key)
             for path, span in zip(take["clips"], ranges, strict=True)]
     clips = {path: cached_clip("qwen", key) for path, key in zip(take["clips"], keys, strict=True)}
     if all(path.is_file() for path in clips.values()):
@@ -397,6 +404,9 @@ def encode_take(take, ranges, filters, dxrevive, work, generated=None, *, comple
     if not source.is_file():
         source = take_path(take["anchor"])
     samples, rate = sf.read(source, dtype="float32")
+    if retained is not None:
+        spans = sample_ranges(retained, len(samples), rate, 1)
+        samples = np.concatenate([samples[start:end] for start, end in spans])
     bounds = cut_ranges(ranges, len(take["clips"]), len(samples), rate)
     if dxrevive:
         check_dxrevive()
@@ -404,7 +414,7 @@ def encode_take(take, ranges, filters, dxrevive, work, generated=None, *, comple
         progress(completed + index - 1)
         if clips[path].is_file():
             continue
-        output = generated / path if generated else None
+        output = generated / path if generated and retained is None else None
         if not output or not output.is_file() or not output.stat().st_size:
             piece = samples[start:end]
             if not np.isfinite(piece).all() or np.std(piece) < 0.001:
@@ -412,7 +422,8 @@ def encode_take(take, ranges, filters, dxrevive, work, generated=None, *, comple
             log_message(f"Обработка звука · {path}")
             output = work / "clip.ogg"
             seconds = encode_speech(piece, rate, filters[path], work / "raw.wav", output, dxrevive=dxrevive)
-            finish_speech(output, seconds)
+            if seconds < MIN_CLIP_SECONDS:
+                raise ValueError(f"Недопустимая длительность фрагмента: {seconds:.2f} с.")
         atomic(clips[path], output.read_bytes())
     progress(completed + len(clips))
     return clips
@@ -513,40 +524,51 @@ def render(settings, batches, rows, preview, force=False):
 def cut_ranges(ranges, count, frames, rate):
     if not isinstance(ranges, list) or len(ranges) != count:
         raise ValueError(f"В дубле должно быть фрагментов: {count}.")
+    return sample_ranges(ranges, frames, rate, math.ceil(MIN_CLIP_SECONDS * rate))
+
+
+def sample_ranges(ranges, frames, rate, minimum):
+    if not isinstance(ranges, list) or not ranges:
+        raise ValueError("Укажи хотя бы один оставшийся участок дорожки.")
     previous_end = 0
     bounds = []
     for number, item in enumerate(ranges, 1):
         if (not isinstance(item, list) or len(item) != 2 or
-                any(type(point) not in (int, float) or not math.isfinite(point)
+                any(type(point) not in (int, float)
                     or not 0 <= point <= (frames + 1) / rate for point in item)):
             raise ValueError(f"Границы фрагмента {number} выходят за дорожку.")
         start, end = [min(round(point * rate), frames) for point in item]
-        if start < previous_end or end - start < math.ceil(MIN_CLIP_SECONDS * rate):
-            raise ValueError(f"Фрагмент {number} перекрывает предыдущий или короче {MIN_CLIP_SECONDS:.2f} с.")
+        if start < previous_end or end - start < minimum:
+            raise ValueError(f"Фрагмент {number} перекрывает предыдущий или короче {minimum / rate:.3g} с.")
         bounds.append((start, end))
         previous_end = end
     return bounds
 
 
-def apply_cuts(take, ranges, install, dxrevive, settings):
+def apply_cuts(take, ranges, install, dxrevive, settings, retained=None):
     try:
         rows = catalog()
         wav = take_path(take["anchor"])
         info = sf.info(wav)
-        bounds = cut_ranges(ranges, len(take["clips"]), info.frames, info.samplerate)
-        ranges = [[start / info.samplerate, end / info.samplerate] for start, end in bounds]
+        frames, rate = info.frames, info.samplerate
+        if retained is not None:
+            spans = sample_ranges(retained, frames, rate, 1)
+            frames = sum(end - start for start, end in spans)
+            retained = [[start / rate, end / rate] for start, end in spans]
+        bounds = cut_ranges(ranges, len(take["clips"]), frames, rate)
+        ranges = [[start / rate, end / rate] for start, end in bounds]
         defaults = defaults_for(rows)
         resolved = {path: resolve(settings, rows[path], defaults) for path in take["clips"]}
         filters = {path: opts["filter"] for path, opts in resolved.items()}
         with TemporaryDirectory(dir=WORK) as folder:
-            clips = encode_take(take, ranges, filters, dxrevive, Path(folder))
+            clips = encode_take({**take, "retained": retained}, ranges, filters, dxrevive, Path(folder))
             if install:
                 publish(clips)
             else:
                 for path, source in clips.items():
                     atomic(WORK / "preview" / "qwen" / path, source.read_bytes())
         with LOCK:
-            take.update(ranges=ranges, split_error="", filters=filters,
+            take.update(ranges=ranges, retained=retained, split_error="", filters=filters,
                         dxrevive_at_cut=list(dxrevive_options(settings) or ()), manual_dxrevive=list(dxrevive or ()))
             take["cues"] = [{"clip": path, "start": start}
                             for path, (start, _) in zip(take["clips"], ranges, strict=True)]
@@ -676,9 +698,10 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Сборка уже выполняется.")
                     take = find_take(body["take"])
                     ranges = body["ranges"]
+                    retained = body.get("retained", take.get("retained"))
                     STATUS.update(running=True, message="Подготовка нарезки…", error=False, warning=False,
                                   done=0, total=len(take["clips"]))
-                    Thread(target=apply_cuts, args=(take, ranges, body.get("install", True) is True, dxrevive, settings),
+                    Thread(target=apply_cuts, args=(take, ranges, body.get("install", True) is True, dxrevive, settings, retained),
                            daemon=True).start()
                 return self.respond({"running": True}, 202)
             if self.path in ("/api/preview", "/api/build"):

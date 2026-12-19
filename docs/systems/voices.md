@@ -63,9 +63,15 @@ MLP G5 authoring environment. See the local editor README for environment paths 
 Mono Ogg Vorbis, 44.1 kHz, about 20 KB a clip.
 
 For local Qwen and XTTS editing, run `tools/local-voice/Edit voices.bat`. A voice profile sets the engine,
-Qwen seed and prompt, or XTTS voice for all of a character's lines in a scene or a set of variants. The editor
-can audition a scene in speaking order, using current recordings for any new clips still in progress.
+Qwen seed and prompt, or XTTS voice for all of a character's lines in a scene or a set of variants.
+Each line can have an English Qwen delivery cue for the selected language and voice variant.
+Qwen synthesizes each character's lines for the scene or set together in one take. Delivery cues refer
+to the corresponding paragraphs in the shared instruction.
+The editor can audition a scene in speaking order, using current recordings for any new clips still in progress.
 The cut editor lets you adjust the boundaries of a Qwen take and audition only the selected ranges.
+Use **Select for removal** to mark a section on the waveform or enter its start and end times.
+**Remove selection** closes the gap and moves the clip boundaries with it. Saving keeps these edits
+with the take and preserves the source WAV.
 Automatic Qwen cuts trim silence at each fragment's edges. The Cut button prepares and opens a take if needed.
 When a scene job needs manual cuts, the editor opens the affected character's take. Use the named buttons
 in the scene to open other takes that still need cuts. Listen to the full take, then match the numbered
@@ -80,8 +86,8 @@ chosen processing when exporting clips. See `tools/local-voice/README.md` in the
 
 Enable forced synthesis for the next preview or build to regenerate speech from the selected settings.
 The editor shows clip progress and plays a completion, warning or error sound. Qwen exports use the cut
-boundaries and preserve the recorded speaking pace. Rebuild previously accelerated clips to export them
-again from the saved takes.
+boundaries and preserve the recorded pace and pitch unless an audio effect is selected. Export older clips
+again from the saved takes to replace earlier speed or pitch adjustments.
 
 **Build scene** installs OGG files under `sound/bgn_local_voice/editor/`. With the local client hook installed,
 `bgn_cl_local_voice_bank editor` selects the editor bank. Missing entries fall back to Qwen and then to the

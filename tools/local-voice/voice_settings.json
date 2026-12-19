@@ -2,68 +2,2629 @@
   "folders": {},
   "groups": {},
   "clips": {
+    "english/brawl_lose/1.ogg": {
+      "delivery": "a breathless plea to stop the blows, with the first two words tumbling out"
+    },
+    "english/brawl_lose/1_f.ogg": {
+      "delivery": "a breathless plea to stop the blows, with the first two words tumbling out"
+    },
+    "english/brawl_lose/2.ogg": {
+      "delivery": "a winded surrender, with a desperate burst on the final words"
+    },
+    "english/brawl_lose/2_f.ogg": {
+      "delivery": "a winded surrender, with a desperate burst on the final words"
+    },
+    "english/brawl_start/1.ogg": {
+      "delivery": "a sharp, angry challenge, projected as a single shout"
+    },
+    "english/brawl_start/1_f.ogg": {
+      "delivery": "a sharp, angry challenge, projected as a single shout"
+    },
+    "english/brawl_start/2.ogg": {
+      "delivery": "a clenched, rising threat that snaps on the last words"
+    },
+    "english/brawl_start/2_f.ogg": {
+      "delivery": "a clenched, rising threat that snaps on the last words"
+    },
+    "english/brawl_start/3.ogg": {
+      "delivery": "a short, fired-up shout, ready to fight"
+    },
+    "english/brawl_start/3_f.ogg": {
+      "delivery": "a short, fired-up shout, ready to fight"
+    },
+    "english/brawl_win/1.ogg": {
+      "delivery": "a winded, contemptuous taunt, with a slight rise at the end"
+    },
+    "english/brawl_win/1_f.ogg": {
+      "delivery": "a winded, contemptuous taunt, with a slight rise at the end"
+    },
+    "english/brawl_win/2.ogg": {
+      "delivery": "a hard warning, low and edged with anger"
+    },
+    "english/brawl_win/2_f.ogg": {
+      "delivery": "a hard warning, low and edged with anger"
+    },
+    "english/brawl_win/3.ogg": {
+      "delivery": "a blunt, breathless command through gritted teeth"
+    },
+    "english/brawl_win/3_f.ogg": {
+      "delivery": "a blunt, breathless command through gritted teeth"
+    },
+    "english/call_911/1.ogg": {
+      "delivery": "a shaky opening question that breaks into a hurried plea for help"
+    },
+    "english/call_911/1_f.ogg": {
+      "delivery": "a shaky opening question that breaks into a hurried plea for help"
+    },
+    "english/call_911/2.ogg": {
+      "delivery": "a breathless, urgent report, pushing hard on the need for immediate help"
+    },
+    "english/call_911/2_f.ogg": {
+      "delivery": "a breathless, urgent report, pushing hard on the need for immediate help"
+    },
+    "english/call_911/3.ogg": {
+      "delivery": "a frightened, wavering plea, with a brief hesitation before judging the injury"
+    },
+    "english/call_911/3_f.ogg": {
+      "delivery": "a frightened, wavering plea, with a brief hesitation before judging the injury"
+    },
+    "english/call_911/4.ogg": {
+      "delivery": "a rushed, overwhelmed report, ending in a clear, desperate request for police"
+    },
+    "english/call_911/4_f.ogg": {
+      "delivery": "a rushed, overwhelmed report, ending in a clear, desperate request for police"
+    },
+    "english/calm/2.ogg": {
+      "delivery": "a low, disillusioned monologue with a weary downward finish"
+    },
+    "english/calm/2_f.ogg": {
+      "delivery": "a low, disillusioned monologue with a weary downward finish"
+    },
+    "english/calm/3.ogg": {
+      "delivery": "a quiet realization with a small note of regret, trailing off"
+    },
+    "english/calm/3_f.ogg": {
+      "delivery": "a quiet realization with a small note of regret, trailing off"
+    },
+    "english/calm/11.ogg": {
+      "delivery": "a cold, quiet mutter with restrained resentment"
+    },
+    "english/calm/11_f.ogg": {
+      "delivery": "a cold, quiet mutter with restrained resentment"
+    },
+    "english/calm/12.ogg": {
+      "delivery": "a mildly weary realization, with a small sigh in the voice"
+    },
+    "english/calm/12_f.ogg": {
+      "delivery": "a mildly weary realization, with a small sigh in the voice"
+    },
+    "english/calm/13.ogg": {
+      "delivery": "a puzzled, irritated complaint with a slight rise on the question"
+    },
+    "english/calm/13_f.ogg": {
+      "delivery": "a puzzled, irritated complaint with a slight rise on the question"
+    },
+    "english/calm/15.ogg": {
+      "delivery": "a buoyant, confident lift as if things are finally going right"
+    },
+    "english/calm/15_f.ogg": {
+      "delivery": "a buoyant, confident lift as if things are finally going right"
+    },
+    "english/calm/16.ogg": {
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "english/calm/16_f.ogg": {
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "english/calm/17.ogg": {
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "english/calm/17_f.ogg": {
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "english/calm/18.ogg": {
+      "delivery": "an animated, delighted recollection, lifting on the praise"
+    },
+    "english/calm/18_f.ogg": {
+      "delivery": "an animated, delighted recollection, lifting on the praise"
+    },
+    "english/calm/19.ogg": {
+      "delivery": "a low, drawn-out expression of hunger, as if thinking aloud"
+    },
+    "english/calm/19_f.ogg": {
+      "delivery": "a low, drawn-out expression of hunger, as if thinking aloud"
+    },
+    "english/calm/20.ogg": {
+      "delivery": "a tired, slow murmur after a sleepless night, with a slightly hazy finish"
+    },
+    "english/calm/20_f.ogg": {
+      "delivery": "a tired, slow murmur after a sleepless night, with a slightly hazy finish"
+    },
+    "english/calm/21.ogg": {
+      "delivery": "an energetic, spontaneous burst of cheer"
+    },
+    "english/calm/21_f.ogg": {
+      "delivery": "an energetic, spontaneous burst of cheer"
+    },
+    "english/calm/22.ogg": {
+      "delivery": "a bright opening that builds into confident enthusiasm"
+    },
+    "english/calm/22_f.ogg": {
+      "delivery": "a bright opening that builds into confident enthusiasm"
+    },
+    "english/calm/23.ogg": {
+      "delivery": "a slow, distracted count, then a quick lift into startled confusion"
+    },
+    "english/calm/23_f.ogg": {
+      "delivery": "a slow, distracted count, then a quick lift into startled confusion"
+    },
+    "english/calm/24.ogg": {
+      "delivery": "a short, startled double question with a rising finish"
+    },
+    "english/calm/24_f.ogg": {
+      "delivery": "a short, startled double question with a rising finish"
+    },
+    "english/calm/25.ogg": {
+      "delivery": "a guarded warning, low and firm"
+    },
+    "english/calm/25_f.ogg": {
+      "delivery": "a guarded warning, low and firm"
+    },
+    "english/calm/26.ogg": {
+      "delivery": "a sharper, wary demand for distance"
+    },
+    "english/calm/26_f.ogg": {
+      "delivery": "a sharper, wary demand for distance"
+    },
+    "english/calm/27.ogg": {
+      "delivery": "a spontaneous, admiring compliment, with a warm lift"
+    },
+    "english/calm/27_f.ogg": {
+      "delivery": "a spontaneous, admiring compliment, with a warm lift"
+    },
+    "english/calm/29.ogg": {
+      "delivery": "a bright, refreshed exclamation with a little emphasis on the effect"
+    },
+    "english/calm/29_f.ogg": {
+      "delivery": "a bright, refreshed exclamation with a little emphasis on the effect"
+    },
+    "english/calm/30.ogg": {
+      "delivery": "a quiet, bitter outburst, with a hard stress on the dislike"
+    },
+    "english/calm/30_f.ogg": {
+      "delivery": "a quiet, bitter outburst, with a hard stress on the dislike"
+    },
+    "english/calm/31.ogg": {
+      "delivery": "a warm, sincere exclamation of admiration"
+    },
+    "english/calm/31_f.ogg": {
+      "delivery": "a warm, sincere exclamation of admiration"
+    },
+    "english/calm/32.ogg": {
+      "delivery": "a soft, lonely question spoken to oneself, with a falling finish"
+    },
+    "english/calm/32_f.ogg": {
+      "delivery": "a soft, lonely question spoken to oneself, with a falling finish"
+    },
+    "english/calm/33.ogg": {
+      "delivery": "a small burst of discovery followed by quick, pleased resolve"
+    },
+    "english/calm/33_f.ogg": {
+      "delivery": "a small burst of discovery followed by quick, pleased resolve"
+    },
+    "english/calm/34.ogg": {
+      "delivery": "a lightly rhythmic, absent-minded delivery of the syllables, as if keeping a beat"
+    },
+    "english/calm/34_f.ogg": {
+      "delivery": "a lightly rhythmic, absent-minded delivery of the syllables, as if keeping a beat"
+    },
+    "english/calm/35.ogg": {
+      "delivery": "a blunt, unsettling mutter that sharpens into a brief warning"
+    },
+    "english/calm/35_f.ogg": {
+      "delivery": "a blunt, unsettling mutter that sharpens into a brief warning"
+    },
+    "english/calm/37.ogg": {
+      "delivery": "a worried, sinking realization, with a soft trailing finish"
+    },
+    "english/calm/37_f.ogg": {
+      "delivery": "a worried, sinking realization, with a soft trailing finish"
+    },
+    "english/calm/38.ogg": {
+      "delivery": "a pleased, expectant lift on finally getting paid"
+    },
+    "english/calm/38_f.ogg": {
+      "delivery": "a pleased, expectant lift on finally getting paid"
+    },
+    "english/calm/39.ogg": {
+      "delivery": "a surprised, joyful burst followed by a bright, delighted exclamation"
+    },
+    "english/calm/39_f.ogg": {
+      "delivery": "a surprised, joyful burst followed by a bright, delighted exclamation"
+    },
+    "english/conv_car_scratch/1.ogg": {
+      "delivery": "a sharp opening shout followed by an increasingly pointed accusation"
+    },
+    "english/conv_car_scratch/1_f.ogg": {
+      "delivery": "a sharp opening shout followed by an increasingly pointed accusation"
+    },
+    "english/conv_car_scratch/2.ogg": {
+      "delivery": "a startled, indignant denial, stressing the speaker's absence"
+    },
+    "english/conv_car_scratch/2_f.ogg": {
+      "delivery": "a startled, indignant denial, stressing the speaker's absence"
+    },
+    "english/conv_car_scratch/3.ogg": {
+      "delivery": "a sharp accusation followed by a forceful insistence"
+    },
+    "english/conv_car_scratch/3_f.ogg": {
+      "delivery": "a sharp accusation followed by a forceful insistence"
+    },
+    "english/conv_car_scratch/4.ogg": {
+      "delivery": "a restrained, angry warning with a hard stress on the consequence"
+    },
+    "english/conv_car_scratch/4_f.ogg": {
+      "delivery": "a restrained, angry warning with a hard stress on the consequence"
+    },
+    "english/conv_car_scratch/5.ogg": {
+      "delivery": "a clipped breaking point, bursting into a short, angry challenge"
+    },
+    "english/conv_car_scratch/5_f.ogg": {
+      "delivery": "a clipped breaking point, bursting into a short, angry challenge"
+    },
+    "english/conv_football/2.ogg": {
+      "delivery": "an excited fan's lift, stressing the last-minute goal"
+    },
+    "english/conv_football/2_f.ogg": {
+      "delivery": "an excited fan's lift, stressing the last-minute goal"
+    },
+    "english/conv_football/3.ogg": {
+      "delivery": "a sore loser's exasperated complaint, with firm stress on the disputed call"
+    },
+    "english/conv_football/3_f.ogg": {
+      "delivery": "a sore loser's exasperated complaint, with firm stress on the disputed call"
+    },
+    "english/conv_football/4.ogg": {
+      "delivery": "a familiar, lightly teasing jab at a friend"
+    },
+    "english/conv_football/4_f.ogg": {
+      "delivery": "a familiar, lightly teasing jab at a friend"
+    },
+    "english/conv_football/5.ogg": {
+      "delivery": "a quick, mock-indignant retort, with stress on the insistence"
+    },
+    "english/conv_football/5_f.ogg": {
+      "delivery": "a quick, mock-indignant retort, with stress on the insistence"
+    },
+    "english/conv_gangster_deal/1.ogg": {
+      "delivery": "a low, guarded question asked quickly and discreetly"
+    },
+    "english/conv_gangster_deal/1_f.ogg": {
+      "delivery": "a low, guarded question asked quickly and discreetly"
+    },
+    "english/conv_gangster_deal/2.ogg": {
+      "delivery": "a quiet, laid-back reassurance with a dry edge"
+    },
+    "english/conv_gangster_deal/2_f.ogg": {
+      "delivery": "a quiet, laid-back reassurance with a dry edge"
+    },
+    "english/conv_gangster_deal/3.ogg": {
+      "delivery": "a low, clipped reminder with hard emphasis on the deadline"
+    },
+    "english/conv_gangster_deal/3_f.ogg": {
+      "delivery": "a low, clipped reminder with hard emphasis on the deadline"
+    },
+    "english/conv_gangster_deal/4.ogg": {
+      "delivery": "a confident dismissal followed by a quiet, serious warning"
+    },
+    "english/conv_gangster_deal/4_f.ogg": {
+      "delivery": "a confident dismissal followed by a quiet, serious warning"
+    },
+    "english/conv_gangster_extort/1.ogg": {
+      "delivery": "a slow, falsely admiring drawl that turns sly and threatening at the wallet"
+    },
+    "english/conv_gangster_extort/1_f.ogg": {
+      "delivery": "a slow, falsely admiring drawl that turns sly and threatening at the wallet"
+    },
+    "english/conv_gangster_extort/2.ogg": {
+      "delivery": "a small, tense plea, breath catching before the second phrase"
+    },
+    "english/conv_gangster_extort/2_f.ogg": {
+      "delivery": "a small, tense plea, breath catching before the second phrase"
+    },
+    "english/conv_gangster_extort/3.ogg": {
+      "delivery": "a low, flat demand followed by a quietly menacing assurance"
+    },
+    "english/conv_gangster_extort/3_f.ogg": {
+      "delivery": "a low, flat demand followed by a quietly menacing assurance"
+    },
+    "english/conv_gangster_extort/4.ogg": {
+      "delivery": "a burst of panic, calling louder and more desperately the second time"
+    },
+    "english/conv_gangster_extort/4_f.ogg": {
+      "delivery": "a burst of panic, calling louder and more desperately the second time"
+    },
+    "english/conv_gangster_insult/1.ogg": {
+      "delivery": "a low, offended challenge with a hard edge on the question"
+    },
+    "english/conv_gangster_insult/1_f.ogg": {
+      "delivery": "a low, offended challenge with a hard edge on the question"
+    },
+    "english/conv_gangster_insult/2.ogg": {
+      "delivery": "a quick, defensive denial, sharper on the second phrase"
+    },
+    "english/conv_gangster_insult/2_f.ogg": {
+      "delivery": "a quick, defensive denial, sharper on the second phrase"
+    },
+    "english/conv_gangster_insult/3.ogg": {
+      "delivery": "an incredulous rise that tightens into an accusatory challenge"
+    },
+    "english/conv_gangster_insult/3_f.ogg": {
+      "delivery": "an incredulous rise that tightens into an accusatory challenge"
+    },
+    "english/conv_gangster_insult/4.ogg": {
+      "delivery": "a sudden angry shout, pushing the other person away"
+    },
+    "english/conv_gangster_insult/4_f.ogg": {
+      "delivery": "a sudden angry shout, pushing the other person away"
+    },
+    "english/conv_gangster_turf/1.ogg": {
+      "delivery": "a low, simmering report, stressing that the intrusion happened again"
+    },
+    "english/conv_gangster_turf/1_f.ogg": {
+      "delivery": "a low, simmering report, stressing that the intrusion happened again"
+    },
+    "english/conv_gangster_turf/2.ogg": {
+      "delivery": "a sharp, disbelieving question followed by simmering anger and a hard finish"
+    },
+    "english/conv_gangster_turf/2_f.ogg": {
+      "delivery": "a sharp, disbelieving question followed by simmering anger and a hard finish"
+    },
+    "english/conv_gangster_turf/3.ogg": {
+      "delivery": "a low, decisive statement with hard stress on tonight"
+    },
+    "english/conv_gangster_turf/3_f.ogg": {
+      "delivery": "a low, decisive statement with hard stress on tonight"
+    },
+    "english/conv_gangster_turf/4.ogg": {
+      "delivery": "a clipped interruption followed by a firm, measured instruction to wait"
+    },
+    "english/conv_gangster_turf/4_f.ogg": {
+      "delivery": "a clipped interruption followed by a firm, measured instruction to wait"
+    },
+    "english/conv_gossip/1.ogg": {
+      "delivery": "a low, eager question, as if letting someone in on gossip"
+    },
+    "english/conv_gossip/1_f.ogg": {
+      "delivery": "a low, eager question, as if letting someone in on gossip"
+    },
+    "english/conv_gossip/3.ogg": {
+      "delivery": "a matter-of-fact opening followed by sly suspicion about the money"
+    },
+    "english/conv_gossip/3_f.ogg": {
+      "delivery": "a matter-of-fact opening followed by sly suspicion about the money"
+    },
+    "english/conv_gossip/5.ogg": {
+      "delivery": "a conspiratorial, amused hint, letting the thought trail off"
+    },
+    "english/conv_gossip/5_f.ogg": {
+      "delivery": "a conspiratorial, amused hint, letting the thought trail off"
+    },
+    "english/conv_greet/1.ogg": {
+      "delivery": "a warm burst of recognition, smiling through the reunion"
+    },
+    "english/conv_greet/1_f.ogg": {
+      "delivery": "a warm burst of recognition, smiling through the reunion"
+    },
+    "english/conv_greet/2.ogg": {
+      "delivery": "a brief, pleasantly surprised greeting followed by warm curiosity"
+    },
+    "english/conv_greet/2_f.ogg": {
+      "delivery": "a brief, pleasantly surprised greeting followed by warm curiosity"
+    },
+    "english/conv_interrupt/1.ogg": {
+      "delivery": "pointed politeness, with a firmer stress on the boundary"
+    },
+    "english/conv_interrupt/1_f.ogg": {
+      "delivery": "pointed politeness, with a firmer stress on the boundary"
+    },
+    "english/conv_interrupt/2.ogg": {
+      "delivery": "a short, tight question with thinly veiled irritation"
+    },
+    "english/conv_interrupt/2_f.ogg": {
+      "delivery": "a short, tight question with thinly veiled irritation"
+    },
+    "english/conv_interrupt/3.ogg": {
+      "delivery": "a sharp, indignant call to stop eavesdropping"
+    },
+    "english/conv_interrupt/3_f.ogg": {
+      "delivery": "a sharp, indignant call to stop eavesdropping"
+    },
+    "english/conv_interrupt/4.ogg": {
+      "delivery": "a courteous question with a cool, pointed rise"
+    },
+    "english/conv_interrupt/4_f.ogg": {
+      "delivery": "a courteous question with a cool, pointed rise"
+    },
+    "english/conv_interrupt/5.ogg": {
+      "delivery": "a blunt dismissal followed by clipped annoyance"
+    },
+    "english/conv_interrupt/5_f.ogg": {
+      "delivery": "a blunt dismissal followed by clipped annoyance"
+    },
+    "english/conv_interrupt/6.ogg": {
+      "delivery": "a dry, incredulous question with a light sneer"
+    },
+    "english/conv_interrupt/6_f.ogg": {
+      "delivery": "a dry, incredulous question with a light sneer"
+    },
+    "english/conv_iron/1.ogg": {
+      "delivery": "an abrupt check, with a short pause and rising worry on the question"
+    },
+    "english/conv_iron/1_f.ogg": {
+      "delivery": "an abrupt check, with a short pause and rising worry on the question"
+    },
+    "english/conv_iron/2.ogg": {
+      "delivery": "a lightly amused, incredulous question with a teasing rise"
+    },
+    "english/conv_iron/2_f.ogg": {
+      "delivery": "a lightly amused, incredulous question with a teasing rise"
+    },
+    "english/conv_iron/3.ogg": {
+      "delivery": "a sudden rush of panic, stumbling through the repetition before hurrying off"
+    },
+    "english/conv_iron/3_f.ogg": {
+      "delivery": "a sudden rush of panic, stumbling through the repetition before hurrying off"
+    },
+    "english/conv_lost_dog/1.ogg": {
+      "delivery": "a polite, worried question, with quiet urgency beneath the opening"
+    },
+    "english/conv_lost_dog/1_f.ogg": {
+      "delivery": "a polite, worried question, with quiet urgency beneath the opening"
+    },
+    "english/conv_lost_dog/2.ogg": {
+      "delivery": "a sympathetic, gentle question after a brief apologetic pause"
+    },
+    "english/conv_lost_dog/2_f.ogg": {
+      "delivery": "a sympathetic, gentle question after a brief apologetic pause"
+    },
+    "english/conv_lost_dog/3.ogg": {
+      "delivery": "a tired, increasingly worried admission, stressing how long the search has lasted"
+    },
+    "english/conv_lost_dog/3_f.ogg": {
+      "delivery": "a tired, increasingly worried admission, stressing how long the search has lasted"
+    },
+    "english/conv_lost_dog/4.ogg": {
+      "delivery": "a reassuring, sincere promise followed by a warm wish"
+    },
+    "english/conv_lost_dog/4_f.ogg": {
+      "delivery": "a reassuring, sincere promise followed by a warm wish"
+    },
+    "english/conv_medic_check/1.ogg": {
+      "delivery": "a gently concerned observation followed by a calm, attentive question"
+    },
+    "english/conv_medic_check/1_f.ogg": {
+      "delivery": "a gently concerned observation followed by a calm, attentive question"
+    },
+    "english/conv_medic_check/2.ogg": {
+      "delivery": "a tired, slightly husky admission with a small pause before the explanation"
+    },
+    "english/conv_medic_check/2_f.ogg": {
+      "delivery": "a tired, slightly husky admission with a small pause before the explanation"
+    },
+    "english/conv_medic_check/3.ogg": {
+      "delivery": "gentle, even reassurance with clear stress on the practical advice"
+    },
+    "english/conv_medic_check/3_f.ogg": {
+      "delivery": "gentle, even reassurance with clear stress on the practical advice"
+    },
+    "english/conv_police_check/1.ogg": {
+      "delivery": "a formal, businesslike request with a short pause after the address"
+    },
+    "english/conv_police_check/2.ogg": {
+      "delivery": "a polite handover followed by a slightly anxious question"
+    },
+    "english/conv_police_check/2_f.ogg": {
+      "delivery": "a polite handover followed by a slightly anxious question"
+    },
+    "english/conv_police_check/3.ogg": {
+      "delivery": "an even, procedural answer followed by a direct, unhurried question"
+    },
+    "english/conv_police_check/5.ogg": {
+      "delivery": "a brief all-clear followed by a matter-of-fact dismissal"
+    },
+    "english/conv_police_directions/2.ogg": {
+      "delivery": "a clear, helpful explanation with a small pause between directions"
+    },
+    "english/conv_police_directions/3.ogg": {
+      "delivery": "a warm, grateful lift with genuine relief"
+    },
+    "english/conv_police_directions/3_f.ogg": {
+      "delivery": "a warm, grateful lift with genuine relief"
+    },
+    "english/conv_police_directions/4.ogg": {
+      "delivery": "a calm, friendly sign-off in a steady voice"
+    },
+    "english/conv_police_gangster/1.ogg": {
+      "delivery": "a sharp call to get attention, followed by a hard, authoritative order"
+    },
+    "english/conv_police_gangster/2.ogg": {
+      "delivery": "a slow, cool question with a faintly mocking edge"
+    },
+    "english/conv_police_gangster/2_f.ogg": {
+      "delivery": "a slow, cool question with a faintly mocking edge"
+    },
+    "english/conv_police_gangster/3.ogg": {
+      "delivery": "a clipped, controlled explanation that snaps into a firm command"
+    },
+    "english/conv_police_gangster/4.ogg": {
+      "delivery": "a short, defiant retort with hard stress on refusing"
+    },
+    "english/conv_police_gangster/4_f.ogg": {
+      "delivery": "a short, defiant retort with hard stress on refusing"
+    },
+    "english/conv_police_gangster_calm/1.ogg": {
+      "delivery": "a low, deliberate warning, holding the last words firmly"
+    },
+    "english/conv_police_gangster_calm/2.ogg": {
+      "delivery": "a casual-sounding excuse with a dry, defiant edge at the end"
+    },
+    "english/conv_police_gangster_calm/2_f.ogg": {
+      "delivery": "a casual-sounding excuse with a dry, defiant edge at the end"
+    },
+    "english/conv_police_gangster_calm/3.ogg": {
+      "delivery": "a curt dismissal with a flat, restrained finish"
+    },
+    "english/conv_police_patrol/1.ogg": {
+      "delivery": "a quick, level check-in with a clear questioning lift"
+    },
+    "english/conv_police_patrol/2.ogg": {
+      "delivery": "a level first word, followed by a pause and a wary, quieter repetition"
+    },
+    "english/conv_police_patrol/3.ogg": {
+      "delivery": "a clipped briefing in a level, alert voice"
+    },
+    "english/conv_police_patrol/4.ogg": {
+      "delivery": "two crisp, quietly urgent reminders, with a short pause between them"
+    },
+    "english/conv_police_patrol_2/1.ogg": {
+      "delivery": "a weary, mildly impatient question, drawn out slightly"
+    },
+    "english/conv_police_patrol_2/2.ogg": {
+      "delivery": "a dry, amused reply with a short beat before the punch line"
+    },
+    "english/conv_police_patrol_2/3.ogg": {
+      "delivery": "a deadpan comeback with a beat between the two short statements"
+    },
+    "english/conv_police_patrol_2/4.ogg": {
+      "delivery": "a relaxed, companionable suggestion, with a faint smile"
+    },
+    "english/conv_police_thief/1.ogg": {
+      "delivery": "a sharp hail followed by a pointed, suspicious question"
+    },
+    "english/conv_police_thief/2.ogg": {
+      "delivery": "a nervous stammer and rushed, unconvincing reassurance"
+    },
+    "english/conv_police_thief/2_f.ogg": {
+      "delivery": "a nervous stammer and rushed, unconvincing reassurance"
+    },
+    "english/conv_police_thief/3.ogg": {
+      "delivery": "a low, firm order, with a pause before drawing out the last word"
+    },
+    "english/conv_police_thief/4.ogg": {
+      "delivery": "hesitant compliance that jumps into a sudden, louder distraction"
+    },
+    "english/conv_police_thief/4_f.ogg": {
+      "delivery": "hesitant compliance that jumps into a sudden, louder distraction"
+    },
+    "english/conv_prices/1.ogg": {
+      "delivery": "an incredulous question, as if the prices have just gone up again"
+    },
+    "english/conv_prices/1_f.ogg": {
+      "delivery": "an incredulous question, as if the prices have just gone up again"
+    },
+    "english/conv_prices/2.ogg": {
+      "delivery": "a weary, irritated opening followed by a sharper complaint about bread"
+    },
+    "english/conv_prices/2_f.ogg": {
+      "delivery": "a weary, irritated opening followed by a sharper complaint about bread"
+    },
+    "english/conv_prices/3.ogg": {
+      "delivery": "a resigned complaint with flat emphasis on what stays the same"
+    },
+    "english/conv_prices/3_f.ogg": {
+      "delivery": "a resigned complaint with flat emphasis on what stays the same"
+    },
+    "english/conv_prices/4.ogg": {
+      "delivery": "a dry, bitter joke, with a beat before the final sting"
+    },
+    "english/conv_prices/4_f.ogg": {
+      "delivery": "a dry, bitter joke, with a beat before the final sting"
+    },
+    "english/conv_rain/2.ogg": {
+      "delivery": "a startled protest rising into exasperation about the freshly washed car"
+    },
+    "english/conv_rain/2_f.ogg": {
+      "delivery": "a startled protest rising into exasperation about the freshly washed car"
+    },
+    "english/conv_rain/3.ogg": {
+      "delivery": "a brief amused exclamation followed by a playful tease"
+    },
+    "english/conv_rain/3_f.ogg": {
+      "delivery": "a brief amused exclamation followed by a playful tease"
+    },
+    "english/conv_rain/4.ogg": {
+      "delivery": "a short, flat reply with unmistakably dry sarcasm"
+    },
+    "english/conv_rain/4_f.ogg": {
+      "delivery": "a short, flat reply with unmistakably dry sarcasm"
+    },
+    "english/conv_thief_plan/1.ogg": {
+      "delivery": "a quiet, discreet question, barely projected beyond the listener"
+    },
+    "english/conv_thief_plan/1_f.ogg": {
+      "delivery": "a quiet, discreet question, barely projected beyond the listener"
+    },
+    "english/conv_thief_plan/2.ogg": {
+      "delivery": "a low, knowing reply, with a greedy lift on the observation"
+    },
+    "english/conv_thief_plan/2_f.ogg": {
+      "delivery": "a low, knowing reply, with a greedy lift on the observation"
+    },
+    "english/conv_thief_plan/3.ogg": {
+      "delivery": "a quiet, matter-of-fact division of tasks, with tight, deliberate phrasing"
+    },
+    "english/conv_thief_plan/3_f.ogg": {
+      "delivery": "a quiet, matter-of-fact division of tasks, with tight, deliberate phrasing"
+    },
+    "english/conv_thief_plan/4.ogg": {
+      "delivery": "a low, annoyed complaint with pointed stress on always"
+    },
+    "english/conv_thief_plan/4_f.ogg": {
+      "delivery": "a low, annoyed complaint with pointed stress on always"
+    },
+    "english/defense_police/1.ogg": {
+      "delivery": "a firm, projected surrender order with a clipped finish"
+    },
+    "english/defense_police/2.ogg": {
+      "delivery": "a slow, unyielding warning, spoken with controlled authority"
+    },
+    "english/defense_police/3.ogg": {
+      "delivery": "a sharp command with a hard stress on dropping the weapon"
+    },
+    "english/defense_police/4.ogg": {
+      "delivery": "a clear, restrained sighting report at radio pace"
+    },
+    "english/defense_police/5.ogg": {
+      "delivery": "a steady, decisive announcement of an arrest in progress"
+    },
+    "english/defense_police/6.ogg": {
+      "delivery": "a short, urgent call for immediate help"
+    },
+    "english/defense_police/7.ogg": {
+      "delivery": "a tight, urgent request for backup, clearly enunciated"
+    },
+    "english/fear/1.ogg": {
+      "delivery": "a loud, breathless cry for help, projected into the distance"
+    },
+    "english/fear/1_f.ogg": {
+      "delivery": "a loud, breathless cry for help, projected into the distance"
+    },
+    "english/fear/2.ogg": {
+      "delivery": "a piercing, desperate shout with a strained ending"
+    },
+    "english/fear/2_f.ogg": {
+      "delivery": "a piercing, desperate shout with a strained ending"
+    },
+    "english/fear/3.ogg": {
+      "delivery": "a single sharp cry of disbelief and terror"
+    },
+    "english/fear/3_f.ogg": {
+      "delivery": "a single sharp cry of disbelief and terror"
+    },
+    "english/fear/4.ogg": {
+      "delivery": "a shaky, close-voiced plea for mercy, with the voice cracking slightly"
+    },
+    "english/fear/4_f.ogg": {
+      "delivery": "a shaky, close-voiced plea for mercy, with the voice cracking slightly"
+    },
+    "english/fear/5.ogg": {
+      "delivery": "a breathless, near-tearful plea, with a tight tremor through the line"
+    },
+    "english/fear/5_f.ogg": {
+      "delivery": "a breathless, near-tearful plea, with a tight tremor through the line"
+    },
+    "english/fear/6.ogg": {
+      "delivery": "a shocked exclamation that trails off in fear"
+    },
+    "english/fear/6_f.ogg": {
+      "delivery": "a shocked exclamation that trails off in fear"
+    },
+    "english/gangster_carjack/1.ogg": {
+      "delivery": "a hard, abrupt bark that demands immediate compliance"
+    },
+    "english/gangster_carjack/1_f.ogg": {
+      "delivery": "a hard, abrupt bark that demands immediate compliance"
+    },
+    "english/gangster_carjack/2.ogg": {
+      "delivery": "a sharp first shout followed by a possessive, cocky claim"
+    },
+    "english/gangster_carjack/2_f.ogg": {
+      "delivery": "a sharp first shout followed by a possessive, cocky claim"
+    },
+    "english/gangster_carjack/3.ogg": {
+      "delivery": "a low, tightly spoken threat, stressing the consequence"
+    },
+    "english/gangster_carjack/3_f.ogg": {
+      "delivery": "a low, tightly spoken threat, stressing the consequence"
+    },
+    "english/gangster_carjack/4.ogg": {
+      "delivery": "a smug, drawn-out thank-you that ends in a contemptuous jab"
+    },
+    "english/gangster_carjack/4_f.ogg": {
+      "delivery": "a smug, drawn-out thank-you that ends in a contemptuous jab"
+    },
+    "english/gangster_interrupt/1.ogg": {
+      "delivery": "a low, insinuating question with a faint sneer"
+    },
+    "english/gangster_interrupt/1_f.ogg": {
+      "delivery": "a low, insinuating question with a faint sneer"
+    },
+    "english/gangster_interrupt/2.ogg": {
+      "delivery": "a short, irritated snap with a hard finish"
+    },
+    "english/gangster_interrupt/2_f.ogg": {
+      "delivery": "a short, irritated snap with a hard finish"
+    },
+    "english/gangster_interrupt/3.ogg": {
+      "delivery": "a curt, low warning with barely contained anger"
+    },
+    "english/gangster_interrupt/3_f.ogg": {
+      "delivery": "a curt, low warning with barely contained anger"
+    },
+    "english/gangster_stare_1/1.ogg": {
+      "delivery": "a slow, low challenge with pointed emphasis on being watched"
+    },
+    "english/gangster_stare_1/1_f.ogg": {
+      "delivery": "a slow, low challenge with pointed emphasis on being watched"
+    },
+    "english/gangster_stare_1/2.ogg": {
+      "delivery": "a taunting, confrontational question, lingering on the mock friendliness"
+    },
+    "english/gangster_stare_1/2_f.ogg": {
+      "delivery": "a taunting, confrontational question, lingering on the mock friendliness"
+    },
+    "english/gangster_stare_2/1.ogg": {
+      "delivery": "a clipped threat in a tight, angry voice"
+    },
+    "english/gangster_stare_2/1_f.ogg": {
+      "delivery": "a clipped threat in a tight, angry voice"
+    },
+    "english/gangster_stare_2/2.ogg": {
+      "delivery": "a slow ultimatum, stressing the final chance to leave"
+    },
+    "english/gangster_stare_2/2_f.ogg": {
+      "delivery": "a slow ultimatum, stressing the final chance to leave"
+    },
+    "english/give_up/1.ogg": {
+      "delivery": "a hurried, frightened surrender, stumbling over the repeated opening"
+    },
+    "english/give_up/1_f.ogg": {
+      "delivery": "a hurried, frightened surrender, stumbling over the repeated opening"
+    },
+    "english/give_up/2.ogg": {
+      "delivery": "a panicked plea that breaks into a clear declaration of surrender"
+    },
+    "english/give_up/2_f.ogg": {
+      "delivery": "a panicked plea that breaks into a clear declaration of surrender"
+    },
+    "english/give_up/3.ogg": {
+      "delivery": "a winded admission of defeat, resigned and a little shaken"
+    },
+    "english/give_up/3_f.ogg": {
+      "delivery": "a winded admission of defeat, resigned and a little shaken"
+    },
+    "english/give_up/4.ogg": {
+      "delivery": "an exhausted, shaken surrender, with a sharp lift on the last words"
+    },
+    "english/give_up/4_f.ogg": {
+      "delivery": "an exhausted, shaken surrender, with a sharp lift on the last words"
+    },
+    "english/medic_cannot_save/1.ogg": {
+      "delivery": "a soft, compassionate apology with a short pause before the bad news"
+    },
+    "english/medic_cannot_save/1_f.ogg": {
+      "delivery": "a soft, compassionate apology with a short pause before the bad news"
+    },
+    "english/medic_cannot_save/2.ogg": {
+      "delivery": "a quiet clinical check followed by a regretful, lower admission"
+    },
+    "english/medic_cannot_save/2_f.ogg": {
+      "delivery": "a quiet clinical check followed by a regretful, lower admission"
+    },
+    "english/medic_cannot_save/3.ogg": {
+      "delivery": "a steady, grave statement with a brief pause before explaining the injuries"
+    },
+    "english/medic_cannot_save/3_f.ogg": {
+      "delivery": "a steady, grave statement with a brief pause before explaining the injuries"
+    },
+    "english/medic_cannot_save/4.ogg": {
+      "delivery": "a restrained, matter-of-fact verdict followed by a firm request to call police"
+    },
+    "english/medic_cannot_save/4_f.ogg": {
+      "delivery": "a restrained, matter-of-fact verdict followed by a firm request to call police"
+    },
+    "english/police_arrest_order/1.ogg": {
+      "delivery": "a sharp initial bark followed by a harder punch on the final word"
+    },
+    "english/police_arrest_order/2.ogg": {
+      "delivery": "a forceful, even command, with the two instructions spoken distinctly"
+    },
+    "english/police_arrest_order/3.ogg": {
+      "delivery": "a clipped, unambiguous order with firm downward intonation"
+    },
+    "english/police_arrest_order/4.ogg": {
+      "delivery": "a loud two-part order, with a quick beat between commands"
+    },
+    "english/police_arrest_order/5.ogg": {
+      "delivery": "an irritated repeat order with hard stress on the demand already made"
+    },
+    "english/police_arrest_warning/1.ogg": {
+      "delivery": "a sudden, sharply projected warning, ending abruptly"
+    },
+    "english/police_arrest_warning/2.ogg": {
+      "delivery": "a steady, stern command with pointed emphasis on staying put"
+    },
+    "english/police_arrest_warning/3.ogg": {
+      "delivery": "a loud opening bark followed by a clear, forceful demand to show hands"
+    },
+    "english/police_arrest_warning/4.ogg": {
+      "delivery": "a low, deliberately calming opening followed by a tight warning to stay still"
+    },
+    "english/police_arrested/1.ogg": {
+      "delivery": "a level, clipped confirmation across the radio"
+    },
+    "english/police_arrested/2.ogg": {
+      "delivery": "a composed custody report, easing slightly on the all-clear"
+    },
+    "english/police_arrested/3.ogg": {
+      "delivery": "a short, businesslike confirmation with an assured downward finish"
+    },
+    "english/police_arrested/4.ogg": {
+      "delivery": "a brisk confirmation with a pause before the transport update"
+    },
+    "english/police_backup/1.ogg": {
+      "delivery": "a breath-tight request for help, with a hard accent on the report of gunfire"
+    },
+    "english/police_backup/2.ogg": {
+      "delivery": "a rapid, clearly articulated call to dispatch with urgency on the request"
+    },
+    "english/police_backup/3.ogg": {
+      "delivery": "a strained, urgent call across the radio, rising on the plea for backup"
+    },
+    "english/police_backup/4.ogg": {
+      "delivery": "a brisk emergency-code call followed by a sharp, clearly enunciated report"
+    },
+    "english/police_body_arrive/1.ogg": {
+      "delivery": "a level, professional arrival report, with calm authority on the update"
+    },
+    "english/police_body_arrive/2.ogg": {
+      "delivery": "an even arrival report followed by a polite but firm request for space"
+    },
+    "english/police_body_arrive/3.ogg": {
+      "delivery": "a grave, clipped report that hardens into a warning"
+    },
+    "english/police_body_arrive/4.ogg": {
+      "delivery": "a low, composed check-in with a short beat before the assessment"
+    },
+    "english/police_body_notes/1.ogg": {
+      "delivery": "measured, matter-of-fact dictation with a short pause between statements"
+    },
+    "english/police_body_notes/2.ogg": {
+      "delivery": "a steady, subdued note read at dictation pace"
+    },
+    "english/police_body_notes/3.ogg": {
+      "delivery": "a quiet procedural update followed by a firmer, outward-facing warning"
+    },
+    "english/police_body_notes/4.ogg": {
+      "delivery": "a level, methodical log entry with a short pause between updates"
+    },
+    "english/police_body_report/1.ogg": {
+      "delivery": "a grave, composed report to dispatch with a clear request at the end"
+    },
+    "english/police_body_report/2.ogg": {
+      "delivery": "a sober confirmation, followed by a brisk update on securing the scene"
+    },
+    "english/police_body_report/3.ogg": {
+      "delivery": "a subdued, distinctly articulated report, pausing between the short findings"
+    },
+    "english/police_body_report/4.ogg": {
+      "delivery": "a grave two-part report with a crisp, professional request at the end"
+    },
+    "english/police_brawl/1.ogg": {
+      "delivery": "a loud interruption followed by a crisp order to both fighters"
+    },
+    "english/police_brawl/2.ogg": {
+      "delivery": "a sharp order to stop, followed by a firm, clearly spoken arrest announcement"
+    },
+    "english/police_combat/1.ogg": {
+      "delivery": "an urgent sighting call that snaps into a short, decisive second clause"
+    },
+    "english/police_combat/2.ogg": {
+      "delivery": "a sharp, urgent gunfire alert, driving the second burst harder"
+    },
+    "english/police_combat/3.ogg": {
+      "delivery": "a single loud, clipped warning projected over commotion"
+    },
+    "english/police_combat/4.ogg": {
+      "delivery": "an alert sighting report followed by a brisk, controlled update"
+    },
+    "english/police_combat/5.ogg": {
+      "delivery": "a clipped, forceful call with tight radio diction"
+    },
+    "english/police_combat/6.ogg": {
+      "delivery": "a short, steady shout with hard stress on holding position"
+    },
+    "english/police_combat/7.ogg": {
+      "delivery": "a tense, tightly paced report followed by a firm order"
+    },
+    "english/police_combat/8.ogg": {
+      "delivery": "a forceful, sharply enunciated command with a clean finish"
+    },
+    "english/police_contact/1.ogg": {
+      "delivery": "a sudden, clipped alert followed by a tight, urgent range call"
+    },
+    "english/police_contact/2.ogg": {
+      "delivery": "a close, startled shout that stresses the suspect's proximity"
+    },
+    "english/police_contact/3.ogg": {
+      "delivery": "two quick, sharp bursts with matching urgency"
+    },
+    "english/police_contact/4.ogg": {
+      "delivery": "a single tense, sharply projected close-range alert"
+    },
+    "english/police_interrupt/1.ogg": {
+      "delivery": "a composed dismissal with the authority of a routine instruction"
+    },
+    "english/police_interrupt/2.ogg": {
+      "delivery": "a low, cool dismissal with firm stress on the boundary"
+    },
+    "english/police_interrupt/3.ogg": {
+      "delivery": "a clipped, impersonal command with a flat finish"
+    },
+    "english/police_luggage_1/1.ogg": {
+      "delivery": "an even, matter-of-fact instruction to move along"
+    },
+    "english/police_luggage_1/2.ogg": {
+      "delivery": "a sharp opening hail followed by a firm, short direction"
+    },
+    "english/police_luggage_2/1.ogg": {
+      "delivery": "clipped emphasis on the repeat warning, then a firmer order to move"
+    },
+    "english/police_luggage_2/2.ogg": {
+      "delivery": "a hard, deliberate warning, with stress on its finality"
+    },
+    "english/police_negotiate_failed/1.ogg": {
+      "delivery": "a stern declaration followed by a short, decisive command"
+    },
+    "english/police_negotiate_failed/2.ogg": {
+      "delivery": "a tight, frustrated assessment that cuts straight into a firm order"
+    },
+    "english/police_negotiate_failed/3.ogg": {
+      "delivery": "a grave, urgent assessment followed by a controlled, decisive authorization"
+    },
+    "english/police_negotiate_hold/1.ogg": {
+      "delivery": "a sharp, urgent stop command followed by a clearly spoken reason"
+    },
+    "english/police_negotiate_hold/2.ogg": {
+      "delivery": "a hard, immediate warning, with the explanation kept tight and clear"
+    },
+    "english/police_negotiate_hold/3.ogg": {
+      "delivery": "a quick, alarmed observation ending in a firm stop command"
+    },
+    "english/police_negotiate_offer/1.ogg": {
+      "delivery": "a steady, projected appeal, firm on both demands and with controlled volume"
+    },
+    "english/police_negotiate_offer/2.ogg": {
+      "delivery": "a firm opening demand that softens into a measured reassurance"
+    },
+    "english/police_negotiate_offer/3.ogg": {
+      "delivery": "a patient, deliberate appeal, easing in tone on the peaceful outcome"
+    },
+    "english/police_negotiate_offer/4.ogg": {
+      "delivery": "an even, de-escalating instruction, with clear stress on letting the hostage leave"
+    },
+    "english/police_negotiate_warning/1.ogg": {
+      "delivery": "a grave, deliberate final warning followed by a firm demand"
+    },
+    "english/police_negotiate_warning/2.ogg": {
+      "delivery": "a clipped declaration that the time is up, pressing harder on the demand"
+    },
+    "english/police_negotiate_warning/3.ogg": {
+      "delivery": "a controlled ultimatum with strong stress on there being one chance left"
+    },
+    "english/police_officer_down/1.ogg": {
+      "delivery": "a sudden, shocked radio call, clipped and clearly projected"
+    },
+    "english/police_officer_down/2.ogg": {
+      "delivery": "a strained, disbelieving opening that hardens into a clear distress report"
+    },
+    "english/police_officer_down/3.ogg": {
+      "delivery": "a sharp casualty alert followed by a tight, urgent request for help"
+    },
+    "english/police_officer_down/4.ogg": {
+      "delivery": "a grave, urgent call across the radio, stressing the summons to all units"
+    },
+    "english/police_seize/1.ogg": {
+      "delivery": "a projected identification followed by an urgent, authoritative demand"
+    },
+    "english/police_seize/2.ogg": {
+      "delivery": "a hard, clipped order with strong stress on immediate compliance"
+    },
+    "english/police_seize/3.ogg": {
+      "delivery": "a firm, procedural declaration followed by a clear order to step out"
+    },
+    "english/police_seize/4.ogg": {
+      "delivery": "a curt, assertive order followed by a decisive statement of intent"
+    },
+    "english/police_siege_abort/1.ogg": {
+      "delivery": "an alarmed first burst followed by a louder, decisive abort order"
+    },
+    "english/police_siege_abort/2.ogg": {
+      "delivery": "a tense, clipped status report that turns into a quick retreat command"
+    },
+    "english/police_siege_abort/3.ogg": {
+      "delivery": "two sharp, urgent calls in quick succession"
+    },
+    "english/police_siege_breach/1.ogg": {
+      "delivery": "two tight, equally forceful bursts with a quick beat between them"
+    },
+    "english/police_siege_breach/2.ogg": {
+      "delivery": "a sharply projected alert followed by a brisk, decisive announcement"
+    },
+    "english/police_siege_breach/3.ogg": {
+      "delivery": "a controlled preparation call, with emphasis on being ready"
+    },
+    "english/police_siege_breach/4.ogg": {
+      "delivery": "a low countdown-like cue, a short beat, then a sharp release on the final word"
+    },
+    "english/police_siege_clear/1.ogg": {
+      "delivery": "a composed status report with a clean pause before the all-clear"
+    },
+    "english/police_siege_clear/2.ogg": {
+      "delivery": "a level, assured radio confirmation at a measured pace"
+    },
+    "english/police_siege_clear/3.ogg": {
+      "delivery": "a clipped report with a short, definitive all-clear at the end"
+    },
+    "english/police_siege_grenade/1.ogg": {
+      "delivery": "two quick, forcefully projected warnings, louder on the second burst"
+    },
+    "english/police_siege_grenade/2.ogg": {
+      "delivery": "a brisk announcement followed immediately by a harder warning"
+    },
+    "english/police_siege_grenade/3.ogg": {
+      "delivery": "a sharp alert with a clear, urgent stress on taking cover"
+    },
+    "english/police_siege_grenade/4.ogg": {
+      "delivery": "a short, forceful field call with clipped diction"
+    },
+    "english/police_siege_manhack/1.ogg": {
+      "delivery": "a brisk, clearly projected deployment call"
+    },
+    "english/police_siege_manhack/2.ogg": {
+      "delivery": "a focused deployment update that hardens into a warning to hold fire"
+    },
+    "english/police_siege_manhack/3.ogg": {
+      "delivery": "a controlled status update with a measured, deliberate follow-up"
+    },
+    "english/police_siege_manhack/4.ogg": {
+      "delivery": "a brisk deployment report with a firm stress on staying alert"
+    },
+    "english/police_siege_position/1.ogg": {
+      "delivery": "a low, controlled order with clipped emphasis on staying alert"
+    },
+    "english/police_siege_position/2.ogg": {
+      "delivery": "a quiet, firm command with a deliberate stress on waiting for the signal"
+    },
+    "english/police_siege_position/3.ogg": {
+      "delivery": "a low, measured order that holds the tension through the pause"
+    },
+    "english/police_siege_position/4.ogg": {
+      "delivery": "a tight command followed by a low, steely assurance"
+    },
+    "english/police_siege_withdraw/1.ogg": {
+      "delivery": "a quiet, watchful observation followed by a composed stand-down"
+    },
+    "english/police_siege_withdraw/2.ogg": {
+      "delivery": "a restrained, disappointed report followed by a calm withdrawal update"
+    },
+    "english/police_siege_withdraw/3.ogg": {
+      "delivery": "a short, level report with a clipped stand-down at the end"
+    },
+    "english/police_squad_column/1.ogg": {
+      "delivery": "a controlled report followed by a calm, crisp movement order"
+    },
+    "english/police_squad_column/2.ogg": {
+      "delivery": "a clipped formation cue followed by a firm push to move"
+    },
+    "english/police_squad_column/3.ogg": {
+      "delivery": "a wary observation with a steady instruction to stay close"
+    },
+    "english/police_squad_line/1.ogg": {
+      "delivery": "two crisp, projected formation commands with a short beat between them"
+    },
+    "english/police_squad_line/2.ogg": {
+      "delivery": "a brisk formation cue followed by an alert, sharply spoken reminder"
+    },
+    "english/police_squad_line/3.ogg": {
+      "delivery": "a single crisp field order with an even, decisive finish"
+    },
+    "english/police_squad_rear/1.ogg": {
+      "delivery": "a sharp burst of pain followed by a breath-tight retreat report"
+    },
+    "english/police_squad_rear/2.ogg": {
+      "delivery": "a strained but controlled radio report, with a quick breath between clauses"
+    },
+    "english/police_squad_rear/3.ogg": {
+      "delivery": "a hard request for cover followed by a pained, breathless admission"
+    },
+    "english/police_squad_wedge/1.ogg": {
+      "delivery": "a clear formation call followed by a decisive, clipped command"
+    },
+    "english/police_squad_wedge/2.ogg": {
+      "delivery": "a sharp opening cue followed by an urgent, clearly articulated order"
+    },
+    "english/police_squad_wedge/3.ogg": {
+      "delivery": "a hard formation cue followed by three rapid, increasingly urgent beats"
+    },
+    "english/police_stare_1/1.ogg": {
+      "delivery": "a controlled, official-sounding question with a guarded lift"
+    },
+    "english/police_stare_1/2.ogg": {
+      "delivery": "a short, level instruction with a firm downward finish"
+    },
+    "english/police_stare_2/1.ogg": {
+      "delivery": "a slow, stern warning followed by a curt dismissal"
+    },
+    "english/police_stare_2/2.ogg": {
+      "delivery": "a low, firm warning with emphasis on having already asked"
+    },
+    "english/police_surrender/1.ogg": {
+      "delivery": "a sharp observation that snaps into an urgent order to hold fire"
+    },
+    "english/police_surrender/2.ogg": {
+      "delivery": "a loud stop command followed by a firm instruction, with a clear pause"
+    },
+    "english/police_surrender/3.ogg": {
+      "delivery": "a deliberate ultimatum followed by a sharply projected demand"
+    },
+    "english/police_surrender/4.ogg": {
+      "delivery": "a clear, urgent stop command followed by a controlled arrest update"
+    },
+    "english/police_target_down/1.ogg": {
+      "delivery": "a level, clipped sighting confirmation, with tension easing at the end"
+    },
+    "english/police_target_down/2.ogg": {
+      "delivery": "a brief, composed radio confirmation with a firm finish"
+    },
+    "english/police_target_down/3.ogg": {
+      "delivery": "a steady status report followed by a more sharply accented stop command"
+    },
+    "english/police_target_lost/1.ogg": {
+      "delivery": "a tight, controlled radio report with contained concern"
+    },
+    "english/police_target_lost/2.ogg": {
+      "delivery": "a quick, frustrated question followed by a sharp search order"
+    },
+    "english/police_target_lost/3.ogg": {
+      "delivery": "a wary but composed status report, with a firm final reminder"
+    },
+    "english/stare_1/1.ogg": {
+      "delivery": "an uneasy, guarded question with an edge of irritation"
+    },
+    "english/stare_1/1_f.ogg": {
+      "delivery": "an uneasy, guarded question with an edge of irritation"
+    },
+    "english/stare_1/2.ogg": {
+      "delivery": "a cautiously puzzled question, with a guarded lift"
+    },
+    "english/stare_1/2_f.ogg": {
+      "delivery": "a cautiously puzzled question, with a guarded lift"
+    },
+    "english/stare_1/3.ogg": {
+      "delivery": "an awkward, self-conscious question with a light upward inflection"
+    },
+    "english/stare_1/3_f.ogg": {
+      "delivery": "an awkward, self-conscious question with a light upward inflection"
+    },
+    "english/stare_1/4.ogg": {
+      "delivery": "a politely guarded question, testing why the listener is staring"
+    },
+    "english/stare_1/4_f.ogg": {
+      "delivery": "a politely guarded question, testing why the listener is staring"
+    },
+    "english/stare_2/1.ogg": {
+      "delivery": "a sharp protest, anger breaking through the discomfort"
+    },
+    "english/stare_2/1_f.ogg": {
+      "delivery": "a sharp protest, anger breaking through the discomfort"
+    },
+    "english/stare_2/2.ogg": {
+      "delivery": "a clear warning with a firmer, harder demand for distance"
+    },
+    "english/stare_2/2_f.ogg": {
+      "delivery": "a clear warning with a firmer, harder demand for distance"
+    },
+    "english/stare_2/3.ogg": {
+      "delivery": "a low, impatient threat that lands hard on the consequence"
+    },
+    "english/stare_2/3_f.ogg": {
+      "delivery": "a low, impatient threat that lands hard on the consequence"
+    },
+    "english/watch_incident/1.ogg": {
+      "delivery": "a hushed gasp followed by a shaky, disbelieving question"
+    },
+    "english/watch_incident/1_f.ogg": {
+      "delivery": "a hushed gasp followed by a shaky, disbelieving question"
+    },
+    "english/watch_incident/2.ogg": {
+      "delivery": "a loud, urgent call for someone nearby to get an ambulance"
+    },
+    "english/watch_incident/2_f.ogg": {
+      "delivery": "a loud, urgent call for someone nearby to get an ambulance"
+    },
+    "english/watch_incident/3.ogg": {
+      "delivery": "a startled, bewildered question, looking for an explanation"
+    },
+    "english/watch_incident/3_f.ogg": {
+      "delivery": "a startled, bewildered question, looking for an explanation"
+    },
+    "english/watch_incident/4.ogg": {
+      "delivery": "a queasy, subdued admission that fades at the end"
+    },
+    "english/watch_incident/4_f.ogg": {
+      "delivery": "a queasy, subdued admission that fades at the end"
+    },
+    "english/watch_incident/5.ogg": {
+      "delivery": "a tense, searching question projected to the crowd"
+    },
+    "english/watch_incident/5_f.ogg": {
+      "delivery": "a tense, searching question projected to the crowd"
+    },
+    "english/watch_incident/6.ogg": {
+      "delivery": "a firm, raised voice making room for the injured person"
+    },
+    "english/watch_incident/6_f.ogg": {
+      "delivery": "a firm, raised voice making room for the injured person"
+    },
+    "russian/brawl_lose/1.ogg": {
+      "delivery": "a breathless plea to stop the blows, with the first two words tumbling out"
+    },
+    "russian/brawl_lose/1_f.ogg": {
+      "delivery": "a breathless plea to stop the blows, with the first two words tumbling out"
+    },
+    "russian/brawl_lose/2.ogg": {
+      "delivery": "a winded surrender, with a desperate burst on the final words"
+    },
+    "russian/brawl_lose/2_f.ogg": {
+      "delivery": "a winded surrender, with a desperate burst on the final words"
+    },
+    "russian/brawl_start/1.ogg": {
+      "delivery": "a sharp, angry challenge, projected as a single shout"
+    },
+    "russian/brawl_start/1_f.ogg": {
+      "delivery": "a sharp, angry challenge, projected as a single shout"
+    },
+    "russian/brawl_start/2.ogg": {
+      "delivery": "a clenched, rising threat that snaps on the last words"
+    },
+    "russian/brawl_start/2_f.ogg": {
+      "delivery": "a clenched, rising threat that snaps on the last words"
+    },
+    "russian/brawl_start/3.ogg": {
+      "delivery": "a short, fired-up shout, ready to fight"
+    },
+    "russian/brawl_start/3_f.ogg": {
+      "delivery": "a short, fired-up shout, ready to fight"
+    },
+    "russian/brawl_win/1.ogg": {
+      "delivery": "a winded, contemptuous taunt, with a slight rise at the end"
+    },
+    "russian/brawl_win/1_f.ogg": {
+      "delivery": "a winded, contemptuous taunt, with a slight rise at the end"
+    },
+    "russian/brawl_win/2.ogg": {
+      "delivery": "a hard warning, low and edged with anger"
+    },
+    "russian/brawl_win/2_f.ogg": {
+      "delivery": "a hard warning, low and edged with anger"
+    },
+    "russian/brawl_win/3.ogg": {
+      "delivery": "a blunt, breathless command through gritted teeth"
+    },
+    "russian/brawl_win/3_f.ogg": {
+      "delivery": "a blunt, breathless command through gritted teeth"
+    },
     "russian/call_911/1.ogg": {
-      "text": "Алло? Тут происходит что-то ужААсное, пришлите кого-нибудь!"
+      "text": "Алло?! Тут происходит что-то ужАсное, пришлите кого-нибудь!",
+      "delivery": "a shaky opening question that breaks into a hurried plea for help"
     },
     "russian/call_911/1_f.ogg": {
-      "text": "Алло? Тут происходит что-то ужААсное, пришлите кого-нибудь!"
+      "text": "Алло? Тут происходит что-то ужААсное, пришлите кого-нибудь!",
+      "delivery": "a shaky opening question that breaks into a hurried plea for help"
     },
-    "russian/calm/12_f.ogg": {
-      "text": "Так много времени прошло, а я ещё не обедала."
+    "russian/call_911/2.ogg": {
+      "delivery": "a breathless, urgent report, pushing hard on the need for immediate help"
     },
-    "russian/calm/16_f.ogg": {
-      "text": "Я должна признаться ей..."
+    "russian/call_911/2_f.ogg": {
+      "delivery": "a breathless, urgent report, pushing hard on the need for immediate help"
     },
-    "russian/calm/17_f.ogg": {
-      "text": "Я должна признаться ему..."
+    "russian/call_911/3.ogg": {
+      "delivery": "a frightened, wavering plea, with a brief hesitation before judging the injury"
     },
-    "russian/calm/18.ogg": {
-      "text": "Я должен признаться ей..."
+    "russian/call_911/3_f.ogg": {
+      "delivery": "a frightened, wavering plea, with a brief hesitation before judging the injury"
     },
-    "russian/calm/19.ogg": {
-      "text": "Я должен признаться ему..."
+    "russian/call_911/4.ogg": {
+      "delivery": "a rushed, overwhelmed report, ending in a clear, desperate request for police"
     },
-    "russian/calm/22_f.ogg": {
-      "text": "Я не спала всю ночь, как-бы не уснуть посреди улицы."
+    "russian/call_911/4_f.ogg": {
+      "delivery": "a rushed, overwhelmed report, ending in a clear, desperate request for police"
     },
-    "russian/calm/23_f.ogg": {
-      "text": "Я сегодня такая бодрая!"
+    "russian/calm/2.ogg": {
+      "delivery": "a low, disillusioned monologue with a weary downward finish"
     },
-    "russian/calm/24_f.ogg": {
-      "text": "Я сегодня такая бодрая! Мне всё по силам!"
+    "russian/calm/2_f.ogg": {
+      "delivery": "a low, disillusioned monologue with a weary downward finish"
     },
-    "russian/calm/37_f.ogg": {
-      "text": "Я психованная, не подходи."
-    },
-    "russian/calm/39_f.ogg": {
-      "text": "Я потеряла свой кошелёк..."
+    "russian/calm/3.ogg": {
+      "delivery": "a quiet realization with a small note of regret, trailing off"
     },
     "russian/calm/3_f.ogg": {
-      "text": "Кажется я забыла отправить письмо..."
+      "text": "Кажется я забыла отправить письмо...",
+      "delivery": "a quiet realization with a small note of regret, trailing off"
+    },
+    "russian/calm/11.ogg": {
+      "delivery": "a cold, quiet mutter with restrained resentment"
+    },
+    "russian/calm/11_f.ogg": {
+      "delivery": "a cold, quiet mutter with restrained resentment"
+    },
+    "russian/calm/12.ogg": {
+      "delivery": "a mildly weary realization, with a small sigh in the voice"
+    },
+    "russian/calm/12_f.ogg": {
+      "text": "Так много времени прошло, а я ещё не обедала.",
+      "delivery": "a mildly weary realization, with a small sigh in the voice"
+    },
+    "russian/calm/13.ogg": {
+      "delivery": "a puzzled, irritated complaint with a slight rise on the question"
+    },
+    "russian/calm/13_f.ogg": {
+      "delivery": "a puzzled, irritated complaint with a slight rise on the question"
+    },
+    "russian/calm/15.ogg": {
+      "delivery": "a buoyant, confident lift as if things are finally going right"
+    },
+    "russian/calm/15_f.ogg": {
+      "delivery": "a buoyant, confident lift as if things are finally going right"
+    },
+    "russian/calm/16.ogg": {
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "russian/calm/16_f.ogg": {
+      "text": "Я должна признаться ей...",
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "russian/calm/17.ogg": {
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "russian/calm/17_f.ogg": {
+      "text": "Я должна признаться ему...",
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "russian/calm/18.ogg": {
+      "text": "Я должен признаться ей...",
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "russian/calm/18_f.ogg": {
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "russian/calm/19.ogg": {
+      "text": "Я должен признаться ему...",
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "russian/calm/19_f.ogg": {
+      "delivery": "a hesitant, private admission, with a soft trailing finish"
+    },
+    "russian/calm/20.ogg": {
+      "delivery": "an animated, delighted recollection, lifting on the praise"
+    },
+    "russian/calm/20_f.ogg": {
+      "delivery": "an animated, delighted recollection, lifting on the praise"
+    },
+    "russian/calm/21.ogg": {
+      "delivery": "a low, drawn-out expression of hunger, as if thinking aloud"
+    },
+    "russian/calm/21_f.ogg": {
+      "delivery": "a low, drawn-out expression of hunger, as if thinking aloud"
+    },
+    "russian/calm/22.ogg": {
+      "delivery": "a tired, slow murmur after a sleepless night, with a slightly hazy finish"
+    },
+    "russian/calm/22_f.ogg": {
+      "text": "Я не спала всю ночь, как-бы не уснуть посреди улицы.",
+      "delivery": "a tired, slow murmur after a sleepless night, with a slightly hazy finish"
+    },
+    "russian/calm/23.ogg": {
+      "delivery": "an energetic, spontaneous burst of cheer"
+    },
+    "russian/calm/23_f.ogg": {
+      "text": "Я сегодня такая бодрая!",
+      "delivery": "an energetic, spontaneous burst of cheer"
+    },
+    "russian/calm/24.ogg": {
+      "delivery": "a bright opening that builds into confident enthusiasm"
+    },
+    "russian/calm/24_f.ogg": {
+      "text": "Я сегодня такая бодрая! Мне всё по силам!",
+      "delivery": "a bright opening that builds into confident enthusiasm"
+    },
+    "russian/calm/25.ogg": {
+      "delivery": "a slow, distracted count, then a quick lift into startled confusion"
+    },
+    "russian/calm/25_f.ogg": {
+      "delivery": "a slow, distracted count, then a quick lift into startled confusion"
+    },
+    "russian/calm/26.ogg": {
+      "delivery": "a short, startled double question with a rising finish"
+    },
+    "russian/calm/26_f.ogg": {
+      "delivery": "a short, startled double question with a rising finish"
+    },
+    "russian/calm/27.ogg": {
+      "delivery": "a guarded warning, low and firm"
+    },
+    "russian/calm/27_f.ogg": {
+      "delivery": "a guarded warning, low and firm"
+    },
+    "russian/calm/28.ogg": {
+      "delivery": "a sharper, wary demand for distance"
+    },
+    "russian/calm/28_f.ogg": {
+      "delivery": "a sharper, wary demand for distance"
+    },
+    "russian/calm/29.ogg": {
+      "delivery": "a spontaneous, admiring compliment, with a warm lift"
+    },
+    "russian/calm/29_f.ogg": {
+      "delivery": "a spontaneous, admiring compliment, with a warm lift"
+    },
+    "russian/calm/31.ogg": {
+      "delivery": "a bright, refreshed exclamation with a little emphasis on the effect"
+    },
+    "russian/calm/31_f.ogg": {
+      "delivery": "a bright, refreshed exclamation with a little emphasis on the effect"
+    },
+    "russian/calm/32.ogg": {
+      "delivery": "a quiet, bitter outburst, with a hard stress on the dislike"
+    },
+    "russian/calm/32_f.ogg": {
+      "delivery": "a quiet, bitter outburst, with a hard stress on the dislike"
+    },
+    "russian/calm/33.ogg": {
+      "delivery": "a warm, sincere exclamation of admiration"
+    },
+    "russian/calm/33_f.ogg": {
+      "delivery": "a warm, sincere exclamation of admiration"
+    },
+    "russian/calm/34.ogg": {
+      "delivery": "a soft, lonely question spoken to oneself, with a falling finish"
+    },
+    "russian/calm/34_f.ogg": {
+      "delivery": "a soft, lonely question spoken to oneself, with a falling finish"
+    },
+    "russian/calm/35.ogg": {
+      "delivery": "a small burst of discovery followed by quick, pleased resolve"
+    },
+    "russian/calm/35_f.ogg": {
+      "delivery": "a small burst of discovery followed by quick, pleased resolve"
+    },
+    "russian/calm/36.ogg": {
+      "delivery": "a lightly rhythmic, absent-minded delivery of the syllables, as if keeping a beat"
+    },
+    "russian/calm/36_f.ogg": {
+      "delivery": "a lightly rhythmic, absent-minded delivery of the syllables, as if keeping a beat"
+    },
+    "russian/calm/37.ogg": {
+      "delivery": "a blunt, unsettling mutter that sharpens into a brief warning"
+    },
+    "russian/calm/37_f.ogg": {
+      "text": "Я психованная, не подходи.",
+      "delivery": "a blunt, unsettling mutter that sharpens into a brief warning"
+    },
+    "russian/calm/39.ogg": {
+      "delivery": "a worried, sinking realization, with a soft trailing finish"
+    },
+    "russian/calm/39_f.ogg": {
+      "text": "Я потеряла свой кошелёк...",
+      "delivery": "a worried, sinking realization, with a soft trailing finish"
+    },
+    "russian/calm/40.ogg": {
+      "delivery": "a pleased, expectant lift on finally getting paid"
+    },
+    "russian/calm/40_f.ogg": {
+      "delivery": "a pleased, expectant lift on finally getting paid"
+    },
+    "russian/calm/41.ogg": {
+      "delivery": "a surprised, joyful burst followed by a bright, delighted exclamation"
+    },
+    "russian/calm/41_f.ogg": {
+      "delivery": "a surprised, joyful burst followed by a bright, delighted exclamation"
     },
     "russian/conv_car_scratch/1.ogg": {
-      "text": "Эй! Цара́пина на моей машине — твоих рук дело!"
+      "text": "Эй! Цара́пина на моей машине — твоих рук дело!",
+      "delivery": "a sharp opening shout followed by an increasingly pointed accusation"
     },
     "russian/conv_car_scratch/1_f.ogg": {
-      "text": "Эй! Цара́пина на моей машине — твоих рук дело!"
+      "text": "Эй! Цара́пина на моей машине — твоих рук дело!",
+      "delivery": "a sharp opening shout followed by an increasingly pointed accusation"
+    },
+    "russian/conv_car_scratch/2.ogg": {
+      "delivery": "a startled, indignant denial, stressing the speaker's absence"
+    },
+    "russian/conv_car_scratch/2_f.ogg": {
+      "delivery": "a startled, indignant denial, stressing the speaker's absence"
+    },
+    "russian/conv_car_scratch/3.ogg": {
+      "delivery": "a sharp accusation followed by hard emphasis on the witnesses"
+    },
+    "russian/conv_car_scratch/3_f.ogg": {
+      "delivery": "a sharp accusation followed by hard emphasis on the witnesses"
+    },
+    "russian/conv_car_scratch/4.ogg": {
+      "delivery": "a restrained, angry warning with a hard stress on the consequence"
+    },
+    "russian/conv_car_scratch/4_f.ogg": {
+      "delivery": "a restrained, angry warning with a hard stress on the consequence"
+    },
+    "russian/conv_car_scratch/5.ogg": {
+      "delivery": "a clipped breaking point, bursting into a short, angry challenge"
+    },
+    "russian/conv_car_scratch/5_f.ogg": {
+      "delivery": "a clipped breaking point, bursting into a short, angry challenge"
+    },
+    "russian/conv_football/2.ogg": {
+      "delivery": "an excited fan's lift, stressing the last-minute goal"
+    },
+    "russian/conv_football/2_f.ogg": {
+      "delivery": "an excited fan's lift, stressing the last-minute goal"
+    },
+    "russian/conv_football/3.ogg": {
+      "delivery": "a sore loser's exasperated complaint, with firm stress on the disputed call"
+    },
+    "russian/conv_football/3_f.ogg": {
+      "delivery": "a sore loser's exasperated complaint, with firm stress on the disputed call"
+    },
+    "russian/conv_football/4.ogg": {
+      "delivery": "a familiar, lightly teasing jab at a friend"
+    },
+    "russian/conv_football/4_f.ogg": {
+      "delivery": "a familiar, lightly teasing jab at a friend"
+    },
+    "russian/conv_football/5.ogg": {
+      "delivery": "a quick, mock-indignant retort, with stress on the insistence"
+    },
+    "russian/conv_football/5_f.ogg": {
+      "delivery": "a quick, mock-indignant retort, with stress on the insistence"
+    },
+    "russian/conv_gangster_deal/1.ogg": {
+      "delivery": "a low, guarded question asked quickly and discreetly"
+    },
+    "russian/conv_gangster_deal/1_f.ogg": {
+      "delivery": "a low, guarded question asked quickly and discreetly"
+    },
+    "russian/conv_gangster_deal/2.ogg": {
+      "delivery": "a quiet, laid-back reassurance with a dry edge"
+    },
+    "russian/conv_gangster_deal/2_f.ogg": {
+      "delivery": "a quiet, laid-back reassurance with a dry edge"
+    },
+    "russian/conv_gangster_deal/3.ogg": {
+      "delivery": "a low, clipped reminder with hard emphasis on the deadline"
+    },
+    "russian/conv_gangster_deal/3_f.ogg": {
+      "delivery": "a low, clipped reminder with hard emphasis on the deadline"
+    },
+    "russian/conv_gangster_deal/4.ogg": {
+      "delivery": "a confident dismissal followed by a quiet, serious warning"
+    },
+    "russian/conv_gangster_deal/4_f.ogg": {
+      "delivery": "a confident dismissal followed by a quiet, serious warning"
+    },
+    "russian/conv_gangster_extort/1.ogg": {
+      "delivery": "a slow, falsely admiring drawl that turns sly and threatening at the wallet"
+    },
+    "russian/conv_gangster_extort/1_f.ogg": {
+      "delivery": "a slow, falsely admiring drawl that turns sly and threatening at the wallet"
+    },
+    "russian/conv_gangster_extort/2.ogg": {
+      "delivery": "a small, tense plea, breath catching before the second phrase"
+    },
+    "russian/conv_gangster_extort/2_f.ogg": {
+      "delivery": "a small, tense plea, breath catching before the second phrase"
+    },
+    "russian/conv_gangster_extort/3.ogg": {
+      "delivery": "a low, flat demand followed by a quietly menacing assurance"
+    },
+    "russian/conv_gangster_extort/3_f.ogg": {
+      "delivery": "a low, flat demand followed by a quietly menacing assurance"
+    },
+    "russian/conv_gangster_extort/4.ogg": {
+      "delivery": "a burst of panic, calling louder and more desperately the second time"
+    },
+    "russian/conv_gangster_extort/4_f.ogg": {
+      "delivery": "a burst of panic, calling louder and more desperately the second time"
+    },
+    "russian/conv_gangster_insult/1.ogg": {
+      "delivery": "a low, offended challenge with a hard edge on the question"
+    },
+    "russian/conv_gangster_insult/1_f.ogg": {
+      "delivery": "a low, offended challenge with a hard edge on the question"
+    },
+    "russian/conv_gangster_insult/2.ogg": {
+      "delivery": "a quick, defensive denial, sharper on the second phrase"
+    },
+    "russian/conv_gangster_insult/2_f.ogg": {
+      "delivery": "a quick, defensive denial, sharper on the second phrase"
+    },
+    "russian/conv_gangster_insult/3.ogg": {
+      "delivery": "an incredulous rise that tightens into an accusatory challenge"
+    },
+    "russian/conv_gangster_insult/3_f.ogg": {
+      "delivery": "an incredulous rise that tightens into an accusatory challenge"
+    },
+    "russian/conv_gangster_insult/4.ogg": {
+      "delivery": "a sudden angry shout, pushing the other person away"
+    },
+    "russian/conv_gangster_insult/4_f.ogg": {
+      "delivery": "a sudden angry shout, pushing the other person away"
+    },
+    "russian/conv_gangster_turf/1.ogg": {
+      "delivery": "a low, simmering report, stressing that the intrusion happened again"
+    },
+    "russian/conv_gangster_turf/1_f.ogg": {
+      "delivery": "a low, simmering report, stressing that the intrusion happened again"
     },
     "russian/conv_gangster_turf/2.ogg": {
-      "text": "На нашу улицу? НарывА́ются сука."
+      "text": "На нашу улицу? НарывА́ются сука.",
+      "delivery": "a sharp, disbelieving question followed by a bitter, angry snap on the profanity"
+    },
+    "russian/conv_gangster_turf/2_f.ogg": {
+      "delivery": "a sharp, disbelieving question followed by a bitter, angry snap on the profanity",
+      "text": "На нашу улицу? НарывАются сука."
+    },
+    "russian/conv_gangster_turf/3.ogg": {
+      "delivery": "a low, decisive statement with hard stress on tonight"
+    },
+    "russian/conv_gangster_turf/3_f.ogg": {
+      "delivery": "a low, decisive statement with hard stress on tonight"
+    },
+    "russian/conv_gangster_turf/4.ogg": {
+      "delivery": "a clipped interruption followed by a firm, measured instruction to wait"
+    },
+    "russian/conv_gangster_turf/4_f.ogg": {
+      "delivery": "a clipped interruption followed by a firm, measured instruction to wait"
+    },
+    "russian/conv_gossip/1.ogg": {
+      "delivery": "a low, eager question, as if letting someone in on gossip"
+    },
+    "russian/conv_gossip/1_f.ogg": {
+      "delivery": "a low, eager question, as if letting someone in on gossip"
+    },
+    "russian/conv_gossip/3.ogg": {
+      "delivery": "a matter-of-fact opening followed by sly suspicion about the money"
+    },
+    "russian/conv_gossip/3_f.ogg": {
+      "delivery": "a matter-of-fact opening followed by sly suspicion about the money"
+    },
+    "russian/conv_gossip/5.ogg": {
+      "delivery": "a conspiratorial, amused hint, letting the thought trail off"
+    },
+    "russian/conv_gossip/5_f.ogg": {
+      "delivery": "a conspiratorial, amused hint, letting the thought trail off"
+    },
+    "russian/conv_greet/1.ogg": {
+      "delivery": "a warm burst of recognition, smiling through the reunion"
+    },
+    "russian/conv_greet/1_f.ogg": {
+      "delivery": "a warm burst of recognition, smiling through the reunion"
+    },
+    "russian/conv_interrupt/1.ogg": {
+      "delivery": "pointed politeness, with a firmer stress on the boundary"
+    },
+    "russian/conv_interrupt/1_f.ogg": {
+      "delivery": "pointed politeness, with a firmer stress on the boundary"
+    },
+    "russian/conv_interrupt/2.ogg": {
+      "delivery": "a short, tight question with thinly veiled irritation"
+    },
+    "russian/conv_interrupt/2_f.ogg": {
+      "delivery": "a short, tight question with thinly veiled irritation"
+    },
+    "russian/conv_interrupt/3.ogg": {
+      "delivery": "a sharp, indignant call to stop eavesdropping"
+    },
+    "russian/conv_interrupt/3_f.ogg": {
+      "delivery": "a sharp, indignant call to stop eavesdropping"
+    },
+    "russian/conv_interrupt/4.ogg": {
+      "delivery": "a courteous question with a cool, pointed rise"
+    },
+    "russian/conv_interrupt/4_f.ogg": {
+      "delivery": "a courteous question with a cool, pointed rise"
+    },
+    "russian/conv_interrupt/5.ogg": {
+      "delivery": "a blunt dismissal followed by clipped annoyance"
+    },
+    "russian/conv_interrupt/5_f.ogg": {
+      "delivery": "a blunt dismissal followed by clipped annoyance"
+    },
+    "russian/conv_interrupt/6.ogg": {
+      "delivery": "a dry, incredulous question with a light sneer"
+    },
+    "russian/conv_interrupt/6_f.ogg": {
+      "delivery": "a dry, incredulous question with a light sneer"
+    },
+    "russian/conv_iron/1.ogg": {
+      "delivery": "an abrupt check, with a short pause and rising worry on the question"
+    },
+    "russian/conv_iron/1_f.ogg": {
+      "delivery": "an abrupt check, with a short pause and rising worry on the question"
+    },
+    "russian/conv_iron/2.ogg": {
+      "delivery": "a lightly amused, incredulous question with a teasing rise"
+    },
+    "russian/conv_iron/2_f.ogg": {
+      "delivery": "a lightly amused, incredulous question with a teasing rise"
+    },
+    "russian/conv_iron/3.ogg": {
+      "delivery": "a sudden rush of panic, stumbling through the repetition before hurrying off"
+    },
+    "russian/conv_iron/3_f.ogg": {
+      "delivery": "a sudden rush of panic, stumbling through the repetition before hurrying off"
+    },
+    "russian/conv_lost_dog/1.ogg": {
+      "delivery": "a polite, worried question, with quiet urgency beneath the opening"
+    },
+    "russian/conv_lost_dog/1_f.ogg": {
+      "delivery": "a polite, worried question, with quiet urgency beneath the opening"
+    },
+    "russian/conv_lost_dog/2.ogg": {
+      "delivery": "a sympathetic, gentle question after a brief apologetic pause"
+    },
+    "russian/conv_lost_dog/2_f.ogg": {
+      "delivery": "a sympathetic, gentle question after a brief apologetic pause"
+    },
+    "russian/conv_lost_dog/3.ogg": {
+      "delivery": "a tired, increasingly worried admission, stressing how long the search has lasted"
+    },
+    "russian/conv_lost_dog/3_f.ogg": {
+      "delivery": "a tired, increasingly worried admission, stressing how long the search has lasted"
+    },
+    "russian/conv_lost_dog/4.ogg": {
+      "delivery": "a reassuring, sincere promise followed by a warm wish"
+    },
+    "russian/conv_lost_dog/4_f.ogg": {
+      "delivery": "a reassuring, sincere promise followed by a warm wish"
+    },
+    "russian/conv_medic_check/1.ogg": {
+      "delivery": "a gently concerned observation followed by a calm, attentive question"
+    },
+    "russian/conv_medic_check/1_f.ogg": {
+      "delivery": "a gently concerned observation followed by a calm, attentive question"
+    },
+    "russian/conv_medic_check/2.ogg": {
+      "delivery": "a tired, slightly husky admission with a small pause before the explanation"
+    },
+    "russian/conv_medic_check/2_f.ogg": {
+      "delivery": "a tired, slightly husky admission with a small pause before the explanation"
+    },
+    "russian/conv_medic_check/3.ogg": {
+      "delivery": "gentle, even reassurance with clear stress on the practical advice"
+    },
+    "russian/conv_medic_check/3_f.ogg": {
+      "delivery": "gentle, even reassurance with clear stress on the practical advice"
+    },
+    "russian/conv_police_check/1.ogg": {
+      "delivery": "a formal, businesslike request with a short pause after the address"
+    },
+    "russian/conv_police_check/2.ogg": {
+      "delivery": "a polite handover followed by a slightly anxious question"
+    },
+    "russian/conv_police_check/2_f.ogg": {
+      "delivery": "a polite handover followed by a slightly anxious question"
+    },
+    "russian/conv_police_check/3.ogg": {
+      "delivery": "an even, procedural answer followed by a direct, unhurried question"
+    },
+    "russian/conv_police_check/5.ogg": {
+      "delivery": "a brief all-clear followed by a matter-of-fact dismissal"
+    },
+    "russian/conv_police_directions/2.ogg": {
+      "delivery": "a clear, helpful explanation with a small pause between directions"
+    },
+    "russian/conv_police_directions/3.ogg": {
+      "delivery": "a warm, grateful lift with genuine relief"
+    },
+    "russian/conv_police_directions/3_f.ogg": {
+      "delivery": "a warm, grateful lift with genuine relief"
+    },
+    "russian/conv_police_directions/4.ogg": {
+      "delivery": "a calm, friendly sign-off in a steady voice"
+    },
+    "russian/conv_police_gangster/1.ogg": {
+      "delivery": "a hard opening shout followed by an immediate, authoritative stop command"
+    },
+    "russian/conv_police_gangster/2.ogg": {
+      "delivery": "a slow, cool question with a faintly mocking edge"
+    },
+    "russian/conv_police_gangster/2_f.ogg": {
+      "delivery": "a slow, cool question with a faintly mocking edge"
+    },
+    "russian/conv_police_gangster/3.ogg": {
+      "delivery": "a clipped, controlled explanation that snaps into a firm command"
+    },
+    "russian/conv_police_gangster/4.ogg": {
+      "delivery": "a short, defiant retort with hard stress on refusing"
+    },
+    "russian/conv_police_gangster/4_f.ogg": {
+      "delivery": "a short, defiant retort with hard stress on refusing"
+    },
+    "russian/conv_police_gangster_calm/1.ogg": {
+      "delivery": "a low, deliberate warning, holding the last words firmly"
+    },
+    "russian/conv_police_gangster_calm/2.ogg": {
+      "delivery": "a casual-sounding excuse with a dry, defiant edge at the end"
+    },
+    "russian/conv_police_gangster_calm/2_f.ogg": {
+      "delivery": "a casual-sounding excuse with a dry, defiant edge at the end"
+    },
+    "russian/conv_police_gangster_calm/3.ogg": {
+      "delivery": "a curt dismissal with a flat, restrained finish"
+    },
+    "russian/conv_police_patrol/1.ogg": {
+      "delivery": "a quick, level check-in with a clear questioning lift"
+    },
+    "russian/conv_police_patrol/2.ogg": {
+      "delivery": "a level first word, followed by a pause and a wary, quieter repetition"
+    },
+    "russian/conv_police_patrol/3.ogg": {
+      "delivery": "a clipped briefing in a level, alert voice"
+    },
+    "russian/conv_police_patrol/4.ogg": {
+      "delivery": "two crisp, quietly urgent reminders, with a short pause between them"
+    },
+    "russian/conv_police_patrol_2/1.ogg": {
+      "delivery": "a weary, mildly impatient question, drawn out slightly"
+    },
+    "russian/conv_police_patrol_2/2.ogg": {
+      "delivery": "a dry, amused reply with a short beat before the punch line"
+    },
+    "russian/conv_police_patrol_2/3.ogg": {
+      "delivery": "a deadpan comeback with a beat between the two short statements"
+    },
+    "russian/conv_police_patrol_2/4.ogg": {
+      "delivery": "a relaxed, companionable suggestion, with a faint smile"
+    },
+    "russian/conv_police_thief/1.ogg": {
+      "delivery": "a sharp hail followed by a pointed, suspicious question"
+    },
+    "russian/conv_police_thief/2.ogg": {
+      "delivery": "a nervous stammer and rushed, unconvincing reassurance"
+    },
+    "russian/conv_police_thief/2_f.ogg": {
+      "delivery": "a nervous stammer and rushed, unconvincing reassurance"
+    },
+    "russian/conv_police_thief/3.ogg": {
+      "delivery": "a low, firm order, with a pause before drawing out the last word"
+    },
+    "russian/conv_police_thief/4.ogg": {
+      "delivery": "hesitant compliance that jumps into a sudden, louder distraction"
+    },
+    "russian/conv_police_thief/4_f.ogg": {
+      "delivery": "hesitant compliance that jumps into a sudden, louder distraction"
+    },
+    "russian/conv_prices/1.ogg": {
+      "delivery": "an incredulous question, as if the prices have just gone up again"
+    },
+    "russian/conv_prices/1_f.ogg": {
+      "delivery": "an incredulous question, as if the prices have just gone up again"
+    },
+    "russian/conv_prices/2.ogg": {
+      "delivery": "a weary, irritated opening followed by a sharper complaint about bread"
+    },
+    "russian/conv_prices/2_f.ogg": {
+      "delivery": "a weary, irritated opening followed by a sharper complaint about bread"
+    },
+    "russian/conv_prices/3.ogg": {
+      "delivery": "a resigned complaint with flat emphasis on what stays the same"
+    },
+    "russian/conv_prices/3_f.ogg": {
+      "delivery": "a resigned complaint with flat emphasis on what stays the same"
+    },
+    "russian/conv_prices/4.ogg": {
+      "delivery": "a dry, bitter joke, with a beat before the final sting"
+    },
+    "russian/conv_prices/4_f.ogg": {
+      "delivery": "a dry, bitter joke, with a beat before the final sting"
+    },
+    "russian/conv_rain/2.ogg": {
+      "delivery": "a startled protest rising into exasperation about the freshly washed car"
+    },
+    "russian/conv_rain/2_f.ogg": {
+      "delivery": "a startled protest rising into exasperation about the freshly washed car"
+    },
+    "russian/conv_rain/3.ogg": {
+      "delivery": "a brief amused exclamation followed by a playful tease"
+    },
+    "russian/conv_rain/3_f.ogg": {
+      "delivery": "a brief amused exclamation followed by a playful tease"
+    },
+    "russian/conv_rain/4.ogg": {
+      "delivery": "a short, flat reply with unmistakably dry sarcasm"
+    },
+    "russian/conv_rain/4_f.ogg": {
+      "delivery": "a short, flat reply with unmistakably dry sarcasm"
+    },
+    "russian/conv_thief_plan/1.ogg": {
+      "delivery": "a quiet, discreet question, barely projected beyond the listener"
+    },
+    "russian/conv_thief_plan/1_f.ogg": {
+      "delivery": "a quiet, discreet question, barely projected beyond the listener"
+    },
+    "russian/conv_thief_plan/2.ogg": {
+      "delivery": "a low, knowing reply, with a greedy lift on the observation"
+    },
+    "russian/conv_thief_plan/2_f.ogg": {
+      "delivery": "a low, knowing reply, with a greedy lift on the observation"
+    },
+    "russian/conv_thief_plan/3.ogg": {
+      "delivery": "a quiet, matter-of-fact division of tasks, with tight, deliberate phrasing"
+    },
+    "russian/conv_thief_plan/3_f.ogg": {
+      "delivery": "a quiet, matter-of-fact division of tasks, with tight, deliberate phrasing"
+    },
+    "russian/conv_thief_plan/4.ogg": {
+      "delivery": "a low, annoyed complaint with pointed stress on always"
+    },
+    "russian/conv_thief_plan/4_f.ogg": {
+      "delivery": "a low, annoyed complaint with pointed stress on always"
+    },
+    "russian/defense_police/1.ogg": {
+      "delivery": "a firm, projected surrender order with a clipped finish"
+    },
+    "russian/defense_police/2.ogg": {
+      "delivery": "a slow, unyielding warning, spoken with controlled authority"
+    },
+    "russian/defense_police/3.ogg": {
+      "delivery": "a sharp command with a hard stress on dropping the weapon"
+    },
+    "russian/defense_police/4.ogg": {
+      "delivery": "a clear, restrained sighting report at radio pace"
+    },
+    "russian/defense_police/5.ogg": {
+      "delivery": "a steady, decisive announcement of an arrest in progress"
+    },
+    "russian/defense_police/6.ogg": {
+      "delivery": "a short, urgent call for immediate help"
+    },
+    "russian/defense_police/7.ogg": {
+      "delivery": "a tight, urgent request for backup, clearly enunciated"
+    },
+    "russian/fear/1.ogg": {
+      "delivery": "a loud, breathless cry for help, projected into the distance"
+    },
+    "russian/fear/1_f.ogg": {
+      "delivery": "a loud, breathless cry for help, projected into the distance"
+    },
+    "russian/fear/2.ogg": {
+      "delivery": "a piercing, desperate shout with a strained ending"
+    },
+    "russian/fear/2_f.ogg": {
+      "delivery": "a piercing, desperate shout with a strained ending"
+    },
+    "russian/fear/3.ogg": {
+      "delivery": "a single sharp cry of disbelief and terror"
+    },
+    "russian/fear/3_f.ogg": {
+      "delivery": "a single sharp cry of disbelief and terror"
     },
     "russian/fear/4.ogg": {
-      "text": "Пожалуйста, поЩАди!"
+      "text": "Пожалуйста, поЩАди!",
+      "delivery": "a shaky, close-voiced plea for mercy, with the voice cracking slightly"
+    },
+    "russian/fear/4_f.ogg": {
+      "delivery": "a shaky, close-voiced plea for mercy, with the voice cracking slightly"
+    },
+    "russian/fear/5.ogg": {
+      "delivery": "a breathless, near-tearful plea, with a tight tremor through the line"
+    },
+    "russian/fear/5_f.ogg": {
+      "delivery": "a breathless, near-tearful plea, with a tight tremor through the line"
+    },
+    "russian/fear/6.ogg": {
+      "delivery": "a shocked exclamation that trails off in fear"
+    },
+    "russian/fear/6_f.ogg": {
+      "delivery": "a shocked exclamation that trails off in fear"
+    },
+    "russian/gangster_carjack/1.ogg": {
+      "delivery": "a hard, abrupt bark that demands immediate compliance"
+    },
+    "russian/gangster_carjack/1_f.ogg": {
+      "delivery": "a hard, abrupt bark that demands immediate compliance"
+    },
+    "russian/gangster_carjack/2.ogg": {
+      "delivery": "a sharp first shout followed by a possessive, cocky claim"
+    },
+    "russian/gangster_carjack/2_f.ogg": {
+      "delivery": "a sharp first shout followed by a possessive, cocky claim"
+    },
+    "russian/gangster_carjack/3.ogg": {
+      "delivery": "a low, tightly spoken threat, stressing the consequence"
+    },
+    "russian/gangster_carjack/3_f.ogg": {
+      "delivery": "a low, tightly spoken threat, stressing the consequence"
+    },
+    "russian/gangster_carjack/4.ogg": {
+      "delivery": "a smug, drawn-out thank-you that ends in a contemptuous jab"
+    },
+    "russian/gangster_carjack/4_f.ogg": {
+      "delivery": "a smug, drawn-out thank-you that ends in a contemptuous jab"
+    },
+    "russian/gangster_interrupt/1.ogg": {
+      "delivery": "a low, insinuating question with a faint sneer"
+    },
+    "russian/gangster_interrupt/1_f.ogg": {
+      "delivery": "a low, insinuating question with a faint sneer"
+    },
+    "russian/gangster_interrupt/2.ogg": {
+      "delivery": "a short, irritated snap with a hard finish"
+    },
+    "russian/gangster_interrupt/2_f.ogg": {
+      "delivery": "a short, irritated snap with a hard finish"
+    },
+    "russian/gangster_interrupt/3.ogg": {
+      "delivery": "a curt, low warning with barely contained anger"
+    },
+    "russian/gangster_interrupt/3_f.ogg": {
+      "delivery": "a curt, low warning with barely contained anger"
+    },
+    "russian/gangster_stare_1/1.ogg": {
+      "delivery": "a slow, low challenge with pointed emphasis on being watched"
+    },
+    "russian/gangster_stare_1/1_f.ogg": {
+      "delivery": "a slow, low challenge with pointed emphasis on being watched"
+    },
+    "russian/gangster_stare_1/2.ogg": {
+      "delivery": "a taunting, confrontational question, lingering on the mock friendliness"
+    },
+    "russian/gangster_stare_1/2_f.ogg": {
+      "delivery": "a taunting, confrontational question, lingering on the mock friendliness"
+    },
+    "russian/gangster_stare_2/1.ogg": {
+      "delivery": "a clipped threat in a tight, angry voice"
+    },
+    "russian/gangster_stare_2/1_f.ogg": {
+      "delivery": "a clipped threat in a tight, angry voice"
+    },
+    "russian/gangster_stare_2/2.ogg": {
+      "delivery": "a slow ultimatum, stressing the final chance to leave"
+    },
+    "russian/gangster_stare_2/2_f.ogg": {
+      "delivery": "a slow ultimatum, stressing the final chance to leave"
+    },
+    "russian/give_up/1.ogg": {
+      "delivery": "a hurried, frightened surrender, stumbling over the repeated opening"
+    },
+    "russian/give_up/1_f.ogg": {
+      "delivery": "a hurried, frightened surrender, stumbling over the repeated opening"
+    },
+    "russian/give_up/2.ogg": {
+      "delivery": "a panicked plea that breaks into a clear declaration of surrender"
+    },
+    "russian/give_up/2_f.ogg": {
+      "delivery": "a panicked plea that breaks into a clear declaration of surrender"
+    },
+    "russian/give_up/3.ogg": {
+      "delivery": "a winded admission of defeat, resigned and a little shaken"
+    },
+    "russian/give_up/3_f.ogg": {
+      "delivery": "a winded admission of defeat, resigned and a little shaken"
+    },
+    "russian/give_up/4.ogg": {
+      "delivery": "a strained, rising surrender, with a sharp lift on the last words"
+    },
+    "russian/give_up/4_f.ogg": {
+      "delivery": "a strained, rising surrender, with a sharp lift on the last words"
+    },
+    "russian/medic_cannot_save/1.ogg": {
+      "delivery": "a soft, compassionate apology with a short pause before the bad news"
+    },
+    "russian/medic_cannot_save/1_f.ogg": {
+      "delivery": "a soft, compassionate apology with a short pause before the bad news"
+    },
+    "russian/medic_cannot_save/2.ogg": {
+      "delivery": "a quiet clinical check followed by a regretful, lower admission"
+    },
+    "russian/medic_cannot_save/2_f.ogg": {
+      "delivery": "a quiet clinical check followed by a regretful, lower admission"
+    },
+    "russian/medic_cannot_save/3.ogg": {
+      "delivery": "a steady, grave statement with a brief pause before explaining the injuries"
+    },
+    "russian/medic_cannot_save/3_f.ogg": {
+      "delivery": "a steady, grave statement with a brief pause before explaining the injuries"
+    },
+    "russian/medic_cannot_save/4.ogg": {
+      "delivery": "a restrained, matter-of-fact verdict followed by a firm request to call police"
+    },
+    "russian/medic_cannot_save/4_f.ogg": {
+      "delivery": "a restrained, matter-of-fact verdict followed by a firm request to call police"
+    },
+    "russian/police_arrest_order/1.ogg": {
+      "delivery": "a sharp initial bark followed by a harder punch on the final word"
+    },
+    "russian/police_arrest_order/2.ogg": {
+      "delivery": "a forceful, even command, with the two instructions spoken distinctly"
+    },
+    "russian/police_arrest_order/3.ogg": {
+      "delivery": "a clipped, unambiguous order with firm downward intonation"
+    },
+    "russian/police_arrest_order/4.ogg": {
+      "delivery": "a loud two-part order, with a quick beat between commands"
+    },
+    "russian/police_arrest_order/5.ogg": {
+      "delivery": "an irritated repeat order with hard stress on the demand already made"
+    },
+    "russian/police_arrest_warning/1.ogg": {
+      "delivery": "a sudden, sharply projected warning, ending abruptly"
+    },
+    "russian/police_arrest_warning/2.ogg": {
+      "delivery": "a steady, stern command with pointed emphasis on staying put"
+    },
+    "russian/police_arrest_warning/3.ogg": {
+      "delivery": "a loud opening bark followed by a clear, forceful demand to show hands"
+    },
+    "russian/police_arrest_warning/4.ogg": {
+      "delivery": "a low, deliberately calming opening followed by a tight warning to stay still"
+    },
+    "russian/police_arrested/1.ogg": {
+      "delivery": "a level, clipped confirmation across the radio"
+    },
+    "russian/police_arrested/2.ogg": {
+      "delivery": "a composed custody report, easing slightly on the all-clear"
+    },
+    "russian/police_arrested/3.ogg": {
+      "delivery": "a short, businesslike confirmation with an assured downward finish"
+    },
+    "russian/police_arrested/4.ogg": {
+      "delivery": "a brisk confirmation with a pause before the transport update"
+    },
+    "russian/police_backup/1.ogg": {
+      "delivery": "a breath-tight request for help, with a hard accent on the report of gunfire"
+    },
+    "russian/police_backup/2.ogg": {
+      "delivery": "a rapid, clearly articulated call to dispatch with urgency on the request"
+    },
+    "russian/police_backup/3.ogg": {
+      "delivery": "a strained, urgent call across the radio, rising on the plea for backup"
+    },
+    "russian/police_backup/4.ogg": {
+      "delivery": "a brisk emergency-code call followed by a sharp, clearly enunciated report"
+    },
+    "russian/police_body_arrive/1.ogg": {
+      "delivery": "a level, professional arrival report, with calm authority on the update"
+    },
+    "russian/police_body_arrive/2.ogg": {
+      "delivery": "an even arrival report followed by a polite but firm request for space"
+    },
+    "russian/police_body_arrive/3.ogg": {
+      "delivery": "a grave, clipped report that hardens into a warning"
+    },
+    "russian/police_body_arrive/4.ogg": {
+      "delivery": "a low, composed check-in with a short beat before the assessment"
+    },
+    "russian/police_body_notes/1.ogg": {
+      "delivery": "measured, matter-of-fact dictation with a short pause between statements"
+    },
+    "russian/police_body_notes/2.ogg": {
+      "delivery": "a steady, subdued note read at dictation pace"
+    },
+    "russian/police_body_notes/3.ogg": {
+      "delivery": "a quiet procedural update followed by a firmer, outward-facing warning"
+    },
+    "russian/police_body_notes/4.ogg": {
+      "delivery": "a level, methodical log entry with a short pause between updates"
+    },
+    "russian/police_body_report/1.ogg": {
+      "delivery": "a grave, composed report to dispatch with a clear request at the end"
+    },
+    "russian/police_body_report/2.ogg": {
+      "delivery": "a sober confirmation, followed by a brisk update on securing the scene"
+    },
+    "russian/police_body_report/3.ogg": {
+      "delivery": "a subdued, distinctly articulated report, pausing between the short findings"
+    },
+    "russian/police_body_report/4.ogg": {
+      "delivery": "a grave two-part report with a crisp, professional request at the end"
+    },
+    "russian/police_brawl/1.ogg": {
+      "delivery": "a loud interruption followed by a crisp order to both fighters"
+    },
+    "russian/police_brawl/2.ogg": {
+      "delivery": "a sharp order to stop, followed by a firm, clearly spoken arrest announcement"
+    },
+    "russian/police_combat/1.ogg": {
+      "delivery": "an urgent armed-suspect alert followed by a sharp, decisive announcement"
+    },
+    "russian/police_combat/2.ogg": {
+      "delivery": "an abrupt shout followed by a clearly projected report of gunfire"
+    },
+    "russian/police_combat/3.ogg": {
+      "delivery": "a single loud, clipped warning projected over commotion"
+    },
+    "russian/police_combat/4.ogg": {
+      "delivery": "an alert sighting report followed by a brisk, controlled update"
+    },
+    "russian/police_combat/5.ogg": {
+      "delivery": "a clipped, forceful call with tight radio diction"
+    },
+    "russian/police_combat/6.ogg": {
+      "delivery": "a short, steady shout with hard stress on holding position"
+    },
+    "russian/police_combat/7.ogg": {
+      "delivery": "a tense, tightly paced report followed by a firm order"
+    },
+    "russian/police_combat/8.ogg": {
+      "delivery": "a forceful, sharply enunciated command with a clean finish"
+    },
+    "russian/police_contact/1.ogg": {
+      "delivery": "a sudden, clipped alert followed by a tight, urgent range call"
+    },
+    "russian/police_contact/2.ogg": {
+      "delivery": "a close, startled shout that stresses the suspect's proximity"
+    },
+    "russian/police_contact/3.ogg": {
+      "delivery": "two quick, sharp bursts with matching urgency"
+    },
+    "russian/police_contact/4.ogg": {
+      "delivery": "a single tense, sharply projected close-range alert"
+    },
+    "russian/police_interrupt/1.ogg": {
+      "delivery": "a composed dismissal with the authority of a routine instruction"
+    },
+    "russian/police_interrupt/2.ogg": {
+      "delivery": "a low, cool dismissal with firm stress on the boundary"
+    },
+    "russian/police_interrupt/3.ogg": {
+      "delivery": "a clipped, impersonal command with a flat finish"
+    },
+    "russian/police_luggage_1/1.ogg": {
+      "delivery": "an even, matter-of-fact instruction to move along"
+    },
+    "russian/police_luggage_1/2.ogg": {
+      "delivery": "a sharp opening hail followed by a firm, short direction"
+    },
+    "russian/police_luggage_2/1.ogg": {
+      "delivery": "clipped emphasis on the repeat warning, then a firmer order to move"
+    },
+    "russian/police_luggage_2/2.ogg": {
+      "delivery": "a hard, deliberate warning, with stress on its finality"
+    },
+    "russian/police_negotiate_failed/1.ogg": {
+      "delivery": "a stern declaration followed by a short, decisive command"
+    },
+    "russian/police_negotiate_failed/2.ogg": {
+      "delivery": "a tight, frustrated assessment that cuts straight into a firm order"
+    },
+    "russian/police_negotiate_failed/3.ogg": {
+      "delivery": "a grave, urgent assessment followed by a controlled, decisive authorization"
+    },
+    "russian/police_negotiate_hold/1.ogg": {
+      "delivery": "a sharp, urgent stop command followed by a clearly spoken reason"
+    },
+    "russian/police_negotiate_hold/2.ogg": {
+      "delivery": "a hard, immediate warning, with the explanation kept tight and clear"
+    },
+    "russian/police_negotiate_hold/3.ogg": {
+      "delivery": "a quick, alarmed observation ending in a firm stop command"
+    },
+    "russian/police_negotiate_offer/1.ogg": {
+      "delivery": "a steady, projected appeal, firm on both demands and with controlled volume"
+    },
+    "russian/police_negotiate_offer/2.ogg": {
+      "delivery": "a firm opening demand that softens into a measured reassurance"
+    },
+    "russian/police_negotiate_offer/3.ogg": {
+      "delivery": "a patient, deliberate appeal, easing in tone on the peaceful outcome"
+    },
+    "russian/police_negotiate_offer/4.ogg": {
+      "delivery": "an even, de-escalating instruction, with clear stress on letting the hostage leave"
+    },
+    "russian/police_negotiate_warning/1.ogg": {
+      "delivery": "a grave, deliberate final warning followed by a firm demand"
+    },
+    "russian/police_negotiate_warning/2.ogg": {
+      "delivery": "a clipped declaration that the time is up, pressing harder on the demand"
+    },
+    "russian/police_negotiate_warning/3.ogg": {
+      "delivery": "a controlled ultimatum with strong stress on there being one chance left"
+    },
+    "russian/police_officer_down/1.ogg": {
+      "delivery": "a sudden, shocked radio call, clipped and clearly projected"
+    },
+    "russian/police_officer_down/2.ogg": {
+      "delivery": "a strained, disbelieving opening that hardens into a clear distress report"
+    },
+    "russian/police_officer_down/3.ogg": {
+      "delivery": "a sharp casualty alert followed by a tight, urgent request for help"
+    },
+    "russian/police_officer_down/4.ogg": {
+      "delivery": "a grave, urgent call across the radio, stressing the summons to all units"
+    },
+    "russian/police_seize/1.ogg": {
+      "delivery": "a projected identification followed by an urgent, authoritative demand"
+    },
+    "russian/police_seize/2.ogg": {
+      "delivery": "a hard, clipped order with strong stress on immediate compliance"
+    },
+    "russian/police_seize/3.ogg": {
+      "delivery": "a firm, procedural declaration followed by a clear order to step out"
+    },
+    "russian/police_seize/4.ogg": {
+      "delivery": "a curt, assertive order followed by a decisive statement of intent"
+    },
+    "russian/police_siege_abort/1.ogg": {
+      "delivery": "an alarmed first burst followed by a louder, decisive abort order"
+    },
+    "russian/police_siege_abort/2.ogg": {
+      "delivery": "a tense, clipped status report that turns into a quick retreat command"
+    },
+    "russian/police_siege_abort/3.ogg": {
+      "delivery": "two sharp, urgent calls in quick succession"
+    },
+    "russian/police_siege_breach/1.ogg": {
+      "delivery": "two tight, equally forceful bursts with a quick beat between them"
+    },
+    "russian/police_siege_breach/2.ogg": {
+      "delivery": "a sharply projected alert followed by a brisk, decisive announcement"
+    },
+    "russian/police_siege_breach/3.ogg": {
+      "delivery": "a controlled preparation call, with emphasis on being ready"
+    },
+    "russian/police_siege_breach/4.ogg": {
+      "delivery": "a low countdown-like cue, a short beat, then a sharp release on the final word"
+    },
+    "russian/police_siege_clear/1.ogg": {
+      "delivery": "a composed status report with a clean pause before the all-clear"
+    },
+    "russian/police_siege_clear/2.ogg": {
+      "delivery": "a level, assured radio confirmation at a measured pace"
+    },
+    "russian/police_siege_clear/3.ogg": {
+      "delivery": "a clipped report with a short, definitive all-clear at the end"
+    },
+    "russian/police_siege_grenade/1.ogg": {
+      "delivery": "two quick, forcefully projected warnings, louder on the second burst"
+    },
+    "russian/police_siege_grenade/2.ogg": {
+      "delivery": "a brisk announcement followed immediately by a harder warning"
+    },
+    "russian/police_siege_grenade/3.ogg": {
+      "delivery": "a sharp alert with a clear, urgent stress on taking cover"
+    },
+    "russian/police_siege_grenade/4.ogg": {
+      "delivery": "a short, forceful field call with clipped diction"
+    },
+    "russian/police_siege_manhack/1.ogg": {
+      "delivery": "a brisk, clearly projected deployment call"
+    },
+    "russian/police_siege_manhack/2.ogg": {
+      "delivery": "a focused deployment update that hardens into a warning to hold fire"
+    },
+    "russian/police_siege_manhack/3.ogg": {
+      "delivery": "a controlled status update with a measured, deliberate follow-up"
+    },
+    "russian/police_siege_manhack/4.ogg": {
+      "delivery": "a brisk deployment report with a firm stress on staying alert"
+    },
+    "russian/police_siege_position/1.ogg": {
+      "delivery": "a low, controlled order with clipped emphasis on staying alert"
+    },
+    "russian/police_siege_position/2.ogg": {
+      "delivery": "a quiet, firm command with a deliberate stress on waiting for the signal"
+    },
+    "russian/police_siege_position/3.ogg": {
+      "delivery": "a low, measured order that holds the tension through the pause"
+    },
+    "russian/police_siege_position/4.ogg": {
+      "delivery": "a tight command followed by a low, steely assurance"
+    },
+    "russian/police_siege_withdraw/1.ogg": {
+      "delivery": "a quiet, watchful observation followed by a composed stand-down"
+    },
+    "russian/police_siege_withdraw/2.ogg": {
+      "delivery": "a restrained, disappointed report followed by a calm withdrawal update"
+    },
+    "russian/police_siege_withdraw/3.ogg": {
+      "delivery": "a short, level report with a clipped stand-down at the end"
+    },
+    "russian/police_squad_column/1.ogg": {
+      "delivery": "a controlled report followed by a calm, crisp movement order"
+    },
+    "russian/police_squad_column/2.ogg": {
+      "delivery": "a clipped formation cue followed by a firm push to move"
+    },
+    "russian/police_squad_column/3.ogg": {
+      "delivery": "a wary observation with a steady instruction to stay close"
+    },
+    "russian/police_squad_line/1.ogg": {
+      "delivery": "two crisp, projected formation commands with a short beat between them"
+    },
+    "russian/police_squad_line/2.ogg": {
+      "delivery": "a brisk formation cue followed by an alert, sharply spoken reminder"
+    },
+    "russian/police_squad_line/3.ogg": {
+      "delivery": "a single crisp field order with an even, decisive finish"
+    },
+    "russian/police_squad_rear/1.ogg": {
+      "delivery": "a sharp burst of pain followed by a breath-tight retreat report"
+    },
+    "russian/police_squad_rear/2.ogg": {
+      "delivery": "a strained but controlled radio report, with a quick breath between clauses"
+    },
+    "russian/police_squad_rear/3.ogg": {
+      "delivery": "a hard request for cover followed by a pained, breathless admission"
+    },
+    "russian/police_squad_wedge/1.ogg": {
+      "delivery": "a clear formation call followed by a decisive, clipped command"
+    },
+    "russian/police_squad_wedge/2.ogg": {
+      "delivery": "a sharp opening cue followed by an urgent, clearly articulated order"
+    },
+    "russian/police_squad_wedge/3.ogg": {
+      "delivery": "a hard formation cue followed by three rapid, increasingly urgent beats"
+    },
+    "russian/police_stare_1/1.ogg": {
+      "delivery": "a controlled, official-sounding question with a guarded lift"
+    },
+    "russian/police_stare_1/2.ogg": {
+      "delivery": "a short, level instruction with a firm downward finish"
+    },
+    "russian/police_stare_2/1.ogg": {
+      "delivery": "a slow, stern warning followed by a curt dismissal"
+    },
+    "russian/police_stare_2/2.ogg": {
+      "delivery": "a low, firm warning with emphasis on having already asked"
+    },
+    "russian/police_surrender/1.ogg": {
+      "delivery": "a sharp observation that snaps into an urgent order to hold fire"
+    },
+    "russian/police_surrender/2.ogg": {
+      "delivery": "a loud stop command followed by a firm instruction, with a clear pause"
+    },
+    "russian/police_surrender/3.ogg": {
+      "delivery": "a deliberate ultimatum followed by a sharply projected demand"
+    },
+    "russian/police_surrender/4.ogg": {
+      "delivery": "a clear, urgent stop command followed by a controlled arrest update"
+    },
+    "russian/police_target_down/1.ogg": {
+      "delivery": "a level, clipped sighting confirmation, with tension easing at the end"
+    },
+    "russian/police_target_down/2.ogg": {
+      "delivery": "a brief, composed radio confirmation with a firm finish"
+    },
+    "russian/police_target_down/3.ogg": {
+      "delivery": "a steady status report followed by a more sharply accented stop command"
+    },
+    "russian/police_target_lost/1.ogg": {
+      "delivery": "a tight, controlled radio report with contained concern"
+    },
+    "russian/police_target_lost/2.ogg": {
+      "delivery": "a quick, frustrated question followed by a sharp search order"
+    },
+    "russian/police_target_lost/3.ogg": {
+      "delivery": "a wary but composed status report, with a firm final reminder"
+    },
+    "russian/stare_1/1.ogg": {
+      "delivery": "an uneasy, guarded question with an edge of irritation"
+    },
+    "russian/stare_1/1_f.ogg": {
+      "delivery": "an uneasy, guarded question with an edge of irritation"
+    },
+    "russian/stare_1/2.ogg": {
+      "delivery": "a cautiously puzzled question, with a brief, guarded lift"
+    },
+    "russian/stare_1/2_f.ogg": {
+      "delivery": "a cautiously puzzled question, with a brief, guarded lift"
+    },
+    "russian/stare_1/3.ogg": {
+      "delivery": "an awkward, self-conscious question with a light upward inflection"
+    },
+    "russian/stare_1/3_f.ogg": {
+      "delivery": "an awkward, self-conscious question with a light upward inflection"
+    },
+    "russian/stare_1/4.ogg": {
+      "delivery": "a politely guarded question, testing why the listener is staring"
+    },
+    "russian/stare_1/4_f.ogg": {
+      "delivery": "a politely guarded question, testing why the listener is staring"
+    },
+    "russian/stare_2/1.ogg": {
+      "delivery": "a sharp protest, anger breaking through the discomfort"
+    },
+    "russian/stare_2/1_f.ogg": {
+      "delivery": "a sharp protest, anger breaking through the discomfort"
+    },
+    "russian/stare_2/2.ogg": {
+      "delivery": "a clear warning with a firmer, harder demand for distance"
+    },
+    "russian/stare_2/2_f.ogg": {
+      "delivery": "a clear warning with a firmer, harder demand for distance"
+    },
+    "russian/stare_2/3.ogg": {
+      "delivery": "a low, impatient threat that lands hard on the consequence"
+    },
+    "russian/stare_2/3_f.ogg": {
+      "delivery": "a low, impatient threat that lands hard on the consequence"
+    },
+    "russian/watch_incident/1.ogg": {
+      "delivery": "a hushed gasp followed by a shaky, disbelieving question"
+    },
+    "russian/watch_incident/1_f.ogg": {
+      "delivery": "a hushed gasp followed by a shaky, disbelieving question"
+    },
+    "russian/watch_incident/2.ogg": {
+      "delivery": "a loud, urgent call for someone nearby to get an ambulance"
+    },
+    "russian/watch_incident/2_f.ogg": {
+      "delivery": "a loud, urgent call for someone nearby to get an ambulance"
+    },
+    "russian/watch_incident/3.ogg": {
+      "delivery": "a startled, bewildered question, looking for an explanation"
+    },
+    "russian/watch_incident/3_f.ogg": {
+      "delivery": "a startled, bewildered question, looking for an explanation"
+    },
+    "russian/watch_incident/4.ogg": {
+      "delivery": "a queasy, subdued admission that fades at the end"
+    },
+    "russian/watch_incident/4_f.ogg": {
+      "delivery": "a queasy, subdued admission that fades at the end"
+    },
+    "russian/watch_incident/5.ogg": {
+      "delivery": "a tense, searching question projected to the crowd"
+    },
+    "russian/watch_incident/5_f.ogg": {
+      "delivery": "a tense, searching question projected to the crowd"
+    },
+    "russian/watch_incident/6.ogg": {
+      "delivery": "a firm, raised voice making room for the injured person"
+    },
+    "russian/watch_incident/6_f.ogg": {
+      "delivery": "a firm, raised voice making room for the injured person"
     }
   },
   "profiles": {
     "role/call_911/0/male": {
-      "seed": 231,
-      "use_default_prompt": false,
-      "direction": "The agitated voice of a grown man, panic, a shout."
+      "seed": 1337
     },
     "role/call_911/0/female": {
-      "seed": 34,
-      "use_default_prompt": false,
-      "direction": "The agitated voice of a grown woman, panic, a shout."
+      "seed": 34
     },
     "role/calm/0/male": {
       "seed": 137
@@ -73,59 +2634,37 @@
     },
     "role/brawl_lose/0/male": {
       "seed": 454,
-      "engine": "qwen",
-      "use_default_prompt": false,
-      "direction": "A man’s alarmed cry"
+      "engine": "qwen"
     },
     "role/brawl_lose/0/female": {
-      "seed": 42,
-      "use_default_prompt": false,
-      "direction": "A female alarmed cry"
+      "seed": 42
     },
     "role/brawl_win/0/male": {
-      "seed": 137,
-      "use_default_prompt": false,
-      "direction": "The voice of an angry adult man"
+      "seed": 137
     },
     "role/brawl_start/0/female": {
-      "seed": 99,
-      "use_default_prompt": false,
-      "direction": "An angry female. Snaps at others. Rage. Fury."
+      "seed": 99
     },
     "role/conv_car_scratch/1/male": {
       "seed": 77
     },
     "role/conv_car_scratch/1/female": {
-      "seed": 23,
-      "use_default_prompt": false,
-      "direction": "An angry, aggressive woman"
+      "seed": 22
     },
     "role/conv_football/3/male": {
       "seed": 44
     },
     "role/conv_car_scratch/2/male": {
-      "seed": 77
+      "seed": 44
     },
     "role/conv_gangster_deal/1/male": {
       "seed": 123
     },
     "role/conv_gangster_extort/1/male": {
-      "seed": 55,
-      "use_default_prompt": false,
-      "direction": "A maniacal criminal threatens his victim and mocks them."
+      "seed": 55
     },
     "role/conv_gangster_extort/2/male": {
-      "seed": 77,
-      "use_default_prompt": false,
-      "direction": "A frightened adult man asks for help in a panic."
-    },
-    "role/conv_gangster_insult/1/male": {
-      "use_default_prompt": false,
-      "direction": "The criminal, a bandit, speaks in an irritated manner."
-    },
-    "role/conv_gangster_insult/2/male": {
-      "use_default_prompt": false,
-      "direction": "An irritated adult man"
+      "seed": 77
     },
     "role/conv_gangster_turf/2/male": {
       "use_default_prompt": true,
@@ -134,7 +2673,7 @@
     },
     "role/conv_gangster_turf/1/male": {
       "use_default_prompt": false,
-      "direction": "A man’s calm, deep, rough voice",
+      "direction": "Low, slightly rough timbre.",
       "seed": 222
     },
     "role/conv_gossip/1/male": {
@@ -143,7 +2682,7 @@
     "role/conv_police_gangster/1/male": {
       "use_default_prompt": true,
       "direction": "A man’s persistent, gruff voice",
-      "seed": 66
+      "seed": 12
     },
     "role/conv_police_gangster_calm/1/male": {
       "seed": 77,
@@ -159,20 +2698,10 @@
       "seed": 753
     },
     "role/conv_gangster_extort/2/female": {
-      "use_default_prompt": false,
-      "direction": "A frightened adult woman",
       "seed": 77
-    },
-    "role/conv_gangster_extort/1/female": {
-      "use_default_prompt": false,
-      "direction": "An adult, malicious woman—a maniac, criminal, and raider—extorting money from a victim."
     },
     "role/conv_gangster_insult/2/female": {
       "seed": 44
-    },
-    "role/conv_gangster_insult/1/female": {
-      "use_default_prompt": false,
-      "direction": "Aggressive female bandit"
     },
     "role/conv_gangster_turf/1/female": {
       "seed": 56
@@ -190,9 +2719,7 @@
       "seed": 47
     },
     "role/conv_lost_dog/1/female": {
-      "seed": 13,
-      "use_default_prompt": false,
-      "direction": "An agitated adult woman"
+      "seed": 13
     },
     "role/conv_medic_check/1/female": {
       "seed": 34
@@ -200,55 +2727,31 @@
     "role/conv_medic_check/2/female": {
       "seed": 66
     },
-    "role/conv_police_gangster/2/female": {
-      "use_default_prompt": false,
-      "direction": "A female criminal threatens the police"
-    },
     "role/conv_rain/1/female": {
       "seed": 96
     },
     "role/conv_rain/2/female": {
-      "seed": 66,
-      "use_default_prompt": false,
-      "direction": "A woman’s indignant exclamation"
+      "seed": 66
     },
     "role/conv_rain/3/female": {
-      "seed": 77,
-      "use_default_prompt": false,
-      "direction": "A woman’s mocking voice"
+      "seed": 77
     },
     "role/conv_gangster_deal/2/male": {
       "seed": 456
     },
     "role/conv_lost_dog/1/male": {
-      "seed": 66,
-      "use_default_prompt": false,
-      "direction": "An agitated adult man"
+      "seed": 66
     },
     "role/conv_lost_dog/2/male": {
       "seed": 23
     },
-    "role/conv_iron/1/female": {
-      "use_default_prompt": false,
-      "direction": "An agitated adult woman"
-    },
-    "role/conv_iron/1/male": {
-      "use_default_prompt": false,
-      "direction": "An agitated adult man"
-    },
     "role/conv_prices/2/male": {
-      "use_default_prompt": false,
-      "direction": "The man speaks with disappointment.",
       "seed": 77
     },
     "role/conv_prices/1/male": {
-      "use_default_prompt": false,
-      "direction": "The man speaks with displeasure.",
       "seed": 54
     },
     "role/conv_prices/2/female": {
-      "use_default_prompt": false,
-      "direction": "The woman speaks with displeasure.",
       "seed": 78
     },
     "role/conv_prices/1/female": {
@@ -256,28 +2759,34 @@
       "direction": "The woman speaks indignantly"
     },
     "role/conv_rain/2/male": {
-      "use_default_prompt": false,
-      "direction": "A man’s exclamation of dissatisfaction",
       "seed": 77
     },
     "role/brawl_start/0/male": {
-      "use_default_prompt": false,
-      "direction": "An angry man. Snaps at others. Rage. Fury.",
       "seed": 65
-    },
-    "role/brawl_win/0/female": {
-      "use_default_prompt": false,
-      "direction": "The voice of an angry adult woman"
     },
     "role/fear/0/male": {
       "use_default_prompt": false,
-      "direction": "The cry of a frightened grown man. A deep, gruff voice.",
+      "direction": "Low, lightly gruff timbre.",
       "seed": 212
     },
     "role/fear/0/female": {
-      "use_default_prompt": false,
-      "direction": "The scream of a frightened adult woman.",
       "seed": 65
+    },
+    "role/conv_football/2/male": {
+      "seed": 32
+    },
+    "role/conv_gangster_deal/2/female": {
+      "seed": 112
+    },
+    "role/conv_gangster_deal/1/female": {
+      "seed": 33,
+      "use_default_prompt": true
+    },
+    "role/conv_gangster_turf/2/female": {
+      "seed": 12
+    },
+    "role/conv_police_directions/1/female": {
+      "seed": 13
     }
   },
   "bindings": {},
