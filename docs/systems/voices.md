@@ -64,10 +64,14 @@ Mono Ogg Vorbis, 44.1 kHz, about 20 KB a clip.
 
 For local Qwen and XTTS editing, run `tools/local-voice/Edit voices.bat`. A voice profile sets the engine,
 Qwen seed and prompt, or XTTS voice for all of a character's lines in a scene or a set of variants.
+To restart the editor, close its server window before launching it again on the same port.
 Each line can have an English Qwen delivery cue for the selected language and voice variant.
-Qwen synthesizes each character's lines for the scene or set together in one take. Delivery cues refer
-to the corresponding paragraphs in the shared instruction.
-The editor can audition a scene in speaking order, using current recordings for any new clips still in progress.
+In dialogues, Qwen synthesizes each character's lines in one take. Delivery cues refer to the corresponding
+paragraphs in that take. Qwen synthesizes each standalone variant separately and uses that variant's own prompt.
+The editor can audition a scene from the selected line to the end in speaking order, using current recordings for
+any new clips still in progress.
+In Variants, you can play the selected line or listen to the available variants from the selection to the end of the list.
+Use **Build selected line** to install a single variant, or **Build variants** to install the set.
 The cut editor lets you adjust the boundaries of a Qwen take and audition only the selected ranges.
 Use **Select for removal** to mark a section on the waveform or enter its start and end times.
 **Remove selection** closes the gap and moves the clip boundaries with it. Saving keeps these edits
@@ -81,15 +85,16 @@ independently of the subtitle. The editor keeps the active tab, filters and sele
 so reloading returns to the same selection. Generated police audio uses the Metrocop filter by default. Choose a filter
 in the profile, folder, group or line settings. The Engines tab opens the selected character's engine. The XTTS
 section sets the voice and profile filter. The Qwen section sets the prompts and the default dxRevive Pro preset
-and strength. The cut editor compares the same saved take with and without dxRevive Pro and applies the
-chosen processing when exporting clips. See `tools/local-voice/README.md` in the repository for setup.
+and strength. The cut editor compares the same saved take with and without dxRevive Pro. For final installation,
+Metrocop processes the continuous take before cutting it into clips. The radio click and static are added to each
+finished clip at their own level after speech normalization. See `tools/local-voice/README.md` in the repository for setup.
 
 Enable forced synthesis for the next preview or build to regenerate speech from the selected settings.
 The editor shows clip progress and plays a completion, warning or error sound. Qwen exports use the cut
 boundaries and preserve the recorded pace and pitch unless an audio effect is selected. Export older clips
 again from the saved takes to replace earlier speed or pitch adjustments.
 
-**Build scene** installs OGG files under `sound/bgn_local_voice/editor/`. With the local client hook installed,
-`bgn_cl_local_voice_bank editor` selects the editor bank. Missing entries fall back to Qwen and then to the
-original clip. Local voice banks, caches and the installed client hook are excluded from Git and Workshop
-builds. Subtitle exports go in `lua/background_npcs_core/config/replics/language/subtitles.lua` and can be tracked.
+**Build scene** saves OGG files under `tools/local-voice/banks/editor/`. The editor reads missing entries
+from the selected engine's bank or the original clips. Local banks are excluded from Git and Workshop builds.
+Garry's Mod does not load the banks under `tools/`. Subtitle exports go in
+`lua/background_npcs_core/config/replics/language/subtitles.lua` and can be tracked.

@@ -273,10 +273,12 @@ dialog::backdrop { background: #080b10ba }
             <button id="listenActor" data-icon="prepare">Подготовить дубль персонажа</button>
             <button id="editCuts" data-icon="cut">Нарезка</button>
             <button id="buildActor" data-icon="install">Собрать персонажа</button>
+            <button id="buildSelectedVariant" data-icon="install" hidden>Собрать выбранную реплику</button>
           </div>
           <div id="scenePlayback" class="row" role="group" aria-label="Сцена">
             <small id="scenePlaybackTitle">Сцена</small>
             <button id="playScene" data-icon="play">Слушать сцену по порядку</button>
+            <button id="playSelectedVariant" data-icon="play" hidden>Проиграть выбранную реплику</button>
             <button id="previewScene" data-icon="prepare">Подготовить новые дубли сцены</button>
             <button id="buildScene" class="primary" data-icon="install">Собрать сцену</button>
             <label class="row" id="sceneCurrentOnlyLabel" hidden><input id="sceneCurrentOnly" type="checkbox"> Только текущие</label>
@@ -827,7 +829,7 @@ function batchSelection() {
 function renderSelection(paths) {
   const chosen = new Set(paths.filter(path => !rowsByPath.get(path)?.builtin));
   const actorKeys = new Set([...chosen].map(path => rowsByPath.get(path))
-    .filter(row => rowOptions(row).engine === 'qwen').map(row => `${row.language}/${row.cast}`));
+    .filter(row => row.role && rowOptions(row).engine === 'qwen').map(row => `${row.language}/${row.cast}`));
   for (const row of rows) {
     if (!row.builtin && actorKeys.has(`${row.language}/${row.cast}`)) chosen.add(row.path);
   }
@@ -1004,8 +1006,13 @@ for (const id of ['current', 'take']) {
   player.onerror = () => { player.hidden = true; };
 }
 
+function cutRows(role = activeRole) {
+  const rows = actorRows(role);
+  return role === 0 ? rows.filter(row => row.path === sceneLine) : rows;
+}
+
 function selectedTake(role = activeRole) {
-  const selected = actorRows(role);
+  const selected = cutRows(role);
   if (!selected.length || rowOptions(selected[0]).engine !== 'qwen') return;
   return previewTakes.find(item => item.clips.length === selected.length &&
     item.clips.every((path, index) => path === selected[index].path));
@@ -1055,9 +1062,10 @@ function drawScene() {
   const voice = rowOptions(variant);
   $('openSceneVoice').textContent = voice.engine === 'qwen' ? `Seed Qwen · ${voice.seed}` : 'Голос XTTS';
   const take = selectedTake();
-  $('editCuts').hidden = voice.engine !== 'qwen';
+  $('editCuts').hidden = rowOptions(cutRows()[0] ?? variant).engine !== 'qwen';
   $('editCuts').disabled = running;
-  iconLabel($('editCuts'), take ? 'Открыть нарезку персонажа' : 'Подготовить дорожку и открыть нарезку');
+  iconLabel($('editCuts'), take ? activeRole === 0 ? 'Открыть нарезку реплики' : 'Открыть нарезку персонажа'
+    : 'Подготовить дорожку и открыть нарезку');
   const cutButtons = actors.flatMap(([role]) => {
     const pending = selectedTake(role);
     if (!pending?.split_error) return [];
@@ -1105,6 +1113,10 @@ function drawScene() {
   $('sceneDelivery').value = settings.clips[line?.path]?.delivery ?? '';
   if (line) filterForm('sceneFilter', settings.clips[line.path], rowOptions(line).filter);
   $('listenActor').disabled = $('buildActor').disabled = running || !selected.length;
+  $('buildSelectedVariant').hidden = activeRole !== 0;
+  $('buildSelectedVariant').disabled = running || !line || line.builtin;
+  iconLabel($('listenActor'), activeRole === 0 ? 'Подготовить варианты' : 'Подготовить дубль персонажа', 'prepare');
+  iconLabel($('buildActor'), activeRole === 0 ? 'Собрать варианты' : 'Собрать персонажа', 'install');
   $('buildScene').disabled = running;
   $('previewScene').hidden = $('buildScene').hidden = !first.role;
   $('scenePlaybackTitle').textContent = first.role ? 'Сцена' : 'Реплика';
@@ -1119,8 +1131,10 @@ function sceneOrder() {
   return [...new Set(sceneRows().map(castRole))].flatMap(actorRows).sort((a, b) => a.number - b.number);
 }
 
-function playbackQueue() {
-  const rows = activeRole === 0 ? actorRows(activeRole).filter(row => row.path === sceneLine) : sceneOrder();
+function playbackQueue(single = false) {
+  let rows = single ? actorRows(activeRole).filter(row => row.path === sceneLine) : sceneOrder();
+  const start = rows.findIndex(row => row.path === sceneLine);
+  if (start > 0) rows = rows.slice(start);
   const queue = rows.map(row => ({path: row.path, number: row.number, prepared: previewReady(row),
     recorded: sceneAudio[rowOptions(row).engine]?.includes(row.path) === true}));
   const canCompare = queue.some(clip => clip.prepared) && queue.every(clip => clip.recorded);
@@ -1131,15 +1145,25 @@ function playbackQueue() {
 }
 
 function showPlayback(note) {
-  const button = $('playScene');
   const {clips, canCompare} = playbackQueue();
+  const variants = activeRole === 0;
+  const selected = variants ? playbackQueue(true) : null;
   const missing = clips.filter(clip => !clip.available);
   const prepared = clips.filter(clip => clip.preview).length;
-  $('sceneCurrentOnlyLabel').hidden = !canCompare;
-  if (!canCompare) $('sceneCurrentOnly').checked = false;
-  iconLabel(button, playback ? 'Остановить воспроизведение' :
-    activeRole === 0 ? 'Слушать выбранную реплику' : 'Слушать сцену по порядку', playback ? 'stop' : 'play');
-  button.disabled = !playback && (running || !clips.length || missing.length > 0);
+  const compare = canCompare || selected?.canCompare;
+  $('sceneCurrentOnlyLabel').hidden = !compare;
+  if (!compare) $('sceneCurrentOnly').checked = false;
+  const stopAll = playback && !playback.single;
+  const stopSingle = playback?.single;
+  iconLabel($('playScene'), stopAll ? 'Остановить воспроизведение' :
+    variants ? 'Проиграть все варианты' : 'Слушать сцену по порядку', stopAll ? 'stop' : 'play');
+  $('playScene').disabled = !stopAll && (running || !clips.length ||
+    (variants ? missing.length === clips.length : missing.length > 0));
+  const singleButton = $('playSelectedVariant');
+  singleButton.hidden = !variants;
+  iconLabel(singleButton, stopSingle ? 'Остановить воспроизведение' : 'Проиграть выбранную реплику',
+    stopSingle ? 'stop' : 'play');
+  singleButton.disabled = !stopSingle && (running || !selected?.clips[0]?.available);
   $('previewScene').disabled = running;
   $('playbackInfo').textContent = note ?? (playback ? `Реплика ${playback.index + 1} из ${playback.queue.length}`
     : missing.length ? `Нет аудио для ${missing.length === 1 ? 'реплики' : 'реплик'} ${missing.map(clip => clip.number).join(', ')}.`
@@ -1186,13 +1210,18 @@ async function playTurn(sequence) {
   catch (error) { if (playback === sequence) stopPlayback(error.message); }
 }
 
-action('playScene', () => {
-  if (playback) { stopPlayback(); return; }
-  const {clips: queue} = playbackQueue();
-  if (!queue.length || queue.some(clip => !clip.available)) return;
-  playback = {queue, index: 0};
+function startPlayback(single) {
+  if (playback?.single === single) { stopPlayback(); return; }
+  const {clips} = playbackQueue(single);
+  const queue = activeRole === 0 ? clips.filter(clip => clip.available) : clips;
+  if (running || !queue.length || queue.some(clip => !clip.available)) return;
+  stopPlayback();
+  playback = {queue, index: 0, single};
   return playTurn(playback);
-});
+}
+
+action('playScene', () => startPlayback(false));
+action('playSelectedVariant', () => startPlayback(true));
 $('sceneCurrentOnly').onchange = () => { stopPlayback(); showPlayback(); };
 
 function showEffective() {
@@ -1226,8 +1255,9 @@ function drawClip() {
   $('clipFilterLabel').hidden = !local;
   filterForm('clipFilter', local, scope === 'clips' && current ? rowOptions(current).filter : undefined);
   $('preview').disabled = running || !current || current.builtin;
-  const shared = current && rowOptions(current).engine === 'qwen';
-  $('clipDelivery').parentElement.hidden = !shared || current.builtin || scope !== 'clips';
+  const qwen = current && rowOptions(current).engine === 'qwen';
+  const shared = qwen && current.role;
+  $('clipDelivery').parentElement.hidden = !qwen || current.builtin || scope !== 'clips';
   $('clipDelivery').value = scope === 'clips' ? local?.delivery ?? '' : '';
   iconLabel($('preview'), shared ? 'Предпрослушать персонажа' : 'Предпрослушать');
   iconLabel($('buildClip'), shared && !current.builtin
@@ -1404,11 +1434,8 @@ async function watch() {
   const cutRequest = pendingCut;
   pendingCut = undefined;
   if (cutRequest && !$('scenesPanel').hidden) {
-    const actor = actorRows(activeRole);
-    if (actor[0]?.path === cutRequest.anchor && rowOptions(actor[0]).engine === 'qwen') {
-      const take = selectedTake();
-      if (take && !status.error) return openCuts(take);
-    }
+    const take = selectedTake();
+    if (take?.anchor === cutRequest.anchor && !status.error) return openCuts(take);
   }
   if (job?.scene && job.scene === activeScene && !$('scenesPanel').hidden) {
     const take = cuts.find(item => rowsByPath.get(item.anchor).folder === activeScene);
@@ -1573,7 +1600,7 @@ function selectCut(take) {
 }
 action('editCuts', () => {
   if (running) return;
-  const paths = actorRows(activeRole).map(row => row.path);
+  const paths = cutRows().map(row => row.path);
   const take = selectedTake();
   if (take) return openCuts(take);
   return render(paths, true, {anchor: paths[0]});
@@ -1582,6 +1609,7 @@ action('buildActor', () => {
   const paths = actorRows(activeRole).map(row => row.path);
   return render(paths, false);
 });
+action('buildSelectedVariant', () => render([sceneLine], false));
 action('buildScene', () => render(sceneOrder().map(row => row.path), false));
 action('buildClip', () => render([current.path], false));
 action('build', () => render(batchSelection().paths, false));

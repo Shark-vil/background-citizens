@@ -49,7 +49,29 @@ def restore_wave(source, dest, dxrevive):
     sf.write(dest, restored, rate, subtype="PCM_16")
 
 
-def encode_speech(samples, rate, effect, raw, encoded, *, dxrevive=None):
+def filter_radio_take(samples, rate, work, dxrevive):
+    source = work / "take.wav"
+    sf.write(source, samples, rate, subtype="PCM_16")
+    if dxrevive:
+        restored = work / "take.restored.wav"
+        restore_wave(source, restored, dxrevive)
+        source = restored
+    filtered = work / "take.radio.wav"
+    # Keep cut coordinates on the original sample grid even after the pitch shift.
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-y", "-i", str(source), "-af",
+        f"aresample=24000,{voices.RADIO},{voices.RADIO_LEVEL},aresample={rate},"
+        f"apad=whole_len={len(samples)},atrim=end_sample={len(samples)}",
+        "-c:a", "pcm_f32le", str(filtered),
+    ], check=True)
+    return sf.read(filtered, dtype="float32")[0]
+
+
+def encode_speech(samples, rate, effect, raw, encoded, *, dxrevive=None, radio_filtered=False):
+    if radio_filtered:
+        sf.write(raw, samples, rate, subtype="FLOAT")
+        voices.finish(raw, True, encoded, trim=False, radio_filtered=True)
+        return duration(encoded)
     sf.write(raw, samples, rate, subtype="PCM_16")
     source = raw
     if dxrevive:

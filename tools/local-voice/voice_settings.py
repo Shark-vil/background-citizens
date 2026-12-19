@@ -4,8 +4,7 @@ import json
 
 LOCAL = Path(__file__).resolve().parent
 ROOT = LOCAL.parents[1]
-BANKS = ROOT / "sound" / "bgn_local_voice"
-RUNTIME_HOOK = Path("lua/autorun/client/cl_background_citizens_voice_bank.lua")
+BANKS = LOCAL / "banks"
 SETTINGS = LOCAL / "voice_settings.json"
 ENGINES = ("qwen", "xtts")
 FILTERS = {"none": "Без фильтра", "metrocop": "Метрокоп"}

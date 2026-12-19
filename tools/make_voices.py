@@ -38,6 +38,7 @@ TRIM = ('silenceremove=start_periods=1:start_threshold=-50dB,areverse,'
         'silenceremove=start_periods=1:start_threshold=-50dB,areverse')
 MONO = 'aresample=44100,aformat=sample_fmts=fltp:channel_layouts=mono'
 OGG = ['-ac', '1', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '3']
+RADIO_LEVEL = 'loudnorm=I=-16:TP=-1.5:LRA=11'
 
 
 def is_police(line_id):
@@ -105,15 +106,21 @@ def jobs():
     return out
 
 
-def finish(raw, police, dest, *, trim=True):
+def finish(raw, police, dest, *, trim=True, radio_filtered=False):
     dest.parent.mkdir(parents=True, exist_ok=True)
     if police:
         # click-in, the voice, a burst of static: three branches joined
         trim_filter = f'{TRIM},' if trim else ''
-        graph = (f'[0]{trim_filter}{RADIO},{MONO}[v];'
-                 f'[1]volume=0.2,afade=t=out:st=0.025:d=0.02,{MONO}[a];'
-                 f'[2]highpass=f=900,lowpass=f=4200,afade=t=in:d=0.01,afade=t=out:st=0.05:d=0.17,{MONO}[b];'
-                 '[a][v][b]concat=n=3:v=0:a=1,loudnorm=I=-16:TP=-1.5:LRA=11[o]')
+        speech_filter = '' if radio_filtered else f'{RADIO},'
+        level = '' if radio_filtered else f',{RADIO_LEVEL}'
+        # A prefiltered take was normalized before the radio effects were added.
+        sfx_gain = ',volume=18dB' if radio_filtered else ''
+        static_limit = ',alimiter=limit=0.7:level=false:latency=true' if radio_filtered else ''
+        graph = (f'[0]{trim_filter}{speech_filter}{MONO}[v];'
+                 f'[1]volume=0.2,afade=t=out:st=0.025:d=0.02{sfx_gain},{MONO}[a];'
+                 f'[2]highpass=f=900,lowpass=f=4200,afade=t=in:d=0.01,afade=t=out:st=0.05:d=0.17'
+                 f'{sfx_gain}{static_limit},{MONO}[b];'
+                 f'[a][v][b]concat=n=3:v=0:a=1{level}[o]')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(raw),
                         '-f', 'lavfi', '-i', 'sine=f=1250:d=0.05:sample_rate=44100',
                         '-f', 'lavfi', '-i', 'anoisesrc=d=0.22:c=pink:a=0.4:r=44100',

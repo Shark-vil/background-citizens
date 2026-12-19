@@ -123,7 +123,7 @@ def main():
         dest = args.output / path
         stamp = dest.with_suffix(".sha256")
         jobs.append((line, language, direction, row["police"], dest, stamp, sig, seed, effect))
-        if args.shared_takes:
+        if args.shared_takes and row["role"]:
             cue = options.get("delivery")
             profile_prompt = voice_prompt(settings, {**options, "delivery": None}, language, gender, tone) if cue else direction
             roles[language, row["cast"]].append((row["number"], jobs[-1], profile_prompt, cue))

@@ -1,8 +1,8 @@
-"""Install a generated voice bank inside Background Citizens."""
+"""Copy generated audio to the editor's local voice bank."""
 import argparse
 import shutil
 
-from voice_settings import BANKS, LOCAL, ROOT, RUNTIME_HOOK, is_builtin
+from voice_settings import BANKS, LOCAL, is_builtin
 
 parser = argparse.ArgumentParser()
 parser.add_argument("bank", choices=["qwen", "xtts"])
@@ -19,7 +19,4 @@ for clip in clips:
     temporary = target.with_suffix(".tmp")
     shutil.copyfile(clip, temporary)
     temporary.replace(target)
-hook = ROOT / RUNTIME_HOOK
-hook.parent.mkdir(parents=True, exist_ok=True)
-shutil.copyfile(LOCAL / hook.name, hook)
-print(f"Installed {len(clips)} {args.bank} clips in {destination}")
+print(f"Saved {len(clips)} {args.bank} clips in {destination}")

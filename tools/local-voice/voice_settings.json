@@ -1414,25 +1414,21 @@
       "delivery": "a hesitant, private admission, with a soft trailing finish"
     },
     "russian/calm/16_f.ogg": {
-      "text": "Я должна признаться ей...",
       "delivery": "a hesitant, private admission, with a soft trailing finish"
     },
     "russian/calm/17.ogg": {
       "delivery": "a hesitant, private admission, with a soft trailing finish"
     },
     "russian/calm/17_f.ogg": {
-      "text": "Я должна признаться ему...",
       "delivery": "a hesitant, private admission, with a soft trailing finish"
     },
     "russian/calm/18.ogg": {
-      "text": "Я должен признаться ей...",
       "delivery": "a hesitant, private admission, with a soft trailing finish"
     },
     "russian/calm/18_f.ogg": {
       "delivery": "a hesitant, private admission, with a soft trailing finish"
     },
     "russian/calm/19.ogg": {
-      "text": "Я должен признаться ему...",
       "delivery": "a hesitant, private admission, with a soft trailing finish"
     },
     "russian/calm/19_f.ogg": {
@@ -2042,11 +2038,12 @@
       "delivery": "a single sharp cry of disbelief and terror"
     },
     "russian/fear/4.ogg": {
-      "text": "Пожалуйста, поЩАди!",
+      "text": "Пожалуйста! пощадИИ!",
       "delivery": "a shaky, close-voiced plea for mercy, with the voice cracking slightly"
     },
     "russian/fear/4_f.ogg": {
-      "delivery": "a shaky, close-voiced plea for mercy, with the voice cracking slightly"
+      "delivery": "a shaky, close-voiced plea for mercy, with the voice cracking slightly",
+      "text": "Пожалуйста! пощадИИ!"
     },
     "russian/fear/5.ogg": {
       "delivery": "a breathless, near-tearful plea, with a tight tremor through the line"
@@ -2082,7 +2079,8 @@
       "delivery": "a smug, drawn-out thank-you that ends in a contemptuous jab"
     },
     "russian/gangster_carjack/4_f.ogg": {
-      "delivery": "a smug, drawn-out thank-you that ends in a contemptuous jab"
+      "delivery": "a smug, drawn-out thank-you that ends in a contemptuous jab",
+      "text": "Спасибо за колёса, лошААра!"
     },
     "russian/gangster_interrupt/1.ogg": {
       "delivery": "a low, insinuating question with a faint sneer"
@@ -2148,7 +2146,8 @@
       "delivery": "a strained, rising surrender, with a sharp lift on the last words"
     },
     "russian/give_up/4_f.ogg": {
-      "delivery": "a strained, rising surrender, with a sharp lift on the last words"
+      "delivery": "a strained, rising surrender, with a sharp lift on the last words",
+      "text": "Всё, хватит! Я подняла руки!"
     },
     "russian/medic_cannot_save/1.ogg": {
       "delivery": "a soft, compassionate apology with a short pause before the bad news"
@@ -2376,13 +2375,15 @@
       "delivery": "a grave, urgent call across the radio, stressing the summons to all units"
     },
     "russian/police_seize/1.ogg": {
-      "delivery": "a projected identification followed by an urgent, authoritative demand"
+      "delivery": "a projected identification followed by an urgent, authoritative demand",
+      "text": "Полиция! Мне нужна ваша машина, выходИте!"
     },
     "russian/police_seize/2.ogg": {
       "delivery": "a hard, clipped order with strong stress on immediate compliance"
     },
     "russian/police_seize/3.ogg": {
-      "delivery": "a firm, procedural declaration followed by a clear order to step out"
+      "delivery": "a firm, procedural declaration followed by a clear order to step out",
+      "text": "Машина конфискована, выходИте!"
     },
     "russian/police_seize/4.ogg": {
       "delivery": "a curt, assertive order followed by a decisive statement of intent"
@@ -2532,13 +2533,15 @@
       "delivery": "a steady status report followed by a more sharply accented stop command"
     },
     "russian/police_target_lost/1.ogg": {
-      "delivery": "a tight, controlled radio report with contained concern"
+      "delivery": "a tight, controlled radio report with contained concern",
+      "text": "Подозреваемый пропал ИзВиДУ!"
     },
     "russian/police_target_lost/2.ogg": {
       "delivery": "a quick, frustrated question followed by a sharp search order"
     },
     "russian/police_target_lost/3.ogg": {
-      "delivery": "a wary but composed status report, with a firm final reminder"
+      "delivery": "a wary but composed status report, with a firm final reminder",
+      "text": "Цель вне видимости, будьте начеку!"
     },
     "russian/stare_1/1.ogg": {
       "delivery": "an uneasy, guarded question with an edge of irritation"
@@ -2624,13 +2627,13 @@
       "seed": 1337
     },
     "role/call_911/0/female": {
-      "seed": 34
+      "seed": 44
     },
     "role/calm/0/male": {
-      "seed": 137
+      "seed": 51
     },
     "role/calm/0/female": {
-      "seed": 137
+      "seed": 33
     },
     "role/brawl_lose/0/male": {
       "seed": 454,
@@ -2725,7 +2728,7 @@
       "seed": 34
     },
     "role/conv_medic_check/2/female": {
-      "seed": 66
+      "seed": 33
     },
     "role/conv_rain/1/female": {
       "seed": 96
@@ -2767,10 +2770,10 @@
     "role/fear/0/male": {
       "use_default_prompt": false,
       "direction": "Low, lightly gruff timbre.",
-      "seed": 212
+      "seed": 97
     },
     "role/fear/0/female": {
-      "seed": 65
+      "seed": 344
     },
     "role/conv_football/2/male": {
       "seed": 32
@@ -2787,6 +2790,45 @@
     },
     "role/conv_police_directions/1/female": {
       "seed": 13
+    },
+    "role/police_body_notes/0/male": {
+      "seed": 13
+    },
+    "role/police_body_report/0/male": {
+      "seed": 42
+    },
+    "role/police_seize/0/male": {
+      "seed": 42
+    },
+    "role/police_target_down/0/male": {
+      "seed": 23
+    },
+    "role/police_target_lost/0/male": {
+      "seed": 22
+    },
+    "role/conv_gangster_insult/1/female": {
+      "seed": 55
+    },
+    "role/conv_interrupt/0/female": {
+      "seed": 55
+    },
+    "role/police_arrest_warning/0/male": {
+      "seed": 12
+    },
+    "role/police_officer_down/0/male": {
+      "seed": 21
+    },
+    "role/stare_2/0/female": {
+      "seed": 22
+    },
+    "role/defense_police/0/male": {
+      "seed": 44
+    },
+    "role/police_arrest_order/0/male": {
+      "seed": 44
+    },
+    "role/police_backup/0/male": {
+      "seed": 47
     }
   },
   "bindings": {},
@@ -2796,6 +2838,8 @@
     "russian/conv_police_gangster/3.ogg": "Ты - подходишь под описание подозреваемого. Руки, чтобы я видел!",
     "russian/conv_police_gangster/1.ogg": "Ты! А ну стоять!",
     "english/conv_iron/1.ogg": "Wait... Is the kettle actually turned off?",
-    "english/conv_police_gangster_calm/1.ogg": "I won’t take my eyes off you."
+    "english/conv_police_gangster_calm/1.ogg": "I won’t take my eyes off you.",
+    "russian/calm/20.ogg": "Этот фильм был потрясающим! Надо будет посмотреть ещё раз.",
+    "russian/give_up/4.ogg": "Всё, хватит! Я поднял руки!"
   }
 }

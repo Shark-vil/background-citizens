@@ -57,6 +57,8 @@ site/
 
 # Local Workshop builds and cached build tools
 /build/
+/sound/bgn_local_voice/
+/tools/local-voice/banks/
 /tools/local-voice/python/
 /tools/local-voice/qwen-venv/
 /tools/local-voice/qwen-cache/

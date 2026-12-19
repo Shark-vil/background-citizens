@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 import re
+import socket
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -16,9 +17,9 @@ import webbrowser
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import make_voices as voices
-from voice_audio import MIN_CLIP_SECONDS, check_dxrevive, encode_speech, restore_wave
+from voice_audio import MIN_CLIP_SECONDS, check_dxrevive, encode_speech, filter_radio_take, restore_wave
 from voice_settings import (BANKS, DEFAULT_PROMPTS, DXREVIVE_DEFAULTS, DXREVIVE_PRESETS, ENGINES, FILTERS, LOCAL, ROOT,
-                            RUNTIME_HOOK, SETTINGS, catalog as voice_catalog, defaults_for,
+                            SETTINGS, catalog as voice_catalog, defaults_for,
                             dxrevive_options, load_settings, resolve, tone_for, upgrade, voice_prompt)
 import numpy as np
 import soundfile as sf
@@ -26,7 +27,6 @@ import soundfile as sf
 WORK = voices.ROOT / "build" / "voice-editor"
 ADDON = ROOT
 DEST = BANKS
-HOOK = RUNTIME_HOOK
 ENGINES_PYTHON = {
     "qwen": LOCAL / "qwen-venv/Scripts/python.exe",
     "xtts": Path("D:/mlp-g5-work/tools/tts_venv/Scripts/python.exe"),
@@ -190,7 +190,8 @@ def plan(body, rows, settings):
         raise ValueError("Для выбранных реплик используются звуки HL2.")
     defaults = defaults_for(rows)
     engine = {path: resolve(settings, row, defaults)["engine"] for path, row in rows.items()}
-    keys = {(rows[path]["language"], rows[path]["cast"]) for path in chosen if engine[path] == "qwen"}
+    keys = {(rows[path]["language"], rows[path]["cast"]) for path in chosen
+            if rows[path]["role"] and engine[path] == "qwen"}
     chosen.update(path for path, row in rows.items()
                   if not row["builtin"] and (row["language"], row["cast"]) in keys)
     return {name: sorted(path for path in chosen if engine[path] == name) for name in ENGINES}
@@ -265,10 +266,6 @@ def publish(clips):
             existed = target.is_file()
             atomic(target, data)
             changed.append((path, existed))
-        hook = ADDON / HOOK
-        content = (LOCAL / HOOK.name).read_bytes()
-        if not hook.is_file() or hook.read_bytes() != content:
-            atomic(hook, content)
     except OSError:
         for path, existed in reversed(changed):
             target = DEST / "editor" / path
@@ -304,18 +301,22 @@ def saved_takes():
         row = rows.get(anchor)
         if not row or row["builtin"]:
             continue
-        role = sorted((item for item in rows.values() if not item["builtin"]
-                       and item["folder"] == row["folder"] and item["cast"] == row["cast"]),
-                      key=lambda item: item["number"])
-        paths = [item["path"] for item in role]
-        if paths[0] != anchor:
-            continue
+        paths = [anchor]
+        if row["role"]:
+            paths = [item["path"] for item in sorted(
+                (item for item in rows.values() if not item["builtin"]
+                 and item["folder"] == row["folder"] and item["cast"] == row["cast"]),
+                key=lambda item: item["number"])]
+            if paths[0] != anchor:
+                continue
         try:
             take = load_settings(wav.with_suffix(".json"))
         except (OSError, ValueError):
             take = {}
         if (not isinstance(take, dict) or take.get("anchor") != anchor or take.get("clips") != paths
                 or not {"id", "cues", "split_error", "filters"} <= take.keys()):
+            if not row["role"]:
+                continue
             take = {"anchor": anchor, "id": stamp(), "clips": paths, "cues": [],
                     "split_error": "Проверь границы фрагментов в сохранённом дубле.",
                     "filters": {path: resolve(settings, rows[path], defaults)["filter"] for path in paths}}
@@ -359,7 +360,8 @@ def qwen_jobs(settings, paths, rows, resolved):
     roles = {}
     for path in paths:
         row = rows[path]
-        roles.setdefault((row["folder"], row["cast"]), []).append(path)
+        key = (row["folder"], row["cast"]) if row["role"] else path
+        roles.setdefault(key, []).append(path)
     jobs = {}
     for members in roles.values():
         members.sort(key=lambda path: rows[path]["number"])
@@ -376,13 +378,14 @@ def qwen_jobs(settings, paths, rows, resolved):
     return jobs
 
 
-def cached_take(anchor, key):
+def cached_take(anchor, key, paths):
     source = WORK / "qwen-raw" / f"{key}.wav"
     try:
         take = load_settings(source.with_suffix(".json"))
     except (OSError, ValueError):
         return None
-    if not isinstance(take, dict) or take.get("anchor") != anchor or take.get("raw_key") != key or not source.is_file():
+    if (not isinstance(take, dict) or take.get("anchor") != anchor or take.get("raw_key") != key
+            or take.get("clips") != paths or not source.is_file()):
         return None
     active = next((item for item in STATUS["takes"] if item["anchor"] == anchor), None)
     if not active or active.get("raw_key") != key or not take_path(anchor).is_file():
@@ -391,10 +394,12 @@ def cached_take(anchor, key):
     return take
 
 
-def encode_take(take, ranges, filters, dxrevive, work, generated=None, *, completed=0):
+def encode_take(take, ranges, filters, dxrevive, work, generated=None, *, final, completed=0):
     retained = take.get("retained")
     edit_key = [retained] if retained is not None else []
-    keys = [audio_key("qwen-ogg-v5", take["id"], path, span, filters[path], dxrevive, *edit_key)
+    radio_paths = {path for path in take["clips"] if final and filters[path] == "metrocop"}
+    keys = [audio_key("qwen-radio-before-cut-v2" if path in radio_paths else "qwen-ogg-v5",
+                      take["id"], path, span, filters[path], dxrevive, *edit_key)
             for path, span in zip(take["clips"], ranges, strict=True)]
     clips = {path: cached_clip("qwen", key) for path, key in zip(take["clips"], keys, strict=True)}
     if all(path.is_file() for path in clips.values()):
@@ -404,24 +409,30 @@ def encode_take(take, ranges, filters, dxrevive, work, generated=None, *, comple
     if not source.is_file():
         source = take_path(take["anchor"])
     samples, rate = sf.read(source, dtype="float32")
+    if dxrevive:
+        check_dxrevive()
+    radio = filter_radio_take(samples, rate, work, dxrevive) if any(
+        not clips[path].is_file() for path in radio_paths) else None
     if retained is not None:
         spans = sample_ranges(retained, len(samples), rate, 1)
         samples = np.concatenate([samples[start:end] for start, end in spans])
+        if radio is not None:
+            radio = np.concatenate([radio[start:end] for start, end in spans])
     bounds = cut_ranges(ranges, len(take["clips"]), len(samples), rate)
-    if dxrevive:
-        check_dxrevive()
     for index, (path, (start, end)) in enumerate(zip(take["clips"], bounds, strict=True), 1):
         progress(completed + index - 1)
         if clips[path].is_file():
             continue
-        output = generated / path if generated and retained is None else None
+        radio_filtered = path in radio_paths
+        output = generated / path if generated and retained is None and not radio_filtered else None
         if not output or not output.is_file() or not output.stat().st_size:
             piece = samples[start:end]
             if not np.isfinite(piece).all() or np.std(piece) < 0.001:
                 raise ValueError(f"В выбранном фрагменте нет звука: {path}")
             log_message(f"Обработка звука · {path}")
             output = work / "clip.ogg"
-            seconds = encode_speech(piece, rate, filters[path], work / "raw.wav", output, dxrevive=dxrevive)
+            seconds = encode_speech(radio[start:end] if radio_filtered else piece, rate, filters[path],
+                                    work / "raw.wav", output, dxrevive=dxrevive, radio_filtered=radio_filtered)
             if seconds < MIN_CLIP_SECONDS:
                 raise ValueError(f"Недопустимая длительность фрагмента: {seconds:.2f} с.")
         atomic(clips[path], output.read_bytes())
@@ -436,7 +447,8 @@ def render(settings, batches, rows, preview, force=False):
         resolved = {path: resolve(settings, rows[path], defaults) for path in changed}
         dxrevive = dxrevive_options(settings)
         jobs = qwen_jobs(settings, batches["qwen"], rows, resolved)
-        takes = {anchor: None if force else cached_take(anchor, key) for anchor, (key, _) in jobs.items()}
+        takes = {anchor: None if force else cached_take(anchor, key, paths)
+                 for anchor, (key, paths) in jobs.items()}
         fresh = [path for anchor, (_, paths) in jobs.items() if not takes[anchor] for path in paths]
         xtts_clips = {
             path: cached_clip("xtts", audio_key("xtts-ogg-v1", rows[path]["language"],
@@ -474,7 +486,8 @@ def render(settings, batches, rows, preview, force=False):
                     fx = tuple(take.get("manual_dxrevive", ())) or None
                 try:
                     generated = work / "qwen" if anchor in generated_anchors else None
-                    clips.update(encode_take(take, take["ranges"], filters, fx, work, generated, completed=len(clips)))
+                    clips.update(encode_take(take, take["ranges"], filters, fx, work, generated,
+                                             final=not preview, completed=len(clips)))
                 except (ValueError, RuntimeError, subprocess.SubprocessError) as error:
                     problems.append(str(error))
             missing_xtts = [path for path, target in xtts_clips.items() if force or not target.is_file()]
@@ -499,7 +512,7 @@ def render(settings, batches, rows, preview, force=False):
             else:
                 publish(clips)
         with LOCK:
-            message = f"Готово · {len(clips)} реплик" if preview else f"Установлено · {len(clips)} реплик"
+            message = f"Готово · {len(clips)} реплик" if preview else f"Сохранено в банк · {len(clips)} реплик"
             if pending:
                 message = f"Дублей для ручной нарезки: {len(pending)}"
             if problems:
@@ -561,7 +574,7 @@ def apply_cuts(take, ranges, install, dxrevive, settings, retained=None):
         resolved = {path: resolve(settings, rows[path], defaults) for path in take["clips"]}
         filters = {path: opts["filter"] for path, opts in resolved.items()}
         with TemporaryDirectory(dir=WORK) as folder:
-            clips = encode_take({**take, "retained": retained}, ranges, filters, dxrevive, Path(folder))
+            clips = encode_take({**take, "retained": retained}, ranges, filters, dxrevive, Path(folder), final=install)
             if install:
                 publish(clips)
             else:
@@ -579,7 +592,7 @@ def apply_cuts(take, ranges, install, dxrevive, settings, retained=None):
                     ready.pop(path, None)
             else:
                 ready.update(dict.fromkeys(clips, "qwen"))
-            STATUS.update(message=(f"Установлено фрагментов: {len(clips)}" if install else
+            STATUS.update(message=(f"Сохранено в банк фрагментов: {len(clips)}" if install else
                                    f"Фрагментов для прослушивания: {len(clips)}"), preview=ready,
                           pending_cuts=[item for item in STATUS["pending_cuts"] if item != take["id"]])
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
@@ -728,6 +741,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond({"error": str(error)}, 400)
 
 
+class EditorServer(ThreadingHTTPServer):
+    allow_reuse_address = False
+    allow_reuse_port = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8766)
@@ -735,7 +758,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
     STATUS["takes"] = saved_takes()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
+    try:
+        server = EditorServer(("127.0.0.1", args.port), Handler)
+    except OSError as error:
+        parser.exit(1, f"Не удалось открыть редактор на 127.0.0.1:{args.port}: {error}\n")
+    with server:
         url = f"http://127.0.0.1:{server.server_port}/"
         print(url, flush=True)
         if args.open:
