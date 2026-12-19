@@ -140,3 +140,81 @@
   check(hooks == 6, 'the random-line setting still disables lines')
   check(named.coughs == 1 and grouped.coughs == 1, 'cough cooldown still applies')
 end)
+
+bgNPC.Test.Add('conversations.clip_timing', function(check)
+  local tick, callback, delay
+  local env = setmetatable({
+    bgNPC = {
+      Util = {Chance = function() return true end},
+      States = {Register = function() end},
+      cfg = {replics = {conv_test = {'Same text', 'Same text'}, conv_interrupt = {'Private conversation'}}},
+      VoiceDuration = function(actor) return actor.clip_length end,
+    },
+    GetConVar = function() end,
+    CurTime = function() return 0 end,
+    IsValid = function(ent) return ent ~= nil end,
+    hook = {Add = function() end},
+    timer = {
+      Create = function(_, _, _, fn) tick = fn end,
+      Simple = function(time, fn) delay, callback = time, fn end,
+    },
+  }, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/systems/dialogue/sv_conversation.lua')), env)()
+  local system = env.bgNPC.Conversation
+
+  local function Actor(length)
+    return {
+      clip_length = length,
+      GetPos = function() return vector_origin end,
+      GetNPC = function() end,
+      IsAlive = function() return true end,
+      HasState = function() return true end,
+      HasTeam = function() return false end,
+      IsSequenceFinished = function() return false end,
+      StopWalk = function() end,
+      SayReplic = function(self, id, index, seconds) self.spoken = {id, index, seconds} end,
+      IsValidSequence = function() return true end,
+      PlayStaticSequence = function(self, _, _, seconds) self.gesture_time = seconds end,
+      RandomState = function(self) self.left = true end,
+    }
+  end
+
+  local function Start(first, second)
+    local conv = {
+      script = {id = 'test', lines = {{1}, {2}}},
+      cast = {first, second}, slots = {vector_origin, vector_origin}, phase = 'gather', line = 0,
+    }
+    first.conversation, second.conversation = conv, conv
+    system.list[1] = conv
+    tick()
+    return conv
+  end
+
+  local finals = 0
+  system.FINALS.test = function() finals = finals + 1 end
+  for _, lengths in ipairs({{1.75, 2.25}, {1.75, 6.125}, {4.5, 6.125}}) do
+    local first, second = Actor(lengths[1]), Actor(lengths[2])
+    local conv = Start(first, second)
+    conv.script.final = 'test'
+    check(delay == lengths[1] and first.gesture_time == delay and first.spoken[3] == delay and not second.spoken,
+      'the first subtitle, gesture and transition use its clip length')
+    local previous_finals = finals
+    callback()
+    check(delay == lengths[2] and second.gesture_time == delay and second.spoken[3] == delay and finals == previous_finals,
+      'the second clip has its own duration despite identical text')
+    callback()
+    check(first.left and second.left and #system.list == 0 and finals == previous_finals + 1,
+      'the final action runs after the final clip')
+  end
+
+  local male, female = Actor(6.125), Actor(1.75)
+  local conv = Start(male, female)
+  system.Interrupt(conv, {})
+  check(conv.phase == 'talk' and not female.spoken, 'an interruption waits for the current line')
+  callback()
+  local reaction = male.spoken[1] == 'conv_interrupt' and male or female
+  check(conv.phase == 'react' and reaction.spoken[1] == 'conv_interrupt' and delay == reaction.clip_length,
+    'the interruption uses the length of its own clip')
+  callback()
+  check(male.left and female.left and #system.list == 0, 'the scene ends after the interruption')
+end)

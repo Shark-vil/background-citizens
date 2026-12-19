@@ -57,6 +57,19 @@ site/
 
 # Local Workshop builds and cached build tools
 /build/
+/sound/bgn_local_voice/
+/tools/local-voice/banks/
+/tools/local-voice/python/
+/tools/local-voice/qwen-venv/
+/tools/local-voice/qwen-cache/
+/tools/local-voice/qwen/
+/tools/local-voice/xtts/
+/tools/local-voice/tmp*/
+/tools/local-voice/*.log
+/tools/local-voice/*.lock
+/tools/local-voice/*.pid
+/tools/local-voice/gmod-smoke.json
+/tools/local-voice/xtts_state.json
 __pycache__/
 
 # Local notes and editor settings

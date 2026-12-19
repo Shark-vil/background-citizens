@@ -4,6 +4,8 @@ Server owners: `systems/sv_medics.lua`, `systems/sv_corpses.lua`, states `sv_med
 
 Eligible actor deaths create calls. A free medic responds, otherwise the system can spawn one; an ambulance is optional and requires DV, configured installed vehicles and road waypoints. A call is not a guarantee of revival: availability, danger and body lifetime still apply. Medics release completed/closed calls rather than remaining assigned forever.
 
+The server applies the medic population limit (`bgn_npc_type_max_medic`, default 4) to dispatch, including partners, the healing scene, and reviving a dead medic. Medics in vehicles count toward the same limit. Manual spawns from the spawn menu still follow gamemode permissions and count toward subsequent automatic spawns.
+
 | Server cvar | Default | Meaning |
 |---|---|---|
 | `bgn_medic_hopeless_chance` | `25` | Percent of ordinary deaths considered hopeless. |

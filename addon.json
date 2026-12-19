@@ -18,6 +18,9 @@
         "version.txt",
         "*.yml",
         "tools",
+        "tools/local-voice/banks/*",
+        "sound/bgn_local_voice/*",
+        "lua/autorun/client/cl_background_citizens_voice_bank.lua",
         "*.py"
     ] 
 } 

@@ -465,12 +465,11 @@ bgNPC.Test.Add('teams.stale_resident_wanted_is_removed', function(check)
   check(not w.modules.wanted:HasWanted(citizen.npc), 'the regular cleanup removes a stale resident wanted entry')
 end)
 
-bgNPC.Test.Add('wanted.surrender_requires_time_after_escalation_and_walking_pace', function(check)
+bgNPC.Test.Add('wanted.surrender_retry_requires_looking_at_the_floor', function(check)
   local w = World()
   w.values.bgn_arrest_mode, w.values.bgn_arrest_surrender_delay = 1, 10
-  w.bgNPC.cfg.wanted.levels = {5, 5, 10, 10, 15}
   local ply = w.Entity('player')
-  local speed, checks = 0, 0
+  local speed, pitch, checks = 0, 0, 0
   function ply:Alive()
     return true
   end
@@ -483,6 +482,10 @@ bgNPC.Test.Add('wanted.surrender_requires_time_after_escalation_and_walking_pace
     return Vector(speed, 0, 0)
   end
 
+  function ply:EyeAngles()
+    return {x = pitch}
+  end
+
   w.player.GetAll = function() return {ply} end
   w.bgNPC.Actors.GetByTeam = function()
     checks = checks + 1
@@ -492,23 +495,21 @@ bgNPC.Test.Add('wanted.surrender_requires_time_after_escalation_and_walking_pace
   local tick
   w.timer.Create = function(id, _, _, fn) if id == 'BGN_Surrender' then tick = fn end end
   w.Load('systems/arrest/sv_surrender.lua')
-  local wanted = w.modules.wanted:AddWanted(ply)
-  w.now = 120
-  wanted:SetLevel(5)
   w.values.bgn_arrest_surrender_retry = 1
-  w.now = 125
+  pitch = 0
   tick()
-  check(checks == 0, 'enabled retries still wait after a wanted increase')
-  w.now, speed = 131, 300
+  check(checks == 0, 'a player not looking at the floor is never offered a second chance')
+  pitch = 60
+  speed = 300
   tick()
-  check(checks == 0, 'enabled retries still require walking pace')
-  speed = 150
+  check(checks == 0, 'looking at the floor while running is still not eligible')
   w.values.bgn_arrest_surrender_retry = 0
   tick()
   check(checks == 0, 'police do not offer a second chance while retries are disabled')
+  speed = 150
   w.values.bgn_arrest_surrender_retry = 1
   tick()
-  check(checks == 1, 'a player walking after the delay is eligible for a second chance')
+  check(checks == 1, 'a player looking at the floor is offered a second chance')
 end)
 
 bgNPC.Test.Add('teams.ramming_police_on_foot_keeps_the_driver_allied', function(check)

@@ -245,6 +245,7 @@ end)
 -- or next to it when the place is taken (a car, another actor). The body stays when nowhere fits.
 function Medics.Revive(call)
   if Medics.IsBlocked(call.pos) then return end
+  if call.type == MEDIC_TYPE and not Medics.CanSpawn() then return end
   if IsValid(call.ragdoll) then call.ragdoll:Remove() end
   local actor
   for _, offset in ipairs(REVIVE_OFFSETS) do
@@ -260,6 +261,10 @@ function Medics.Revive(call)
   npc:SetSkin(call.skin or 0)
   npc:EmitSound('items/smallmedkit1.wav', 75)
   hook.Run('BGN_ActorRevived', actor, call)
+end
+
+function Medics.CanSpawn()
+  return bgNPC.Config.IsTypeActive(MEDIC_TYPE) and bgNPC.Actors.Count(MEDIC_TYPE) < bgNPC.Config.GetTypeLimit(MEDIC_TYPE)
 end
 
 local function IsFree(medic)
@@ -314,6 +319,7 @@ end
 
 -- @return table|nil nearest free medic, or a new one (with a partner when the limit allows)
 local function FindMedic(call)
+  if not bgNPC.Config.IsTypeActive(MEDIC_TYPE) then return end
   local best, best_dist
   for _, medic in ipairs(bgNPC.Actors.GetByType(MEDIC_TYPE)) do
     if IsFree(medic) then
@@ -323,8 +329,7 @@ local function FindMedic(call)
   end
 
   if best then return best end
-  local count, limit = #bgNPC.Actors.GetNPCsByType(MEDIC_TYPE), bgNPC.Config.GetTypeLimit(MEDIC_TYPE)
-  if count >= limit then return end
+  if not Medics.CanSpawn() then return end
   local pos = bgNPC:FindSpawnPosition({
     position = call.pos
   })
@@ -332,7 +337,7 @@ local function FindMedic(call)
   if not pos then return end
   local medic = bgNPC:SpawnActor(MEDIC_TYPE, pos, false, true)
   if not medic then return end
-  local partner = count + 2 <= limit and bgNPC:SpawnActor(MEDIC_TYPE, pos + Vector(40, 0, 0), false, true) or nil
+  local partner = bgNPC:SpawnActor(MEDIC_TYPE, pos + Vector(40, 0, 0), false, true)
   if partner then medic.medic_partner, partner.medic_partner = partner, medic end
   local empty, around = AmbulancesNear(call.pos)
   local by_car = false

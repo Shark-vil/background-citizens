@@ -7,17 +7,6 @@
 	_f = the female take when there is one. Made by tools/voices/make_voices.py.
 --]]
 local cvar_voices = GetConVar('bgn_cl_voices')
-local exists = {}
-local function Exists(path)
-  if exists[path] == nil then exists[path] = file.Exists('sound/' .. path, 'GAME') end
-  return exists[path]
-end
-
-local function Clip(actor, line_id, index)
-  local base = 'background_npcs/vo/' .. bgNPC.cfg.replics_language .. '/' .. line_id .. '/' .. index
-  if actor:GetGenderByModel() == 'female' and Exists(base .. '_f.ogg') then return base .. '_f.ogg' end
-  if Exists(base .. '.ogg') then return base .. '.ogg' end
-end
 
 local function Emit(actor, path)
   local npc = actor:GetNPC()
@@ -32,7 +21,7 @@ local function Play(actor, line_id, index)
   local lines = bgNPC.cfg.replics[line_id]
   if not lines or #lines == 0 then return false end
   index = index or math.random(#lines)
-  local path = Clip(actor, line_id, index)
+  local path = bgNPC.GetVoiceClip(bgNPC.cfg.replics_language, line_id, index, actor:GetGenderByModel() == 'female')
   if not path then return false end
   Emit(actor, path)
   return true

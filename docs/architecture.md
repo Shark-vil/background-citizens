@@ -65,6 +65,7 @@ Other repository paths:
 | `lua/ulx/` | Optional ULX administrative integration. |
 | `materials/`, `models/`, `sound/`, `resource/` | Runtime visuals, gang models/skins, voice assets and UI localization. |
 | `tools/` | Python regression checks, opt-in DV lab fixtures/bridge client, asset/voice generation helpers; not loaded automatically by the game. |
+| `tools/local-voice/` | Local browser editor, Qwen and XTTS workers, and client bank hook template. Rendering caches live under `build/voice-editor/`. The [voice system](systems/voices.md) loads exported subtitles with the phrase tables. |
 | `docs/`, `mkdocs.yml`, `requirements-docs.txt` | EN/RU site sources, navigation/translations, pinned documentation dependencies. |
 | `.github/` | CI/site deployment configuration. |
 | `addon.json`, `version.txt`, `LICENSE`, `README.md` | Addon metadata, release number, license and entry page. |
