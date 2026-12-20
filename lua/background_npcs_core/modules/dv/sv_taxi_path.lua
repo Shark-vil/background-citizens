@@ -44,11 +44,27 @@ local function CrossingStop(lane, curb, start, nodes, goal)
   -- before the next junction. This also keeps stops away from both ends.
   local lead = math.max(200, lateral * 1.4)
   local distance = lane.length * fraction
-  local earliest = 96
+  local traveled = 0
   if start and start.id == lane.id and start.nextID == lane.nextID then
-    earliest = math.max(earliest, start.fraction * lane.length + 96)
+    traveled = start.fraction * lane.length
   end
-  if distance - lead < earliest or distance + lead + 96 > lane.length then return end
+  if distance - lead < traveled + 96 or distance + lead + 96 > lane.length then
+    -- If both turns cannot fit, stop alongside the curb on level, clear roads.
+    if distance < traveled then
+      if traveled - distance > 96 or traveled + 32 > lane.length then return end
+      distance = traveled
+      fraction = start.fraction
+      across = from.Target + (to.Target - from.Target) * fraction
+    end
+    if across:DistToSqr(goal) > 420 ^ 2 then return end
+    if not ClearTaxiCrossing(across, curb.pos) then return end
+    return {
+      nextID = lane.nextID,
+      fraction = fraction,
+      pos = across,
+      cost = distance + across:Distance(goal) * 2
+    }
+  end
 
   local departure = across - lane.direction * lead
   if not ClearTaxiCrossing(departure, curb.pos) or not ClearTaxiCrossing(curb.pos, to.Target) then return end
@@ -110,7 +126,9 @@ local function FindLanes(driver, goal)
         local stop = stops[lane.id]
         if stop and not stop.departure and stop.pos:DistToSqr(goal) <= 96 ^ 2 then continue end
         local crossing = CrossingStop(lane, curb, start, dvd.Waypoints, goal)
-        if crossing and (not stop or crossing.cost < stop.cost) then stops[lane.id] = crossing end
+        local behind = stop and start and start.id == lane.id and start.nextID == stop.nextID
+          and stop.fraction < start.fraction and lane.nextID == start.nextID
+        if crossing and (not stop or behind or crossing.cost < stop.cost) then stops[lane.id] = crossing end
       end
     end
   end
@@ -177,6 +195,7 @@ function bgNPC.PlanTaxiPath(driver, goal)
   driver.NextWaypoint = table.remove(route)
   driver.WaypointList = route
   driver.Prependicular = 0
+  return true
 end
 
 -- DV replaces the queue on both transitions. A changed queue during recovery
@@ -187,13 +206,22 @@ function bgNPC.UpdateTaxiPath(driver)
     return
   end
   local trip = driver.bgnTaxiTrip
-  if trip and trip.caller == driver.Caller and trip.pickup == driver.Coming then return end
+  if trip and trip.caller == driver.Caller and trip.pickup == driver.Coming then
+    -- Retry once after a cab boarding mid-turn has had time to align.
+    if trip.retryAt and CurTime() >= trip.retryAt and IsValid(trip.sign) and not driver.WaitForCaller then
+      trip.retryAt = nil
+      bgNPC.PlanTaxiPath(driver, trip.sign:GetPos())
+    end
+    return
+  end
   local last = driver.WaypointList[1]
   if not last then return end
   local sign = bgNPC.FindTaxiStation(driver, last.Target)
   if not sign then return end
   driver.bgnTaxiTrip = {caller = driver.Caller, pickup = driver.Coming, sign = sign}
-  bgNPC.PlanTaxiPath(driver, sign:GetPos())
+  if not bgNPC.PlanTaxiPath(driver, sign:GetPos()) then
+    driver.bgnTaxiTrip.retryAt = CurTime() + 2
+  end
 end
 
 -- The original destination is the head of DV's reversed path. Keep the actual

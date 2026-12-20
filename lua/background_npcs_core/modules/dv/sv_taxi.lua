@@ -18,6 +18,15 @@ net.Receive('BGN_TaxiStops', function(_, ply)
     return
   end
 
+  local has_taxi = false
+  for driver in pairs(dvd.TaxiDrivers or {}) do
+    if IsValid(driver) and IsValid(driver.v) then
+      has_taxi = true
+      break
+    end
+  end
+  if not has_taxi then return end
+
   local stops = {}
   local seen = {}
   for station in pairs(dvd.TaxiStations) do

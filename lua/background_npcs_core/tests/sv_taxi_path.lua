@@ -94,7 +94,17 @@ bgNPC.Test.Add('taxi.nearby_opposite_curb', function(check)
   nodes[1].TrafficLight = nil
   center = Vector(720, 0, 32)
   Plan()
-  check(driver.Waypoint == nodes[2], 'use the legal route when too close to steer across')
+  check(driver.Waypoint.Target == Vector(850, 0, 0) and driver.NextWaypoint == nodes[2],
+    'stop alongside the destination when there is too little room to steer across')
+  center = Vector(300, 0, 32)
+  nodes[2].Target = Vector(980, 0, 0)
+  Plan()
+  check(driver.Waypoint.Target == Vector(850, 0, 0) and #driver.WaypointList == 0,
+    'avoid the block detour on a short link with no room to merge back')
+  center = Vector(900, 0, 32)
+  Plan()
+  check(driver.Waypoint.Target == Vector(900, 0, 0) and driver.NextWaypoint == nodes[2],
+    'stop alongside a recently passed curb without steering backwards')
 end)
 
 bgNPC.Test.Add('taxi.stalled_dispatch_relocation', function(check)
