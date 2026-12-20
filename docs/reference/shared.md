@@ -1,5 +1,7 @@
 # Shared API
 
+`bgNPC.Config.GetTypeLimit(actor_type)` reads the configured ConVar and returns 0 if unavailable. The [server](server.md) applies population rules separately. `bgNPC.Config.GetActor(actor_type)` returns a cached table or nil. Copy before editing. Inheritance fills nil fields and preserves explicit false.
+
 Loaded in both realms. Client reads reflect received data, not an authoritative simulation. Check for a missing actor and validate its entity.
 
 ## Actor

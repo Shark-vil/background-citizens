@@ -2,6 +2,10 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+Local changes after `22fce74f` separate [driver reservation and service access](systems/vehicles.md), recheck PVS sends after suspension and avoid copying full spawn registries. [Optional integrations](systems/menu.md) respect weather and weapon settings. ULX accepts string zero for clearing wanted status and ignores expired entries. Publication is unverified.
+
+Local follow-up changes restore visible DV occupants, count pending medics and add [Artagdoll support](systems/medics.md). [One repeat arrest per wanted record](systems/arrest.md#second-chance) replaces the 2.6.0 retry switch and delay. DarkRP now has precedence for player arrests and money drops.
+
 The working tree applies the [medic population limit](systems/medics.md) to automatic spawns from dispatch, scenes and revivals, including medics in vehicles.
 
 The current working tree adds a local Qwen and XTTS [voice editor](systems/voices.md). It supports

@@ -179,3 +179,13 @@ value back quietly.
 The notices are standalone (`core/sh_notice.lua`): the file is included first, has its own network string, language
 check and drawing, and a drawing error is caught, so a failure of any later script cannot silence them. For your own
 cvar call `bgNPC.Notice.Watch(name)` (server cvar: everybody sees it; client cvar: its player).
+
+## Optional addons on SERVER
+
+* `bgn_module_artagdoll` (0) enables [rescue of moving casualties](medics.md).
+* `bgn_module_stormfox2` defaults to 0. At 1, rain or night halves each type limit, rounded to the nearest integer. The normal unseen-actor recycler checks the current cap, so clearing weather leaves no pending weather removals. The stored limit stays unchanged.
+* `bgn_module_arc9_weapon_replacement`, `bgn_module_arccw_weapon_replacement` and `bgn_module_tfa_weapon_replacement` default to 0. For weapon-capable NPCs enable a module, install guns and enable `arc9_npc_autoreplace` or ArcCW’s NPC replacement setting as applicable. TFA requires a spawnable, non-admin gun. BGN uses ARC9 and ArcCW’s own weapon pools and tries another enabled base on an empty pool. Stunsticks and crowbars stay intact. The addons can also run their own spawn hooks independently.
+* With `bgn_drop_money` and `bgn_module_n2money` enabled, a nonzero actor reward spawns `ent_money`. The addon's clipboard mode (`NO_CSS_MODE = 1`) works without the CSS model.
+* Police System needs the arrest hook and helper methods. Missing dependencies leave normal arrest handling in place. [Troubleshooting](../troubleshooting.md) covers setup.
+
+DarkRP owns player arrests and money drops when installed as the active gamemode. In Sandbox with `bgn_enable_police_system_support` and Police System 1.3 enabled, players use the addon’s surrender handler and NPCs use its arrest entity.

@@ -10,8 +10,6 @@ Settings window: **Arrest**.
 | `bgn_arrest_mode` | `1` | the police try to arrest first |
 | `bgn_arrest_time` | `5` | seconds the detention takes |
 | `bgn_arrest_time_limit` | `20` | seconds to give up; then the police shoot |
-| `bgn_arrest_surrender_retry` | `0` | set to `1` to allow another surrender offer during combat |
-| `bgn_arrest_surrender_delay` | `10` | seconds before another offer when retries are enabled (`0` disables offers) |
 | `bgn_arrest_car_wait` | `6` | car break-in: seconds standing still in a car with the police at it; `0` off |
 | `bgn_arrest_car_time` | `8` | car break-in: seconds it takes, then the arrest |
 | `bgn_police_car_kill_time` | `30` | an actor in a car: seconds from the first police hit, then their next hit kills; `0` off |
@@ -64,11 +62,16 @@ hits every occupant for the full damage; a crash (`DMG_CRUSH`, `DMG_VEHICLE`) on
 
 ## Second chance
 
-Enable **Offer another chance to surrender** in **Arrest** or set `bgn_arrest_surrender_retry 1` on the server. With arrest mode enabled, a player the police shoot at who looks at the floor (the same gaze an
-arrest requires) and moves at walking speed or slower is offered an arrest again, even after a rampage or while
-wanted: every officer fighting the player switches to arrest (`police_surrender` voice line). Safe weapons or calm hands are no reason for it on their own. Refusing
-within the time limit, or meeting the harm/escape conditions below, ends the chance. The next chance comes after
-time limit + delay. Hook: `BGN_PlayerSurrenderChance(ply, police_actor)`.
+With `bgn_arrest_mode` on, the server checks wanted players once per second. It offers one more arrest per wanted record. Every weapon in the inventory must be listed in `bgn_arrest_safe_weapons`. An empty inventory qualifies. A kill in the past 60 seconds blocks the offer unless health is strictly below 30% of maximum. No prior kill means no wait.
+
+Both people must be on foot. An available officer must be within 200 units, with at most 18 units of elevation difference, line of sight and a clear hull trace. Looking down is still needed for detention. Normal arrest failure rules apply. Equipping an unlisted weapon also ends this attempt. On foot the server checks actual weapon changes on player ticks between compliance checks. Wanted level changes preserve the spent attempt. Death or clearing wanted status ends the record.
+
+```lua
+-- SERVER, autorun after addon load. Observe a successful officer transition.
+hook.Add('BGN_PlayerSurrenderChance', 'Example.Rearrest', function(ply, officer)
+  print(ply:Nick(), officer:GetNPC(), officer:GetState()) -- arrest
+end)
+```
 
 Fist fights never lead to shooting: the police arrest both fighters ([Conversations](./conversations.md)).
 

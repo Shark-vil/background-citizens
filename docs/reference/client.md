@@ -1,5 +1,7 @@
 # Client API
 
+`bgNPC.Actors.GetByUid(uid)` may return nil before initialization or after retirement. Check `IsValid(actor:GetNPC())` before rendering. [Snapshot delivery](../architecture.md) depends on readiness and PVS. A local record cannot tell whether a driver pod is available. See [vehicles](../systems/vehicles.md).
+
 CLIENT handles presentation and received snapshots. It does not own actor AI.
 
 ## Actor

@@ -97,7 +97,7 @@ ignore traffic rules: siren on, no stopping at red lights or giving way. The rou
 the DV waypoints taken in both directions, with jumps to waypoints within 600 units in sight (lane changes,
 the opposite side of the road). When the target is in plain sight the car drives straight at it.
 Paths are refreshed every 3 s, every 1 s within 1000 units of the target.
-While an actor sits in a police car or an ambulance, players can't get in (locked sound).
+See [driver and passenger access](vehicles.md).
 
 ## Doors
 
@@ -117,3 +117,7 @@ See [door shelter and breaching](brains.md#door-shelter-and-breaching).
 Doorways: an actor within 90 units of a door doesn't collide with other actors
 (`COLLISION_GROUP_NPC_SCRIPTED`, `actor/events/sv_door_pass.lua`), so a crowd going both ways passes instead of
 jamming. Players and props still collide; sitting or riding actors keep their group.
+
+## Nodegraph Editor Expansion
+
+The SERVER provider reads version 37 binary graphs. In an isolated map copy, install the editor's exported graph as `maps/graphs/<map>.ain` and select `bgn_nav_provider nodegraph`, then `bgn_nav_reload` and `bgn_nav_info`. Check the point count. Only ground nodes with human walk links form walking paths. Use the point editor to save a custom route. Keep the original map graph backed up.

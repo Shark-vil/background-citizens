@@ -1,5 +1,11 @@
 # Серверный API
 
+После `custom_modules/postload` функция `bgNPC.Combat.IsSafeWeapon(weapon)` принимает сущность оружия или `NULL` и возвращает `true` для пустых рук либо класса из `bgn_arrest_safe_weapons`. [Повторный арест](../systems/arrest.md) проверяет весь инвентарь. [Медики](../systems/medics.md) проверяют тело только на сервере.
+
+`BGN_PostSelectWeapon(actor, npc, weapon_class)` вызывается и при автоматическом выборе оружия внутри `Give`. Аргумент содержит запрошенный класс. После возврата из `bgNPC.Combat.EquipActor` читайте итоговое оружие через `npc:GetActiveWeapon()`, поскольку [модуль замены](../systems/menu.md) может изменить класс.
+
+На этапе `custom_modules/postload` и позже `bgNPC.Config.GetPopulationLimit(actor_type)` возвращает текущий целочисленный лимит типа, например `'citizen'`, с учётом [погоды](../systems/menu.md). [Хук спавна](../examples.md) всё ещё может отклонить позицию. Отслеживайте пассажира по UID и обрабатывайте `BGN_ActorEntityChanged(actor, old, new)` перед `BGN_OnEnterVehicle(actor, provider)`. См. [доступ к транспорту](../systems/vehicles.md).
+
 Изменяйте игровой мир на SERVER. Многие методы объявлены в sh_-файлах для совместимости, но требуют серверного тела, мозга, провайдера или игрового модуля.
 
 `bgNPC.Actor.New(...)` — конструктор класса без проверок фабрики. Для расширений используйте `bgNPC.Actor.Create(...)`. `actor:StopStaticSequence()` — алиас `ResetSequence()`.
