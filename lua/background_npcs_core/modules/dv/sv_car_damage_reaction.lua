@@ -13,8 +13,21 @@ hook.Add('EntityTakeDamage', 'BGN_DVCarsDamageReaction', function(target, dmginf
       -- Exiting removes actors from the provider's list.
       local passengers = {}
       local police_inside = false
+      -- Approximate a chassis shot by the seated body nearest the impact.
+      local shot = dmginfo:IsDamageType(DMG_BULLET) or dmginfo:IsDamageType(DMG_BUCKSHOT)
+      local impact = shot and dmginfo:GetDamagePosition()
+      local nearest_distance = math.huge
       for k, actor in ipairs(vehicle_provider:GetPassengers()) do
-        passengers[k] = actor
+        if not shot then
+          passengers[k] = actor
+        elseif actor:IsAlive() and actor:InVehicle() and IsValid(actor:GetNPC()) then
+          local distance = actor:GetPos():DistToSqr(impact)
+          if distance < nearest_distance then
+            passengers[1] = actor
+            nearest_distance = distance
+          end
+        end
+
         police_inside = police_inside or actor:HasTeam('police')
       end
 

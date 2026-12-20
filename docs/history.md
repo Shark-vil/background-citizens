@@ -2,6 +2,8 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+A single bullet hit on a [vehicle](systems/vehicles.md) now damages at most one occupant.
+
 Medics use [Artagdoll health](systems/medics.md) to treat stationary living casualties and skip the ordinary hopeless-death verdict for Artagdoll NPCs.
 
 Local changes after `22fce74f` separate [driver reservation and service access](systems/vehicles.md), recheck PVS sends after suspension and avoid copying full spawn registries. [Optional integrations](systems/menu.md) respect weather and weapon settings. ULX accepts string zero for clearing wanted status and ignores expired entries. Publication is unverified.

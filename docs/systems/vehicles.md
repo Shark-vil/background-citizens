@@ -16,6 +16,8 @@ Armed occupants in a police pursuit update their aim and check line of sight for
 
 ## Character identity and damage
 
+On SERVER, a bullet or buckshot hit on the chassis transfers damage only to the living occupant whose visible body is closest to the impact. Blasts and collisions can still affect multiple occupants.
+
 Boarding preserves Actor/UID but replaces its entity; exit restores the saved body at a free seat-specific position. A blocked exit keeps the actor aboard. Use actor health accessors and BGN_ActorEntityChanged for integrations.
 SERVER also preserves the registered Actor/UID during forced ejection when another actor seizes a car, so the restored body continues its normal AI instead of becoming an orphan.
 SERVER also gives an actor that steps out of a moving car 3 seconds of immunity to damage from that same car.

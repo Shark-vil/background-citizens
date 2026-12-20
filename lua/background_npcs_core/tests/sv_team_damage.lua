@@ -363,6 +363,7 @@ local function World()
       GetAttacker = function() return attacker end,
       GetInflictor = function() return inflictor or attacker end,
       GetDamage = function() return 10 end,
+      GetDamagePosition = function() return Vector() end,
       IsDamageType = function(_, flag) return kind == flag end
     }
   end
@@ -683,6 +684,34 @@ bgNPC.Test.Add('teams.police_cannot_arrest_a_teammate', function(check)
   local w = World()
   local citizen, police = w.Actor({'residents'}), w.Actor({'residents', 'police'})
   check(w.modules.player_arrest:AddTarget(citizen.npc, police) == false, 'arrest registration rejects a teammate')
+end)
+
+bgNPC.Test.Add('vehicles.chassis_bullet_hits_one_occupant', function(check)
+  local w = World()
+  local car = w.Entity('vehicle')
+  local shooter = w.Actor({'residents'})
+  local far = w.Actor({'residents'}, 'npc', 80)
+  local near = w.Actor({'residents'}, 'npc', 10)
+  local passengers = {far, near}
+  w.bgNPC.DVCars = {{
+    GetVehicle = function() return car end,
+    GetPassengers = function() return passengers end
+  }}
+
+  for _, actor in ipairs(passengers) do
+    actor.car = car
+    actor.damage = 0
+    function actor:HasProtectedVehicle() return false end
+    function actor:TakeVehicleDamage(amount)
+      self.damage = self.damage + amount
+    end
+  end
+
+  w.Load('modules/dv/sv_car_damage_reaction.lua')
+  w.hook.Run('EntityTakeDamage', car, w.Damage(shooter.npc, DMG_BULLET))
+  check(near.damage == 10 and far.damage == 0, 'only the nearest occupant takes the bullet')
+  w.hook.Run('EntityTakeDamage', car, w.Damage(shooter.npc, DMG_BLAST))
+  check(near.damage == 20 and far.damage == 10, 'a blast still affects both occupants')
 end)
 
 bgNPC.Test.Add('teams.vehicle_collisions_keep_the_driver_allied', function(check)
