@@ -2,6 +2,8 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+Police detection or active pursuit now resets the 15-second [wanted NPC](systems/wanted.md) cleanup timer. The default detection radius changed from 2500 to 1500 units.
+
 A single bullet hit on a [vehicle](systems/vehicles.md) now damages at most one occupant.
 
 Medics use [Artagdoll health](systems/medics.md) to treat stationary living casualties and skip the ordinary hopeless-death verdict for Artagdoll NPCs.

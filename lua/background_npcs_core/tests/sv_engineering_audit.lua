@@ -1200,6 +1200,35 @@ bgNPC.Test.Add('audit.wanted_missing_observer', function(check)
   observers[3] = nil
   update()
   check(detections == 1 and refreshes == 1, 'an actor awaiting a replacement body cannot refresh wanted status alone')
+
+  local removed = false
+  asset.RemoveWanted = function() removed = true end
+  w.player = {GetHumans = function() return {} end}
+  enemy.IsPlayer = function() return false end
+  enemy.WorldSpaceCenter = enemy.GetPos
+  local officer = Observer(true, true)
+  officer.HasTeam = function(_, team) return team == 'police' end
+  observers[3] = officer
+  wanted.unseen_since = 0
+  w.now = 15
+  update()
+  check(not removed and wanted.unseen_since == nil, 'police detection resets unseen expiry at the deadline')
+
+  enemy.GetPos = function() return Vector(2000, 0, 0) end
+  officer.combat_enemy = enemy
+  officer.HasState = function(_, state) return state == 'defense' end
+  w.now = 31
+  update()
+  check(not removed and wanted.unseen_since == nil and refreshes == 2, 'pursuit prevents unseen cleanup without refreshing normal expiry')
+
+  officer.HasState = function() return false end
+  update()
+  w.now = 45
+  update()
+  check(not removed, 'ending pursuit grants a fresh grace period')
+  w.now = 46
+  update()
+  check(removed, 'an idle officer remembering the suspect does not prevent unseen expiry')
 end)
 
 bgNPC.Test.Add('audit.relationship_missing_body', function(check)

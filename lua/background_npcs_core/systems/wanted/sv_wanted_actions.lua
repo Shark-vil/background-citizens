@@ -9,7 +9,7 @@ local impunity_last_reduction_period = 0
 local cvar_detection_radius = GetConVar('bgn_wanted_detection_radius')
 local cvar_level_up_period = GetConVar('bgn_wanted_level_up_period')
 local cvar_radius_visibility = GetConVar('bgn_spawn_radius_visibility')
--- A wanted actor out of every player's view zone for this long is dropped from the wanted list.
+-- Police contact or a player watching the suspect restarts the unseen grace period.
 local UNSEEN_RESET_TIME = 15
 -- The view zone: the player's field of view within half of bgn_spawn_radius_visibility; obstacles don't matter.
 local function InPlayerViewZone(ent)
@@ -22,9 +22,9 @@ local function InPlayerViewZone(ent)
 end
 
 -- @return boolean true if the actor was dropped from the wanted list
-local function DropIfUnseen(WantedClass, enemy)
+local function DropIfUnseen(WantedClass, enemy, police_tracking)
   if enemy:IsPlayer() then return false end
-  if InPlayerViewZone(enemy) then
+  if police_tracking or InPlayerViewZone(enemy) then
     WantedClass.unseen_since = nil
     return false
   end
@@ -220,7 +220,8 @@ timer.Create('BGN_Timer_CheckingTheWantesStatusOfTargets', 1, 0, function()
     local WantedClass = wanted_list[i]
     local enemy = WantedClass.target
     local is_update = false
-    if IsValid(enemy) and not DropIfUnseen(WantedClass, enemy) then
+    local police_tracking = false
+    if IsValid(enemy) then
       local wait_time = WantedClass.time_reset - CurTime()
       if wait_time < 0 then wait_time = 0 end
       WantedClass:UpdateWaitTime(wait_time)
@@ -228,16 +229,22 @@ timer.Create('BGN_Timer_CheckingTheWantesStatusOfTargets', 1, 0, function()
         local npc = actor:IsAlive() and actor:GetNPC()
         if IsValid(npc) then
           local dist = npc:GetPos():DistToSqr(enemy:GetPos())
-          if dist <= min_distance_detect then
-            UpdateWantedAndSetReaction(actor, enemy)
-            is_update = true
-          elseif dist <= ray_distance_detect and bgNPC.Vision.HasLineOfSight(npc, enemy, 'wanted') then
+          local detected = dist <= min_distance_detect or
+            (dist <= ray_distance_detect and bgNPC.Vision.HasLineOfSight(npc, enemy, 'wanted'))
+          if detected then
             UpdateWantedAndSetReaction(actor, enemy)
             is_update = true
           end
+
+          -- All officers learn about wanted targets. Only the selected enemy counts during a chase.
+          if not police_tracking and not enemy:IsPlayer() and actor:HasTeam('police') then
+            police_tracking = detected or (actor.combat_enemy == enemy and actor:HasState('defense'))
+          end
         end
       end
+    end
 
+    if IsValid(enemy) and not DropIfUnseen(WantedClass, enemy, police_tracking) then
       -- seen by the hunters: the timer stays full
       if is_update then WantedClass:UpdateWanted() end
       -- a wanted actor (not a player) escalates on its own
