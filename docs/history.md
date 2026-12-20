@@ -2,6 +2,10 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+Glide taxis can cross a straight road at low speed to reach a nearby stop on the opposite side.
+
+Summoned Glide taxis can recover from a prolonged stall by advancing to a clear, hidden point on their route.
+
 Teleported actors now forget ordinary enemies and retain wanted targets.
 
 Police detection or active pursuit now resets the 15-second [wanted NPC](systems/wanted.md) cleanup timer. The default detection radius changed from 2500 to 1500 units.
