@@ -126,6 +126,9 @@ local function World()
     return ent
   end
 
+  local sight = w.bgNPC.Vision.HasLineOfSight
+  w.Load('api/sh_vision.lua')
+  w.bgNPC.Vision.HasLineOfSight = sight
   w.Load('actor/components/sh_enemies.lua')
   function w.Actor()
     local a = setmetatable({
@@ -172,6 +175,10 @@ local function World()
 
     function a:HasTeam(other)
       return not isstring(other) and other ~= nil and other.npc ~= nil
+    end
+
+    function a:GetVehicle()
+      return self.car
     end
 
     function a:InVehicle()
@@ -269,6 +276,32 @@ local function World()
   w.callbacks = callbacks
   return w
 end
+
+bgNPC.Test.Add('pursuit.seated_actor', function(check)
+  local w = World()
+  local shooter, driver, car = w.Actor(), w.Actor(), w.Entity()
+  function car:GetParent()
+    return NULL
+  end
+
+  local dispositions = {}
+  function shooter.body:SetDisposition(ent, disposition)
+    dispositions[ent] = disposition
+  end
+
+  driver.car = car
+  shooter:AddEnemy(driver.npc)
+  shooter:EnemiesRecalculate()
+  check(shooter:GetEnemy() == driver.npc, 'planner retains the occupant')
+  check(shooter.body.enemy == car and dispositions[car] == D_HT, 'body targets the car')
+  driver.car = nil
+  shooter:EnemiesRecalculate()
+  check(shooter.body.enemy == driver.npc and dispositions[car] == D_NU, 'exit releases the car')
+  driver.car = car
+  shooter:EnemiesRecalculate()
+  shooter:RemoveEnemy(driver.npc)
+  check(not w.IsValid(shooter.body.enemy) and dispositions[car] == D_NU, 'forgetting the driver releases the car')
+end)
 
 bgNPC.Test.Add('pursuit.stable_target_and_perception', function(check)
   local w = World()

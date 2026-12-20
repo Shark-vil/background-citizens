@@ -57,7 +57,7 @@ function ASSET:GetData()
   return first_attackers
 end
 
-local function ConfirmDamage(target, attacker, amount, inflictor)
+local function ConfirmDamage(target, attacker, amount, inflictor, damage)
   if amount <= 0 or not bgNPC.Combat.IsAttacker(target) then return end
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)
   if not bgNPC.Combat.IsAttacker(attacker) or attacker == target or bgNPC.Combat.IsIgnored(attacker) then return end
@@ -67,10 +67,14 @@ local function ConfirmDamage(target, attacker, amount, inflictor)
   ASSET:RecordDamage(attacker, target)
   if bgNPC.Modes.IsFriend() and (attacker:IsPlayer() or target:IsPlayer()) then return end
   bgNPC.Modules.Get('player_arrest'):RecordDamage(attacker, target)
+  -- Later help calls and police reports must follow the same rule as direct witnesses.
+  attacker.bgn_traffic_hit = damage and bgNPC.Combat.IsTrafficHit(target, damage) or nil
   hook.Run('BGN_ConfirmedDamage', attacker, target, amount)
 end
 
-hook.Add('PostEntityTakeDamage', 'BGN_FoundFirstAttacker', function(target, damage, took) if took then ConfirmDamage(target, damage:GetAttacker(), damage:GetDamage(), damage:GetInflictor()) end end)
+hook.Add('PostEntityTakeDamage', 'BGN_FoundFirstAttacker', function(target, damage, took)
+  if took then ConfirmDamage(target, damage:GetAttacker(), damage:GetDamage(), damage:GetInflictor(), damage) end
+end)
 hook.Add('BGN_PostVehicleDamage', 'BGN_FoundFirstAttacker', function(actor, attacker, amount) ConfirmDamage(actor:GetNPC(), attacker, amount) end)
 hook.Add('BGN_ActorEntityChanged', 'BGN_FirstAttackerRebind', function(_, old, ent)
   ent.bgn_wanted_module_impunity, old.bgn_wanted_module_impunity = old.bgn_wanted_module_impunity, nil

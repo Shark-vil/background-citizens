@@ -55,7 +55,14 @@ end)
 bgNPC.States.Register('go_to_police_car', 'danger', {
   pre_start = function(actor, state, data)
     -- a car of its own first, a seized one only when there is none near
-    local car, seize = NearestCar(actor, 'CanBoard'), false
+    local car, seize
+    if data.replacement then
+      car = data.replacement
+      local provider = BGN_VEHICLE:GetVehicleProvider(car)
+      if not provider or provider.replacement ~= actor or not provider:CanReplaceDriver(actor) then return true end
+    else
+      car = NearestCar(actor, 'CanBoard')
+    end
     if not car and data.seize then car, seize = NearestCar(actor, 'CanSeize'), true end
     if not car then return true end
     local enemies = table.Copy(actor.enemies)
@@ -66,6 +73,7 @@ bgNPC.States.Register('go_to_police_car', 'danger', {
     return state, {
       car = car,
       seize = seize,
+      replacement = data.replacement,
       enemies = enemies,
       after_state = data.after_state,
       timeout = CurTime() + 20
@@ -91,8 +99,15 @@ bgNPC.States.Register('go_to_police_car', 'danger', {
         Leave(actor, next_state) -- someone took it first, or a player got in
         return
       end
-    elseif npc:GetPos():DistToSqr(car:NearestPoint(npc:GetPos())) > ENTER_DIST_SQR then
-      return
+    else
+      if data.replacement then
+        local provider = BGN_VEHICLE:GetVehicleProvider(car)
+        if not provider or provider.replacement ~= actor or not provider:CanReplaceDriver(actor) then
+          Leave(actor, next_state)
+          return
+        end
+      end
+      if npc:GetPos():DistToSqr(car:NearestPoint(npc:GetPos())) > ENTER_DIST_SQR then return end
     end
 
     -- boarding is visible (turn to the car): stay in the state until the actor is seated (BGN_OnEnterVehicle above), or the timeout
@@ -107,6 +122,10 @@ bgNPC.States.Register('go_to_police_car', 'danger', {
     data.next_state = next_state
   end,
   stop = function(actor, state, data)
+    if data.replacement then
+      local provider = BGN_VEHICLE:GetVehicleProvider(data.car)
+      if provider and provider.replacement == actor then provider.replacement = nil end
+    end
     actor.mechanics.enemies_controller = true
     if data.enemies then
       for _, enemy in ipairs(data.enemies) do

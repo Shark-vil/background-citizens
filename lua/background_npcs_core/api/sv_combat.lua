@@ -36,6 +36,23 @@ function Combat.CanPoliceShoot(enemy)
   return (HasRangedWeapon(enemy) or enemy.bgn_has_killed or bgNPC.Statistics.GetSum(enemy) >= 1) and enemy.bgn_last_attack ~= nil and CurTime() - enemy.bgn_last_attack < POLICE_ATTACK_WINDOW and not Modules.Get('player_arrest'):IsProtected(enemy)
 end
 
+-- A car can be the inflictor even when Source credits its driver directly.
+local function IsCar(ent)
+  return IsValid(ent) and (ent:IsVehicle() or ent.IsGlideVehicle or ent.IsSimfphyscar)
+end
+
+function Combat.IsTrafficHit(target, damage)
+  if not target:IsNPC() and not target:IsNextBot() then return false end
+  if damage:IsDamageType(DMG_VEHICLE) then return true end
+  if not damage:IsDamageType(DMG_CRUSH) then return false end
+  return IsCar(damage:GetAttacker()) or IsCar(damage:GetInflictor())
+end
+
+-- Recheck on delayed reports because a killing hit can change the driver's wanted status.
+function Combat.IsOrdinaryDriver(driver)
+  return bgNPC.Statistics.GetSum(driver) < 4 and not Modules.Get('wanted'):HasWanted(driver)
+end
+
 local function RecordKill(victim, attacker, inflictor)
   attacker = Combat.ResolveVehicleAttacker(attacker, inflictor)
   -- Wanted statistics reset on escalation; that must not erase the first kill for weapon selection.
@@ -50,6 +67,7 @@ hook.Add('PlayerDeath', 'BGN_PoliceLethalThreat', function(victim, inflictor, at
   victim.bgn_last_kill = nil
   victim.bgn_has_killed = nil
   victim.bgn_last_attack = nil
+  victim.bgn_traffic_hit = nil
   RecordKill(victim, attacker, inflictor)
 end)
 
@@ -82,7 +100,10 @@ end)
 
 hook.Add('EntityFireBullets', 'BGN_PoliceLastAttack', function(shooter)
   shooter = Combat.ResolveVehicleAttacker(shooter)
-  if IsValid(shooter) and (shooter:IsPlayer() or shooter:IsNPC() or shooter:IsNextBot()) then shooter.bgn_last_attack = CurTime() end
+  if IsValid(shooter) and (shooter:IsPlayer() or shooter:IsNPC() or shooter:IsNextBot()) then
+    shooter.bgn_last_attack = CurTime()
+    shooter.bgn_traffic_hit = nil
+  end
 end)
 
 local function GetFirstAttackerModule()

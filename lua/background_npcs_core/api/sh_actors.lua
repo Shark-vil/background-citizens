@@ -80,7 +80,10 @@ function Actors.Rebind(actor, npc)
   end
 
   actor.npc, actor.npc_index = npc, npc:EntIndex()
-  if IsValid(old) then npc.bgn_has_killed, npc.bgn_last_attack = old.bgn_has_killed, old.bgn_last_attack end
+  if IsValid(old) then
+    npc.bgn_has_killed, npc.bgn_last_attack = old.bgn_has_killed, old.bgn_last_attack
+    npc.bgn_traffic_hit = old.bgn_traffic_hit
+  end
   npc.isBgnActor, npc.BGN_ACTOR_OBJECT = true, actor
   function npc:GetActor()
     return actor
@@ -121,6 +124,9 @@ function Actors.Rebind(actor, npc)
       end
     end
 
+    if other.traffic_offenders and other.traffic_offenders[old] then
+      other.traffic_offenders[npc], other.traffic_offenders[old] = true, nil
+    end
     if other.enemy_last_seen and other.enemy_last_seen[old] then other.enemy_last_seen[npc], other.enemy_last_seen[old] = other.enemy_last_seen[old], nil end
     if other.enemy_last_position and other.enemy_last_position[old] then other.enemy_last_position[npc], other.enemy_last_position[old] = other.enemy_last_position[old], nil end
     if other.body and other.body:GetEnemy() == old then other.body:SetEnemy(npc, other.enemy_last_position and other.enemy_last_position[npc]) end

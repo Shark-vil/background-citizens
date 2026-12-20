@@ -1,8 +1,10 @@
 ﻿--
 hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', function(hit_attacker, hit_target)
+  local police_only = hit_attacker.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(hit_attacker)
   local actors = bgNPC.Actors.GetInRadius(hit_attacker:GetPos(), 2500)
   for i = 1, #actors do
     local actor = actors[i]
+    if police_only and not actor:HasTeam('police') then continue end
     -- per witness: the swap below must not leak into the next iteration
     local attacker, target = hit_attacker, hit_target
     local npc = actor:GetNPC()

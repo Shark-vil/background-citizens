@@ -88,6 +88,7 @@ function Actor:EnterVehicle(vehicle, animate)
   end
 
   -- Each actor owns its pending request; simultaneous passenger requests must not replace each other.
+  local replacement = provider.replacement == self
   bgNPC.Util.EntityTimer(vehicle, 'bgn_actor_enter_vehicle_' .. self.uid, delay, 1, function(car)
     if not self:IsAlive() or not self.mechanics.use_vehicle or self:InVehicle() or not provider:CanUse(self) then return end
     if not IsValid(body) or self:GetNPC() ~= body then return end
@@ -97,6 +98,9 @@ function Actor:EnterVehicle(vehicle, animate)
       return
     end
 
+    if replacement then
+      if provider.replacement ~= self or not provider:CanReplaceDriver(self) then return end
+    end
     local saved = CaptureBody(self)
     local ok, model
     if not provider:GetDriver() then
@@ -138,7 +142,7 @@ local function IsExitOccupied(pos, saved, model)
 end
 
 -- squeeze: other actors (the officers at the door) do not block the exit, only the world and props do
-local function FindVehicleExitPos(vehicle, saved, model, squeeze)
+function Actor.Helpers.FindVehicleExitPos(vehicle, saved, model, squeeze)
   -- EntityRemoved evacuates a living character after its DV model has already gone.
   model = IsValid(model) and model or nil
   local mins, maxs = vehicle:GetModelBounds()
@@ -267,7 +271,7 @@ function Actor:ExitVehicle(forced, squeeze)
   if not forced and not self:ShouldExitVehicle() then return false end
   local old = self:GetNPC()
   saved.health = self:Health()
-  local pos = FindVehicleExitPos(provider:GetVehicle(), saved, old, squeeze)
+  local pos = Actor.Helpers.FindVehicleExitPos(provider:GetVehicle(), saved, old, squeeze)
   if not pos then -- Keep the seat when every exit is obstructed.
     return false
   end
@@ -381,7 +385,7 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
       local car = self:GetVehicle()
       ragdoll:SetKeyValue('spawnflags', '4100') -- Debris, retired by the engine's ragdoll limit.
       ragdoll:SetModel(saved.model)
-      ragdoll:SetPos(IsValid(car) and (FindVehicleExitPos(car, saved, self.npc) or car:GetPos()) or self:GetPos())
+      ragdoll:SetPos(IsValid(car) and (Actor.Helpers.FindVehicleExitPos(car, saved, self.npc) or car:GetPos()) or self:GetPos())
       ragdoll:SetAngles(Angle(0, self:GetAngles().y, 0))
       ragdoll:SetSkin(saved.skin)
       ragdoll:SetModelScale(saved.scale, 0)

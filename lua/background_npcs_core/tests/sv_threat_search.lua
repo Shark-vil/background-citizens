@@ -239,6 +239,20 @@ bgNPC.Test.Add('threat_search.weapon_identity', function(check)
   })), 'and nobody else')
 end)
 
+bgNPC.Test.Add('threat_search.traffic_death', function(check)
+  local w = World()
+  local victim = w.Actor(Vector(500, 0, 0), {residents = true})
+  local resident = w.Actor(Vector(), {residents = true})
+  local officer = w.Actor(Vector(0, 50, 0), {residents = true, police = true})
+  local driver = w.Ent(Vector(600, 0, 0), {player = true})
+  victim.last_damage_was_traffic = true
+  victim._onKilledActorLastDamageAttacker = driver
+  w.bgNPC.Combat.IsOrdinaryDriver = function() return true end
+  w.Kill(victim, driver)
+  check(resident.state == 'walk', 'seeing only a traffic death does not trigger panic')
+  check(officer.state == 'search_threat', 'officer investigates the unseen driver')
+end)
+
 bgNPC.Test.Add('threat_search.witnesses', function(check)
   local w = World()
   local victim = w.Actor(Vector(500, 0, 0), {

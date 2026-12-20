@@ -122,6 +122,7 @@ hook.Add('BGN_OnKilledActor', 'BGN_ThreatSearch', function(victim, killer)
   if not enabled:GetBool() or bgNPC.Modes.IsPeaceful() or victim:InVehicle() then return end
   local victim_npc = victim:GetNPC()
   if not IsValid(victim_npc) or not Combat.IsAttacker(killer) or killer == victim_npc or Combat.IsIgnored(killer) then return end
+  local collision = victim.last_damage_was_traffic and victim._onKilledActorLastDamageAttacker == killer
   local center = victim_npc:WorldSpaceCenter()
   local incident = {
     killer = killer,
@@ -134,9 +135,11 @@ hook.Add('BGN_OnKilledActor', 'BGN_ThreatSearch', function(victim, killer)
   -- and one of them who saw the killer must not panic first and drop it at once
   timer.Simple(0, function()
     if not IsValid(killer) then return end
+    local police_only = collision and Combat.IsOrdinaryDriver(killer)
     for _, actor in ipairs(Actors.GetAll()) do
       local state = actor:IsCivilian() and not actor:HasTeam('medics') and 'panic' or (actor:HasTeam('police') or actor:HasTeam('bandits')) and 'search_threat'
       local npc = actor:GetNPC()
+      if police_only and not actor:HasTeam('police') then state = nil end
       if state and actor ~= victim and actor:IsAlive() and not actor:InVehicle() and actor:EqualStateGroup('calm') and actor:HasTeam(victim) and not actor:HasTeam(killer) and not actor:HasEnemy(killer) and npc:GetPos():DistToSqr(center) <= WITNESS_DIST_SQR then
         -- no view cone: from the victim to the witness, the body may already be gone or ragdolled
         local saw_death = not util.TraceLine({

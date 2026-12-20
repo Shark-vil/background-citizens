@@ -954,7 +954,7 @@ end)
 
 bgNPC.Test.Add('audit.vehicle_missing_model', function(check)
   local w = World()
-  w.bgNPC.Actor = {}
+  w.bgNPC.Actor = {Helpers = {}}
   w.bgNPC.Combat = {
     ResolveVehicleAttacker = function() end,
     IsAttacker = function() return false end

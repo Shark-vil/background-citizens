@@ -47,7 +47,16 @@ bgNPC.Test.Add('integrations.optional_hooks', function(check)
     setfenv(assert(CompileFile('background_npcs_core/modules/' .. name .. '.lua')), env)()
   end
   hooks.InitPostEntity()
-  env.bgNPC.Util.GetHook = function() return function() end end
+  local loads = 0
+  env.bgNPC.Util.GetHook = function() return function() loads = loads + 1 end end
+  env.timer = {Simple = function(_, fn) fn() end}
+  env.GetConVar = function() return {GetBool = function() return true end} end
+  env.DecentVehicleDestination.Waypoints = {{}}
+  hooks.BGN_PostLoadRoutes()
+  check(loads == 0, 'a loaded DV graph keeps its existing taxi stations')
+  env.DecentVehicleDestination.Waypoints = {}
+  hooks.PostCleanupMap()
+  check(loads == 1, 'cleanup restores empty DV routes')
   check(hooks.BGN_PlayerArrest({}, {}) == nil, 'missing police API keeps default arrest')
   local actor = {IsAlive = function() return true end, GetNPC = function() return NULL end}
   hooks.BGN_PlayerArrestStop(actor, nil, {})
@@ -82,4 +91,32 @@ bgNPC.Test.Add('integrations.dv_absent', function(check)
   env.ENT = {}
   setfenv(assert(CompileFile('entities/npc_decentvehicle_passenger/init.lua')), env)()
   check(env.ENT.Base == 'base_entity' and env.ENT.Type == 'anim', 'passenger registration without DV')
+end)
+
+bgNPC.Test.Add('integrations.signal_poles', function(check)
+  local map = 'gm_flatgrass'
+  local registered, resources = nil, 0
+  local signal = {
+    GetClass = function() return 'ent_dv_traffic_light' end,
+    GetPos = function() return Vector(0, 0, 19) end
+  }
+  local env = setmetatable({
+    game = {GetMap = function() return map end},
+    resource = {AddFile = function() resources = resources + 1 end},
+    hook = {Add = function(_, _, callback) registered = callback end},
+    GetConVar = function() return {GetBool = function() return true end} end,
+    util = {IsValidModel = function() return true end},
+    IsValid = istable,
+    ents = {Create = function() error('unexpected pole for a custom DV layout') end},
+    DecentVehicleDestination = {Waypoints = {[3] = {TrafficLight = signal}}}
+  }, {__index = _G})
+  local loadModule = assert(CompileFile('background_npcs_core/modules/dv/sv_signal_poles.lua'))
+  setfenv(loadModule, env)
+  loadModule()
+  check(not registered and resources == 0, 'unlisted maps leave DV alone')
+
+  map = 'gm_bigcity_improved'
+  loadModule()
+  check(registered and resources > 0, 'configured maps register the mount hook and model')
+  registered()
 end)

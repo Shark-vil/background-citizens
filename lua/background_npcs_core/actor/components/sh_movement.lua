@@ -127,6 +127,8 @@ function Actor:WalkToPos(pos, move_type, path_type)
       return
     end
 
+    -- A wandering driver's next walk must not replace the passenger's route.
+    if decentvehicle.IsDVTaxiDriver and (decentvehicle.Coming or decentvehicle.Transporting) then return end
     local route = DecentVehicleDestination.GetRouteVector(decentvehicle:GetPos(), pos)
     if not route then return end
     decentvehicle.WaypointList = route

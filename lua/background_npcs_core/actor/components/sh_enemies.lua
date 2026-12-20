@@ -55,6 +55,16 @@ function Actor:AddEnemy(ent, reaction, always_visible)
   if SERVER and bgNPC.DebugInspector then bgNPC.DebugInspector.Emit(self, 'enemy_added', ent) end
 end
 
+-- A car can remain valid after its occupant leaves or is forgotten.
+local function ReleaseEnemyVehicle(actor)
+  local car = actor.enemy_vehicle
+  actor.enemy_vehicle = nil
+  local body = actor.body
+  if not body or not IsValid(car) then return end
+  if body:GetEnemy() == car then body:SetEnemy(NULL) end
+  body:SetDisposition(car, D_NU)
+end
+
 -- @param ent entity|nil enemy to remove
 -- @param index number|nil enemy index, takes priority over ent
 -- @return number enemies count after removal
@@ -64,10 +74,14 @@ function Actor:RemoveEnemy(ent, index)
   if index then ent = self.enemies[index] end
   if ent == nil then return self.enemies_count end
   if hook.Run('BGN_RemoveActorEnemy', self, ent) then return self.enemies_count end
+  if self.traffic_offenders then self.traffic_offenders[ent] = nil end
   local old_count = self.enemies_count
   local body = self.body
   if ent == self.walkTarget then self.walkTarget = NULL end
-  if ent == self.combat_enemy then self.combat_enemy = nil end
+  if ent == self.combat_enemy then
+    ReleaseEnemyVehicle(self)
+    self.combat_enemy = nil
+  end
   if body and IsValid(ent) then
     if body:GetEnemy() == ent then body:SetEnemy(NULL) end
     body:SetDisposition(ent, self:HasTeam(ent) and D_LI or D_NU)
@@ -96,6 +110,7 @@ function Actor:RemoveAllEnemies()
 
   -- Hooks may reject a removal; make sure the list is consistent anyway.
   if self.enemies_count ~= 0 then
+    self.traffic_offenders = nil
     self.enemies = {}
     self.enemies_count = 0
     self.enemies_always_visible = {}
@@ -118,20 +133,6 @@ end
 
 function Actor:HasNoEnemies()
   return self.enemies_count == 0
-end
-
--- Points the body at the driven vehicle when the enemy player is inside one.
--- @return boolean true if the enemy was redirected to a vehicle
-local function RedirectEnemyToVehicle(body, enemy)
-  local active_enemy = body:GetEnemy()
-  if IsValid(enemy) and IsValid(active_enemy) and active_enemy:IsVehicle() and (not enemy:IsPlayer() or enemy:GetVehicle() ~= active_enemy) then body:SetDisposition(active_enemy, D_NU) end
-  if not IsValid(enemy) or not enemy:IsPlayer() or not enemy:InVehicle() then return false end
-  local vehicle = enemy:GetVehicle()
-  local vehicle_parent = vehicle:GetParent()
-  local new_enemy = IsValid(vehicle_parent) and vehicle_parent or vehicle
-  body:SetEnemy(new_enemy)
-  body:SetDisposition(new_enemy, D_HT)
-  return true
 end
 
 local ENEMY_FORGET_TIME = 60
@@ -177,7 +178,17 @@ function Actor:EnemiesRecalculate()
   end
 
   local enemy = self:GetEnemy()
-  if not RedirectEnemyToVehicle(body, enemy) then body:SetEnemy(enemy, self.enemy_last_position and self.enemy_last_position[enemy]) end
+  -- Keep the occupant in memory, but aim at the chassis that blocks shots at the seat.
+  local vehicle
+  if IsValid(enemy) then
+    local seat, parent = bgNPC.Vision.CarOf(enemy)
+    vehicle = parent or seat
+  end
+
+  if self.enemy_vehicle ~= vehicle then ReleaseEnemyVehicle(self) end
+  self.enemy_vehicle = vehicle
+  if vehicle then body:SetDisposition(vehicle, D_HT) end
+  body:SetEnemy(vehicle or enemy, self.enemy_last_position and self.enemy_last_position[enemy])
 end
 
 function Actor:GetEnemy()

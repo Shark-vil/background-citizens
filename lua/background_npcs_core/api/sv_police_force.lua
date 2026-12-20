@@ -28,6 +28,7 @@ end
 function Combat.ResetPoliceThreat(suspect)
   if suspect == nil then return end
   suspect.bgn_evaded_arrest = nil
+  suspect.bgn_traffic_hit = nil
   local remembered = suspects[suspect]
   suspects[suspect] = nil
   suspect.bgn_has_killed, suspect.bgn_last_attack, suspect.bgn_wanted_module_impunity, suspect.bgn_ranged_attack = nil, nil, nil, nil

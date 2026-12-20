@@ -84,6 +84,94 @@ local function ReserveGlideDriver(car, ai)
   end)
 end
 
+-- DV looks ahead for 0.8 seconds. Glide needs more than that to stop from cruising speed.
+local function TrafficLimit(ai, car)
+  local now = CurTime()
+  if now < (ai.bgnTrafficCheck or 0) then return ai.bgnTrafficLimit end
+  ai.bgnTrafficCheck = now + .1
+  ai.bgnTrafficLimit = nil
+  ai.bgnInQueue = nil
+  ai.bgnTrafficBlocker = nil
+  local forward = car:GetForward()
+  local speed = car:GetVelocity():Dot(forward)
+  if speed < -10 then return end
+  local bounds = car:OBBMaxs()
+  local start = car:GetPos() + forward * bounds.x
+  local distance = 220 + speed * speed / 300
+  local width = bounds.y
+  local tr = util.TraceHull({
+    start = start,
+    endpos = start + forward * distance,
+    mins = Vector(-width, -width, -12),
+    maxs = Vector(width, width, 24),
+    filter = {car, ai},
+    mask = MASK_NPCSOLID
+  })
+  local ent = tr.Entity
+  if not IsValid(ent) then return end
+  local gap = tr.Fraction * distance
+  local lead_speed = 0
+  if ent.IsGlideVehicle or ent.IsSimfphyscar or ent:IsVehicle() then
+    -- Cross traffic must clear the lane. Follow a moving leader at its projected speed.
+    local aligned = ent:GetForward():Dot(forward) > .75
+    if aligned then
+      lead_speed = math.max(0, ent:GetVelocity():Dot(forward))
+      ai.bgnInQueue = IsValid(ent.DecentVehicle)
+    end
+    gap = gap - 60
+    if gap <= 0 then ai.bgnTrafficBlocker = ent end
+  elseif ent:IsNextBot() or ent:IsNPC() or ent:IsPlayer() then
+    gap = gap - 100
+  else
+    return
+  end
+
+  -- Allow for both vehicles braking at 150 units/s². Hold position inside the gap.
+  ai.bgnTrafficLimit = 0
+  if gap > 0 then ai.bgnTrafficLimit = math.sqrt(lead_speed * lead_speed + 300 * gap) end
+  return ai.bgnTrafficLimit
+end
+
+-- Glide applies DV's pedal commands directly. Ease into acceleration after stops and gear changes.
+local function TuneGlideCar(ai)
+  ai.EstimatedAccel = math.max(ai.EstimatedAccel, 180)
+  -- Keep the parking brake engaged at the gap instead of alternating between first and reverse.
+  local should_stop = ai.ShouldStop
+  function ai:ShouldStop()
+    if should_stop(self) then return true end
+    if self.Preference.StopInfrontofPerson and TrafficLimit(self, self.v) == 0 then return true end
+  end
+
+  if ai.IsDVTaxiDriver then
+    local drive_to_waypoint = ai.DriveToWaypoint
+    function ai:DriveToWaypoint()
+      local waypoint = self.Waypoint
+      if not waypoint or not waypoint.TaxiCrossingStop then return drive_to_waypoint(self) end
+
+      -- DV normally steers toward the next link and accepts arrival at a
+      -- chassis radius. Aim at the curb until the cab has crossed the lane.
+      local previous = self.PrevWaypoint
+      self.PrevWaypoint = nil
+      local ok, reached = pcall(drive_to_waypoint, self)
+      self.PrevWaypoint = previous
+      if not ok then error(reached, 0) end
+      if not reached then return reached end
+      local offset = waypoint.Target - self.v:WorldSpaceCenter()
+      offset.z = 0
+      return offset:LengthSqr() <= 56 ^ 2
+    end
+  end
+
+  local set_throttle = ai.SetThrottle
+  function ai:SetThrottle(input)
+    if input > 0 then
+      local previous = math.max(self.Throttle or 0, 0)
+      input = math.min(input, previous + FrameTime() * 1.5)
+    end
+    set_throttle(self, input)
+  end
+end
+
 -- Spawns the Decent Vehicle AI that drives the car.
 function VEHICLE:Initialize()
   if IsValid(self.ai) then return end
@@ -123,7 +211,10 @@ function VEHICLE:Initialize()
     decentvehicle.Preference.GobackTime = 2
   end
 
-  if vehicle.IsGlideVehicle then ReserveGlideDriver(vehicle, decentvehicle) end
+  if vehicle.IsGlideVehicle then
+    ReserveGlideDriver(vehicle, decentvehicle)
+    if vehicle.VehicleType == Glide.VEHICLE_TYPE.CAR and decentvehicle.EstimatedAccel then TuneGlideCar(decentvehicle) end
+  end
   if vehicle.isBgnVehicle and bgNPC.VehicleTraffic then bgNPC.VehicleTraffic.Attach(decentvehicle) end
   self.ai = decentvehicle
   self.awaiting_driver = nil
@@ -185,6 +276,8 @@ function VEHICLE:SetDriver(actor, brake_on_exit)
     self.driver = nil
     return false
   end
+  self.lastDriverUID = actor.uid
+  self.driverDiedAt, self.replacement = nil, nil
   return true
 end
 
@@ -259,6 +352,24 @@ end
 
 function VEHICLE:GetVehicle()
   return self.vehicle
+end
+
+-- Recheck the delay and seat at the door and after the boarding animation.
+function VEHICLE:CanReplaceDriver(actor)
+  if not self.driverDiedAt or self.driver or self.removing then return false end
+  local delay = GetConVar('bgn_vehicle_takeover_delay'):GetFloat()
+  if delay <= 0 or CurTime() < self.driverDiedAt + delay then return false end
+  local car = self.vehicle
+  if not self:CanUse(actor) or not car.isBgnVehicle or IsValid(car.DecentVehicle) then return false end
+  if IsValid(car:GetDriver()) or car:GetVelocity():LengthSqr() > 25 ^ 2 then return false end
+  if actor:GetVehicleGroup() ~= self.type then return false end
+  local base = scripted_ents.GetStored('npc_decentvehicle')
+  if not base or base.t:GetLocked(car) then return false end
+  if car.IsPlayerHolding and car:IsPlayerHolding() then return false end
+  if car.GetChassisHealth and car:GetChassisHealth() <= 0 then return false end
+  if car.GetEngineHealth and car:GetEngineHealth() <= 0 then return false end
+  if car.GetCurHealth and car:GetCurHealth() <= 0 then return false end
+  return true
 end
 
 -- An empty car it may take back, or a free passenger seat after its former driver returned.
@@ -416,21 +527,34 @@ function BGN_VEHICLE:OverrideVehicle(decentvehicle)
 
     local car = self.v
     if not IsValid(car) or not car.IsGlideVehicle or not self.Waypoint then return speed end
+    -- DV blends into the continuation's speed limit. Keep the low approach
+    -- speed until the taxi has actually reached the stop across the street.
+    if self.IsDVTaxiDriver and self.Waypoint.TaxiCrossingSpeed then
+      speed = math.min(speed, self.Waypoint.TaxiCrossingSpeed)
+    end
+    local road_car = car.VehicleType == Glide.VEHICLE_TYPE.CAR
+    if road_car and self.Preference.StopInfrontofPerson then
+      local limit = TrafficLimit(self, car)
+      if limit then speed = math.min(speed, limit) end
+    end
     local cap = car.VehicleType == Glide.VEHICLE_TYPE.TANK and 340 or 600
     local pos = car:WorldSpaceCenter()
     local approach = self.Waypoint.Target - pos
     approach.z = 0
     local heading = car:GetForward():Dot(approach:GetNormalized())
-    local turn = math.Clamp((1 - heading) * 1.6, 0, 1)
+    -- City corners often span several short links, each turning only 30–45 degrees.
+    local turn = math.Clamp((1 - heading) * (road_car and 4 or 1.6), 0, 1)
     if self.NextWaypoint then
       local incoming = self.PrevWaypoint and (self.Waypoint.Target - self.PrevWaypoint.Target) or approach
       local outgoing = self.NextWaypoint.Target - self.Waypoint.Target
       incoming.z, outgoing.z = 0, 0
-      local corner = (1 - incoming:GetNormalized():Dot(outgoing:GetNormalized())) * 0.9
-      local proximity = 1 - math.Clamp((approach:Length() - 150) / 450, 0, 1)
+      local corner = (1 - incoming:GetNormalized():Dot(outgoing:GetNormalized())) * (road_car and 4 or .9)
+      -- Give road cars time to shed speed before steering into the corner.
+      local slowdown_distance = road_car and 750 or 450
+      local proximity = 1 - math.Clamp((approach:Length() - 150) / slowdown_distance, 0, 1)
       turn = math.max(turn, math.Clamp(corner, 0, 1) * proximity)
     end
-    return math.Clamp(speed, 1, Lerp(turn, cap, 220))
+    return math.Clamp(speed, 1, Lerp(turn, cap, road_car and 170 or 220))
   end
 end
 

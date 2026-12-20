@@ -43,13 +43,35 @@ local function CanUseCar(actor)
   return actor:IsAlive() and not actor:InVehicle() and actor.mechanics.use_vehicle
 end
 
+-- One walker at a time gets the specific abandoned car. A failed walk releases
+-- the claim in the state's stop callback, or here if the actor was removed.
+local function FindReplacement(provider, nearby)
+  local candidate = provider.replacement
+  if candidate and candidate:IsAlive() and candidate:HasState('go_to_police_car') then return end
+  provider.replacement = nil
+  local best = CAR_RADIUS ^ 2
+  for _, actor in ipairs(nearby) do
+    local state = actor:GetState()
+    if state ~= 'idle' and state ~= 'walk' then continue end
+    if not CanUseCar(actor) or actor:IsStateLock() or not actor:HasNoEnemies() then continue end
+    if not provider:CanReplaceDriver(actor) then continue end
+    local distance = actor:GetNPC():GetPos():DistToSqr(provider:GetVehicle():GetPos())
+    if distance < best then provider.replacement, best = actor, distance end
+  end
+  if provider.replacement then
+    provider.replacement:SetState('go_to_police_car', {replacement = provider:GetVehicle()})
+  end
+end
+
 timer.Create('BGN_ReturnToVehicle', PERIOD, 0, function()
   if not DecentVehicleDestination or #bgNPC.DVCars == 0 then return end
   for _, vehicle_provider in ipairs(bgNPC.DVCars) do
     local car = vehicle_provider:GetVehicle()
     if not IsValid(car) then continue end
     local car_pos = car:GetPos()
-    for _, actor in ipairs(bgNPC.Actors.GetInRadius(car_pos, CAR_RADIUS)) do
+    local nearby = bgNPC.Actors.GetInRadius(car_pos, CAR_RADIUS)
+    if vehicle_provider.driverDiedAt then FindReplacement(vehicle_provider, nearby) end
+    for _, actor in ipairs(nearby) do
       if CanUseCar(actor) and RETURN_FROM[actor:GetState()] and vehicle_provider:CanBoard(actor) and not IsAnyoneNear(actor, actor:GetNPC():GetPos()) then actor:SetState('go_to_police_car') end
     end
 

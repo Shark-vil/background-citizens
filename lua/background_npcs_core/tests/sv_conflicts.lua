@@ -295,10 +295,11 @@ local function World()
     return actor
   end
 
-  function env.Damage(attacker, amount)
+  function env.Damage(attacker, amount, kind, inflictor)
     return {
       GetAttacker = function() return attacker end,
-      GetInflictor = function() return attacker end,
+      GetInflictor = function() return inflictor or attacker end,
+      IsDamageType = function(_, flag) return kind == flag end,
       GetDamage = function() return amount or 1 end
     }
   end
@@ -608,6 +609,29 @@ bgNPC.Test.Add('conflicts.help_sees_caller', function(check)
   ally.state = 'calling_police'
   w.bgNPC.Actor.CallForHelp(source, enemy)
   check(ally.state == 'calling_police' and ally:HasEnemy(enemy), 'help adds threat knowledge without interrupting an active call')
+end)
+
+bgNPC.Test.Add('conflicts.traffic_witnesses', function(check)
+  local function Incident(kills, wanted, kind)
+    local w, _, _, suspects = World()
+    w.Load('actor/events/sv_damage_reaction.lua')
+    local driver, car = w.Entity('player'), w.Entity('car')
+    driver.kills, suspects[driver], car.IsGlideVehicle = kills, wanted, true
+    local victim = w.Actor({residents = true})
+    local witness = w.Actor({residents = true})
+    local police = w.Actor({police = true, residents = true})
+    w.hook.Run('PostEntityTakeDamage', victim.npc, w.Damage(driver, 10, kind, car), true)
+    check(police:HasEnemy(driver), 'police still witness the incident')
+    local reacted = witness:HasEnemy(driver)
+    w.hook.Run('EntityFireBullets', driver)
+    check(not driver.bgn_traffic_hit, 'gunfire clears the collision flag for shared reports')
+    return reacted
+  end
+
+  check(not Incident(3, false, DMG_CRUSH), 'ordinary collision leaves witnesses calm')
+  check(Incident(4, false, DMG_VEHICLE), 'four kills trigger normal reactions')
+  check(Incident(0, true, DMG_CRUSH), 'wanted driver triggers normal reactions')
+  check(Incident(0, false, DMG_BULLET), 'gunfire still triggers normal reactions')
 end)
 
 bgNPC.Test.Add('conflicts.damage_witnesses', function(check)

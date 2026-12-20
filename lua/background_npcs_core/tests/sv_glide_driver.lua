@@ -1,12 +1,23 @@
 ﻿bgNPC.Test.Add('glide.driver_seat_and_exit_brake', function(check)
   local hooks, pending, brakes, exits = {}, nil, 0, 0
   local driver = {IsAlive = function() return true end}
-  local ai = {GetCurrentMaxSpeed = function() end}
+  local ai = {
+    EstimatedAccel = 6,
+    Preference = {StopInfrontofPerson = false},
+    ShouldStop = function() return false end,
+    SetThrottle = function(self, input) self.Throttle = input end,
+    GetCurrentMaxSpeed = function() return 600 end
+  }
   local function Seat()
     return {GetDriver = function(self) return self.occupant end}
   end
   local car = {
     IsGlideVehicle = true,
+    VehicleType = 1,
+    OBBMaxs = function() return Vector(125, 48, 46) end,
+    GetVelocity = function() return Vector(450, 0, 0) end,
+    WorldSpaceCenter = function() return Vector() end,
+    GetForward = function() return Vector(1, 0, 0) end,
     seats = {Seat(), Seat(), Seat()},
     GetFreeSeat = function(self) return self.seats[1] end,
     IsVehicle = function() return true end,
@@ -68,6 +79,8 @@
       Util = {},
       Table = {}
     },
+    FrameTime = function() return .1 end,
+    Glide = {VEHICLE_TYPE = {CAR = 1, TANK = 2}},
     BGN_VEHICLE = {},
     BGN_VEHICLE_GARRYSMOD_METATABLE_OVERRIDE_SUCCESS = true,
     IsValid = istable,
@@ -96,6 +109,49 @@
   check(getmetatable(provider) == env.BGN_VEHICLE.VehicleClass, 'live providers share the reloaded methods')
   provider.awaiting_driver = true
   provider:Initialize()
+  check(10 / ai.EstimatedAccel < 0.1, 'small speed errors use partial pedal input')
+  ai:SetThrottle(1)
+  check(ai.Throttle > 0 and ai.Throttle < .2, 'ease into acceleration')
+  ai:SetThrottle(-1)
+  check(ai.Throttle == -1, 'brake immediately')
+  ai.Waypoint = {Target = Vector(600, 0, 0)}
+  ai.bgnProvider = {GetDriver = function() end}
+  check(ai:GetCurrentMaxSpeed() == 600, 'straight road keeps the cruise cap')
+  local now, fraction = 0, .5
+  env.CurTime = function() return now end
+  local bot = {IsNextBot = function() return true end, IsVehicle = function() return false end}
+  local obstacle = bot
+  env.util = {
+    TraceHull = function()
+      if fraction then return {Entity = obstacle, Fraction = fraction} end
+      return {}
+    end
+  }
+  ai.Preference.StopInfrontofPerson = true
+  check(ai:GetCurrentMaxSpeed() < 450 and not ai:ShouldStop(), 'brake before reaching the pedestrian')
+  now, fraction = 1, .05
+  check(ai:ShouldStop(), 'hold the car short of the pedestrian')
+  now, fraction = 2, nil
+  check(not ai:ShouldStop() and ai:GetCurrentMaxSpeed() == 600, 'resume when the road clears')
+  obstacle = {
+    IsGlideVehicle = true,
+    DecentVehicle = {},
+    GetForward = car.GetForward,
+    GetVelocity = function() return Vector(200, 0, 0) end
+  }
+  now, fraction = 3, .2
+  local following = ai:GetCurrentMaxSpeed()
+  check(ai.bgnInQueue and following > 200 and following < 450, 'slow down behind a moving car')
+  now, fraction = 4, .02
+  check(ai:ShouldStop() and ai.bgnTrafficBlocker == obstacle, 'report the stopped vehicle to recovery')
+  obstacle.GetForward = function() return -car:GetForward() end
+  now = 4.5
+  check(ai:ShouldStop() and not ai.bgnInQueue and ai.bgnTrafficBlocker == obstacle, 'oncoming cars permit recovery instead of queueing')
+  now, fraction = 5, nil
+  check(not ai:ShouldStop() and not ai.bgnInQueue and not ai.bgnTrafficBlocker, 'release the queue when the leader clears')
+  ai.NextWaypoint = {Target = Vector(600, 500, 0)}
+  check(ai:GetCurrentMaxSpeed() < 500, 'slow down before entering a right angle turn')
+  ai.Waypoint, ai.NextWaypoint, ai.bgnProvider = nil, nil, provider
   check(not provider.awaiting_driver, 'first boarding cancels abandoned spawn cleanup')
   check(car:GetFreeSeat() == car.seats[2] and not car.lockChanged, 'ordinary use skips the AI without locking the chassis')
   car.seats[2].occupant = {}
@@ -135,4 +191,26 @@
   check(provider:SetDriver(driver) == false, 'pod occupancy precedes the chassis driver update')
   car.player = ply
   check(provider:SetDriver(driver) == false, 'DV cannot take over a human driver seat')
+
+  local delay = 15
+  env.GetConVar = function() return {GetFloat = function() return delay end} end
+  env.scripted_ents = {GetStored = function()
+    return {t = {GetLocked = function(_, vehicle) return vehicle:GetIsLocked() end}}
+  end}
+  provider.type = 'residents'
+  car.isBgnVehicle = true
+  car.player, car.seats[1].occupant = nil, nil
+  car.GetVelocity = function() return Vector() end
+  driver.GetVehicleGroup = function() return 'residents' end
+  check(not provider:CanReplaceDriver(driver), 'a voluntary exit does not open a civilian car')
+  provider.driverDiedAt = now
+  car.GetIsLocked = function() return false end
+  check(not provider:CanReplaceDriver(driver), 'wait after the driver dies')
+  now = now + delay
+  check(provider:CanReplaceDriver(driver), 'an idle matching driver can claim the empty car')
+  car.GetIsLocked = function() return true end
+  check(not provider:CanReplaceDriver(driver), 'respect an external lock during the walk')
+  car.GetIsLocked = function() return false end
+  delay = 0
+  check(not provider:CanReplaceDriver(driver), 'zero disables takeover')
 end)
