@@ -213,14 +213,14 @@ end)
 
 bgNPC.Test.Add('medics.artagdoll_lifetime', function(check)
   local w = World()
-  local moving, wanted, blocked, spawned = false, false, false, false
+  local wanted, blocked, spawned = false, false, false
   local rag = {valid = true}
   local body = {health = {currentHP = 100}, controller = {valid = true}}
   local ply = {valid = true}
   function rag:GetPos() return Vector(10, 0, 0) end
   function rag:GetPhysicsObjectCount() return 2 end
   function rag:GetPhysicsObjectNum(i)
-    return {valid = true, GetVelocity = function() return Vector(moving and i * 5 or 0, 0, 0) end}
+    return {valid = true, GetVelocity = function() return Vector() end}
   end
   function rag:Remove() self.valid = false end
   function ply:GetRagdollEntity() return rag end
@@ -245,17 +245,40 @@ bgNPC.Test.Add('medics.artagdoll_lifetime', function(check)
   check(not Death(), 'capture wanted before death clears it')
   wanted = false
   local call = Death()
-  call.time = call.time - 1
-  w.dispatch()
-  check(call.closed and not call.medic, 'motionless body never dispatches')
-  call = Death()
-  moving, body.health.dead = true, true
+  body.health.dead = true
   local revive = w.bgNPC.Medics.Revive
-  check(not revive(call), 'external motion cannot revive a dead ragdoll')
+  check(not revive(call), 'a dead ragdoll cannot be revived')
   body.health.dead, blocked = false, true
   check(not revive(call) and rag.valid, 'a blocked spawn leaves the original intact')
   blocked, spawned = false, true
   check(not revive(call) and rag.valid, 'respect an independent respawn')
   spawned = false
-  check(revive(call) and spawned and ply.pos and not rag.valid, 'one moving limb qualifies and the exact body is removed')
+  check(revive(call) and spawned and ply.pos and not rag.valid, 'a stationary living player casualty can be revived')
+end)
+
+bgNPC.Test.Add('medics.artagdoll_npc_verdict', function(check)
+  local w = World()
+  local victim = w.Actor({residents = true})
+  w.Actor({residents = true})
+  victim.npc.bgn_last_damage_point_blank = true
+  function victim.npc:SetShouldServerRagdoll() end
+  local calls = w.bgNPC.Medics.calls
+  check(w.Kill(victim) and calls[1].hopeless, 'ordinary point-blank deaths keep their verdict')
+
+  local body = {health = {currentHP = 100}, controller = {valid = true}}
+  local rag = {valid = true, GetPos = function() return Vector(10, 0, 0) end}
+  w.enabled = true
+  w.ActiveRagdoll = {Get = function() return body end}
+  check(w.Kill(victim) and not calls[1].hopeless, 'the ordinary verdict does not apply to Artagdoll')
+  w.hooks['CreateEntityRagdoll:BGN_Medics_Ragdoll'](victim.npc, rag)
+  local call = calls[1]
+  call.time = call.time - 1
+  w.bgNPC.Actors.GetByType = function() return {} end
+  w.bgNPC.Actors.Count = function() return 0 end
+  w.bgNPC.Config.GetTypeLimit = function() return 0 end
+  w.dispatch()
+  check(not call.closed and call.pos == rag:GetPos(), 'a living ragdoll stays eligible and the call follows it')
+  body.health.currentHP = 0
+  w.dispatch()
+  check(call.closed, 'bleeding out closes the call')
 end)

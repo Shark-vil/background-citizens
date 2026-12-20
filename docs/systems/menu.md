@@ -182,7 +182,7 @@ cvar call `bgNPC.Notice.Watch(name)` (server cvar: everybody sees it; client cva
 
 ## Optional addons on SERVER
 
-* `bgn_module_artagdoll` (0) enables [rescue of moving casualties](medics.md).
+* `bgn_module_artagdoll` (0) enables [rescue of living Artagdoll casualties](medics.md).
 * `bgn_module_stormfox2` defaults to 0. At 1, rain or night halves each type limit, rounded to the nearest integer. The normal unseen-actor recycler checks the current cap, so clearing weather leaves no pending weather removals. The stored limit stays unchanged.
 * `bgn_module_arc9_weapon_replacement`, `bgn_module_arccw_weapon_replacement` and `bgn_module_tfa_weapon_replacement` default to 0. For weapon-capable NPCs enable a module, install guns and enable `arc9_npc_autoreplace` or ArcCW’s NPC replacement setting as applicable. TFA accepts spawnable, non-admin magazine firearms with positive clip size and pistol, SMG1, AR2, buckshot, 357 or sniperround ammo. Melee, grenades, bows, explosive launchers and guns with custom ammo outside this list are excluded. The same check applies to pickups and BGN weapon grants. BGN uses ARC9 and ArcCW’s own weapon pools and tries another enabled base on an empty pool. Stunsticks and crowbars stay intact. The addons can also run their own spawn hooks independently.
 * With `bgn_drop_money` and `bgn_module_n2money` enabled, a nonzero actor reward spawns `ent_money`. The addon's clipboard mode (`NO_CSS_MODE = 1`) works without the CSS model.

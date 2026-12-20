@@ -23,4 +23,4 @@ For missing weapon replacements, inspect the server console for pack errors and 
 
 Check [access](systems/vehicles.md) with a free passenger seat. A two-seater with an AI driver has no other passenger seat. When Glide allows weapons, hold zoom while pressing a seat number and release the walk key first. If the console command works but the key fails, check binds and input addons.
 
-[Inspect the medic type and call](systems/medics.md). A missing witness, unsafe site or motionless Artagdoll body can explain inactivity. For GS:R registration errors, verify that the weapon archive includes the localization files.
+[Inspect the medic type and call](systems/medics.md). A missing witness, unsafe site or casualty who has bled out in Artagdoll can explain inactivity. For GS:R registration errors, verify that the weapon archive includes the localization files.

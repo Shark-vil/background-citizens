@@ -110,22 +110,15 @@ local function ArtagdollEnabled(players)
   return enabled and enabled:GetBool() and group and group:GetBool()
 end
 
-local function MovingPatient(call)
+local function LiveArtagdollPatient(call)
   local ply, rag = call.player, call.ragdoll
   if not IsValid(rag) or not ArtagdollEnabled(ply) then return false end
   if ply and (not IsValid(ply) or ply:Alive() or ply:GetRagdollEntity() ~= rag) then return false end
   local body = ActiveRagdoll.Get(rag)
   local health = body and body.health
   if not health or health.dead or not health.currentHP or health.currentHP <= 0 or not IsValid(body.controller) then return false end
-  -- A hand may still move while the pelvis is stationary.
-  for i = 0, rag:GetPhysicsObjectCount() - 1 do
-    local bone = rag:GetPhysicsObjectNum(i)
-    if IsValid(bone) and bone:GetVelocity():LengthSqr() > 1 then
-      call.pos = rag:GetPos()
-      return true
-    end
-  end
-  return false
+  call.pos = rag:GetPos()
+  return true
 end
 
 -- Capture innocence before PlayerDeath clears wanted and combat memory.
@@ -192,7 +185,7 @@ hook.Add('BGN_OnKilledActor', 'BGN_Medics_Call', function(actor, attacker)
     model = npc:GetModel(),
     skin = npc:GetSkin(),
     time = CurTime(),
-    hopeless = IsHopeless(npc), -- the medic only declares it (state medic_revive), then the police take the body
+    hopeless = not active and IsHopeless(npc), -- Artagdoll owns the patient's health after engine death.
   }
 end)
 
@@ -294,7 +287,7 @@ end)
 -- Brings the dead actor back: a new actor of the same type with the same look on the body's place,
 -- or next to it when the place is taken (a car, another actor). The body stays when nowhere fits.
 function Medics.Revive(call)
-  if call.artagdoll and not MovingPatient(call) then return end
+  if call.artagdoll and not LiveArtagdollPatient(call) then return end
   if Medics.IsBlocked(call.pos) then return end
   if call.player then
     local ply = call.player
@@ -499,7 +492,7 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
     local call = calls[i]
     -- Artagdoll attaches the controller in two delayed callbacks.
     local pending = call.artagdoll and now - call.time < .2
-    if call.artagdoll and not pending and not call.done and not MovingPatient(call) then call.gone = true end
+    if call.artagdoll and not pending and not call.done and not LiveArtagdollPatient(call) then call.gone = true end
     local medic = call.medic
     local body_removed = call.ragdoll ~= nil and not IsValid(call.ragdoll)
     if call.done or call.gone or body_removed or call.time + CORPSE_TIME < now then
