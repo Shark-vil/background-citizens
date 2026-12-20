@@ -563,6 +563,7 @@ Menu.AddPage('client', {
       decimals = 2
     })
 
+    page:Toggle('bgn_cl_taxi_route', '#bgn.taxi.route')
     page:Toggle('bgn_menu_dark', '#bgn.menu.dark')
     page:Toggle('bgn_menu_sounds', '#bgn.menu.sounds')
     page:Section('#bgn.menu.section.debug')
