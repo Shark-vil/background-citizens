@@ -1,6 +1,7 @@
 bgNPC.Test.Add('vehicles.visible_seated_body', function(check)
   local task
   local npc = {
+    InVehicle = function() return false end,
     GetPos = function() return Vector() end,
     GetNW2Bool = function(_, key) return key == 'bgn_vehicle_entered' end,
     GetNoDraw = function(self) return self.hidden end,
@@ -28,4 +29,10 @@ bgNPC.Test.Add('vehicles.visible_seated_body', function(check)
   npc.hidden, npc.bgn_render_optimization = true, true
   pass()
   check(not npc.hidden, 'release a previous culling decision after rebind')
+
+  npc.InVehicle = function() return true end
+  actor.InVehicle = function() return false end
+  npc.hidden, npc.bgn_render_optimization = true, true
+  pass()
+  check(not npc.hidden, 'seated viewer releases pedestrian culling based on player aim')
 end)

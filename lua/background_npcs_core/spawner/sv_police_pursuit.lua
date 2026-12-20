@@ -15,7 +15,7 @@ end
 local function Unseen(vehicle, players)
   local center = vehicle:WorldSpaceCenter()
   for _, ply in ipairs(players) do
-    if ply:Alive() and bgNPC.Vision.PlayerCanSeePos(ply, center) then return false end
+    if ply:Alive() and bgNPC.InSpawnView(ply, center) then return false end
   end
   return true
 end

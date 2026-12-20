@@ -39,7 +39,8 @@ bgNPC.Tasks.Add('bgn_client_render_optimization', function(yield, wait, budget)
 
     local ply = LocalPlayer()
     local inspector = bgNPC.DebugInspector
-    local watching = inspector and inspector.IsWatching and inspector.IsWatching()
+    -- Vehicle cameras can face away from the aim vector used for culling.
+    local watching = ply:InVehicle() or (inspector and inspector.IsWatching and inspector.IsWatching())
     local actors = bgNPC.Actors.GetAll()
     for i = 1, #actors do
       local actor = actors[i]

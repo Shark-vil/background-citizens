@@ -171,6 +171,7 @@ roster.execute("""
 """)
 
 spawn = realm(True)
+load(spawn, 'spawner/sh_spawn_view.lua')
 spawn.execute('''
     setcv('bgn_spawn_radius',3000)
     setcv('bgn_spawn_radius_visibility',2500)
@@ -180,7 +181,7 @@ spawn.execute('''
     bgNPC.Util.CanSeeEntity=function(ply) return ply.sees_target end
     function watcher(in_view)
         return {in_view=in_view, GetPos=function() return Vector() end,
-            EyePos=function() return Vector(0,0,64) end,GetVehicle=function() end}
+            EyePos=function() return Vector(0,0,64) end,GetVehicle=function() end,InVehicle=function() return false end}
     end
     covered=true; exposed_height=nil; traces=0
     MASK_VISIBLE=1
@@ -232,6 +233,7 @@ spawn.execute('''
 ''')
 
 priority = realm(True)
+load(priority, 'spawner/sh_spawn_view.lua')
 priority.execute('''
     setcv('bgn_spawn_no_visibility_trace',0)
     prioritize=true; rolls=0; budgets=0; views=0; water_checks=0
@@ -248,7 +250,7 @@ priority.execute(spawn_source.split('local function FindSpawnLocationProcess', 1
                  + '\nfind_front = FindFrontSpawnPosition')
 priority.execute('''
     local function watcher(front)
-        return {front=front,GetPos=function() return Vector() end,EyePos=function() return Vector(0,0,64) end,GetVehicle=function() end}
+        return {front=front,GetPos=function() return Vector() end,EyePos=function() return Vector(0,0,64) end,GetVehicle=function() end,InVehicle=function() return false end}
     end
     local points={}
     for i=1,1000 do
@@ -256,7 +258,7 @@ priority.execute('''
     end
     local original=points[1]
     local players={watcher(99),watcher(2)}
-    assert(find_front(points,players,nil,true)==points[2]:GetPos())
+    assert(find_front(points,players)==points[2]:GetPos())
     assert(rolls==1 and budgets==0, 'stop at the first valid position without yielding')
     assert(points[1]==original and #points==1000, 'fallback list remains intact')
     prioritize=false
@@ -264,7 +266,7 @@ priority.execute('''
     local pos,checked=find_front(points,players)
     assert(pos==nil and checked==nil and views==before, 'ordinary searches do no priority work')
     prioritize=true; budgets=0; views=0
-    pos,checked=find_front(points,{watcher(33)},nil,true)
+    pos,checked=find_front(points,{watcher(33)})
     assert(pos==nil and next(checked)==nil and budgets==0 and views==32,
         'priority examines at most 32 points regardless of graph size; other points remain fallbacks')
     local all=watcher(); all.all=true; wet=true; water_checks=0
@@ -284,7 +286,13 @@ teleport.execute('''
     bgNPC.IsHiddenSpawnPosition=function() return allowed end
     bgNPC.NPCIsStuck=function() return stuck end
     timer.Simple=function() error('teleport validation must not defer to another tick') end
+    bgNPC.Util.EntityTimer=function(ent,name,delay,count,fn)
+        assert(name=='teleport_visibility' and count==1)
+        restore=function() fn(ent) end
+    end
     npc={pos=Vector(),GetPos=function(self) return self.pos end,
+        GetNoDraw=function(self) return self.hidden end,SetNoDraw=function(self,v) self.hidden=v end,
+        GetNW2Bool=function(self) return self.knocked_down end,
         SetPos=function(self,pos) self.pos=pos end,PhysWake=function() end}
     actor={IsAlive=function() return true end,GetNPC=function() return npc end,
         CallStateAction=function() end,GetState=function() return 'walk' end,
@@ -296,15 +304,25 @@ teleport.execute('''
     local function done(success) callbacks=callbacks+1; result=success end
     bgNPC:RespawnActor(actor,Vector(1000,0,0),done)
     assert(callbacks==1 and result and npc.pos.x==1000, 'complete the entire teleport before returning')
+    assert(npc.hidden and npc.bgn_teleport_hidden, 'break interpolation between hidden endpoints')
+    restore()
+    assert(not npc.hidden and not npc.bgn_teleport_hidden, 'restore the teleported body')
     allowed=false
     bgNPC:RespawnActor(actor,Vector(2000,0,0),done)
     assert(callbacks==2 and not result and npc.pos.x==1000, 'reject a now-visible destination without moving')
     allowed=true; stuck=true
     bgNPC:RespawnActor(actor,Vector(2000,0,0),done)
     assert(callbacks==3 and not result and npc.pos.x==1000, 'roll back a blocked teleport within the same call')
+    assert(not npc.hidden, 'failed teleports must not interrupt visibility')
+    stuck=false
+    bgNPC:RespawnActor(actor,Vector(2000,0,0),done)
+    npc.knocked_down=true
+    restore()
+    assert(npc.hidden and not npc.bgn_teleport_hidden, 'knockdown owns visibility until recovery')
 ''')
 
 recycle = realm(True)
+load(recycle, 'spawner/sh_spawn_view.lua')
 recycle.execute('''
     setcv('bgn_actor_unseen_time',30); setcv('bgn_enable',1); setcv('bgn_actors_teleporter',0)
     bgNPC.Tasks.Remove=function() end
@@ -312,7 +330,14 @@ recycle.execute('''
     bgNPC.Actors.GetNPCsByType=function() return {npc} end
     bgNPC.Actors.Count=function() return 1 end
     bgNPC.Util.CanSeeEntity=function(ply) return ply.looking and not ply.blocked end
-    npc={valid=true}; viewers={{valid=true,looking=false},{valid=true,looking=false}}
+    setcv('bgn_spawn_radius',3000)
+    npc={valid=true,GetPos=function() return Vector(4000,0,0) end}
+    viewers={{valid=true,looking=false},{valid=true,looking=false}}
+    for _,ply in ipairs(viewers) do
+        ply.GetPos=function(self) return self.pos or Vector() end
+        ply.GetVehicle=function(self) return self.car end
+        ply.InVehicle=function(self) return self.car~=nil end
+    end
     player.GetHumans=function() return viewers end
     actor={mechanics={},data={},GetNPC=function() return npc end,IsAlive=function() return true end,
         InVehicle=function() return in_vehicle end,
@@ -327,10 +352,20 @@ recycle_source = (ROOT / 'spawner/sv_actor_remover.lua').read_text(encoding='utf
 recycle_source = recycle_source.split("bgNPC.Tasks.Add('bgn_actors_remover_process'",1)[0]
 recycle_source = recycle_source.replace('continue', 'goto next_actor').replace(
     '\n    end\n  end\nend\n', '\n    end\n    ::next_actor::\n  end\nend\n')
+recycle.execute(spawn_source.split('local function IsNotBlockSpawnPosition', 1)[0])
 recycle.execute(recycle_source + '\ncan_recycle=CanRecycle; run_recycle=run_remover_process_async')
 recycle.execute('''
     hooks.BGN_InitActor.BGN_Recycle_LastSeen(actor)
     assert(not can_recycle(actor,viewers))
+    viewers[1].car={valid=true,GetParent=function() end,GetVelocity=function()
+        return {LengthSqr=function() return 800^2 end,GetNormalized=function() return Vector(1,0,0) end}
+    end}
+    bgNPC.InSpawnView=function() return false end
+    now=101; assert(not can_recycle(actor,viewers), 'keep a short grace period for drivers')
+    now=102; assert(can_recycle(actor,viewers), 'distant unseen actors can follow a driver')
+    viewers[2].pos=Vector(1000,0,0)
+    assert(not can_recycle(actor,viewers), 'another player within range keeps the normal delay')
+    viewers[1].car=nil; viewers[2].pos=nil
     now=129; assert(not can_recycle(actor,viewers))
     now=130; assert(can_recycle(actor,viewers), 'recycle after N unseen seconds regardless of distance')
     viewers[2].looking=true
@@ -2237,6 +2272,7 @@ spawns.execute('''
     assert(bgNPC:SpawnVehicle('native').isBgnVehicle, 'Source vehicles must be marked too')
 ''')
 cleanup = realm(True)
+load(cleanup, 'spawner/sh_spawn_view.lua')
 cleanup.execute('''
     setcv('bgn_enable',1); setcv('bgn_enable_dv_support',1)
     setcv('bgn_spawn_radius',3000); setcv('bgn_vehicle_cleanup_time',120)
@@ -2244,7 +2280,7 @@ cleanup.execute('''
     local eye={valid=true,EyePos=function() return Vector(500,500,64) end}
     function NewPlayer()
         return {valid=true,GetPos=function() return Vector() end,GetVehicle=function(self) return self.seat end,
-            GetViewEntity=function() return eye end}
+            GetViewEntity=function() return eye end,InVehicle=function() return false end}
     end
     viewers={NewPlayer()}
     player.GetAll=function() return viewers end; player.GetCount=function() return #viewers end

@@ -56,8 +56,7 @@ Settings window: **My settings → Experimental** (client), **Spawn → Experime
 - **Handoff:** a ghost someone sees, with a player inside its inner radius, becomes a real actor of the same type
   and look on its spot (dropped to the ground), facing its way. Clients keep drawing the ghost until the
   entity arrives (at most 2 s), so there is no gap and no double. An unseen ghost there just goes.
-  The handoff may go over the type limit: normal recycling removes eligible excess actors only after no player
-  has seen them for `bgn_actor_unseen_time` (default 30 s), including during server overload. On an overloaded
+  The handoff may exceed the type limit. Excess actors follow the [normal recycling rules](menu.md), including the driving exception, even during server overload. On an overloaded
   server, new handoffs stay within the type limit. When the type
   is off (or its limit is 0) or the spawn fails, the ghost runs away and fades like a local one.
 - Not in server mode: the "ghost behind the player moves into view" at the limit.

@@ -27,6 +27,18 @@ function bgNPC:GetWantedSpawnCenter(wanted_level)
   end
 end
 
+-- Break the client's interpolation history across a teleport. Otherwise a single
+-- frame can draw the body on the road between two completely hidden positions.
+local function ResetTeleportInterpolation(npc)
+  if npc:GetNoDraw() and not npc.bgn_teleport_hidden then return end
+  npc.bgn_teleport_hidden = true
+  npc:SetNoDraw(true)
+  bgNPC.Util.EntityTimer(npc, 'teleport_visibility', 0.1, 1, function(body)
+    body.bgn_teleport_hidden = nil
+    if not body:GetNW2Bool('bgn_knocked_down', false) then body:SetNoDraw(false) end
+  end)
+end
+
 function bgNPC:RespawnActor(actor, spawn_position, func)
   if not actor or not actor:IsAlive() or actor.siege or bgNPC.Combat.IsInCombatRadius(actor) then
     if func and isfunction(func) then func(false) end
@@ -54,6 +66,7 @@ function bgNPC:RespawnActor(actor, spawn_position, func)
   end
 
   StopAnimator(npc)
+  ResetTeleportInterpolation(npc)
   actor:CallStateAction(nil, 'stop', actor:GetState(), actor:GetStateData())
   actor.anim_action = nil
   actor:ResetSequence()

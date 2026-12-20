@@ -46,7 +46,7 @@ local function UpdateLastSeen(actor, players)
   local now = CurTime()
   actor.__last_player_interaction = actor.__last_player_interaction or now
   for _, ply in ipairs(players) do
-    if IsValid(ply) and bgNPC.Util.CanSeeEntity(ply, actor:GetNPC(), true) then
+    if IsValid(ply) and bgNPC.CanSeeSpawnActor(ply, actor:GetNPC()) then
       actor.__last_player_interaction = now
       return true
     end
@@ -71,10 +71,27 @@ timer.Create('BGN_Actors_LastSeen', 0.5, 0, function()
   end
 end)
 
+local spawn_radius = GetConVar('bgn_spawn_radius')
+
+-- A driver can cross several neighbourhoods during the normal unseen delay.
+-- Reuse distant pedestrians only after every player has left their spawn radius.
+local function LeftBehind(npc, players)
+  local pos = npc:GetPos()
+  local radius_sqr = spawn_radius:GetFloat() ^ 2
+  local driving = false
+  for _, ply in ipairs(players) do
+    if pos:DistToSqr(ply:GetPos()) <= radius_sqr then return false end
+    if not driving and bgNPC.DrivingVelocity(ply) then driving = true end
+  end
+  return driving
+end
+
 local function CanRecycle(actor, players)
   if bgNPC.Combat.IsInCombatRadius(actor) then return false end
   if UpdateLastSeen(actor, players) then return false end
-  return CurTime() - actor.__last_player_interaction >= math.max(0, cvar_unseen_time:GetFloat())
+  local unseen = CurTime() - actor.__last_player_interaction
+  if unseen >= math.max(0, cvar_unseen_time:GetFloat()) then return true end
+  return unseen >= 2 and LeftBehind(actor:GetNPC(), players)
 end
 
 local function run_remover_process_async(yield, wait, actors, actors_count)

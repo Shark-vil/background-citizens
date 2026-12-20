@@ -8,10 +8,10 @@ local function PlayerCanSeeVehicle(ply, vehicle, points)
 
   local viewer = ply:GetViewEntity()
   if not IsValid(viewer) then viewer = ply end
-  local eye = viewer:EyePos()
+  local eye = ply:InVehicle() and bgNPC.SpawnView(ply) or viewer:EyePos()
   points[#points] = vehicle:NearestPoint(eye)
   for _, point in ipairs(points) do
-    if bgNPC.Vision.PlayerCanSeePos(ply, point) then return true end
+    if bgNPC.InSpawnView(ply, point) then return true end
     local tr = util.TraceLine({
       start = eye,
       endpos = point,
@@ -98,7 +98,7 @@ timer.Create('BGN_Timer_DVCars_Remover', 1, 0, function()
         if IsValid(ply) then
           local player_position = ply:GetPos()
           local dist = vehicle_position:DistToSqr(player_position)
-          if dist < bgn_spawn_radius or bgNPC.Vision.PlayerCanSeePos(ply, vehicle_position) then
+          if dist < bgn_spawn_radius or bgNPC.InSpawnView(ply, vehicle_position) then
             isRemove = false
             break
           end

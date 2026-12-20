@@ -61,9 +61,7 @@ end
 
 -- Where the player will be in a moment: a car that spawns on the road ahead lands on the hood.
 local function PlayerAheadPoints(ply)
-  local car = ply:GetVehicle()
-  if IsValid(car) and IsValid(car:GetParent()) then car = car:GetParent() end
-  local shift = (IsValid(car) and car or ply):GetVelocity() * 1.5
+  local shift = (bgNPC.SpawnVehicleVelocity(ply) or ply:GetVelocity()) * 1.5
   if shift:LengthSqr() > 1500 ^ 2 then shift = shift:GetNormalized() * 1500 end
   local pos = ply:GetPos()
   return pos + shift * .5, pos + shift
@@ -84,7 +82,7 @@ end
 local function HullHiddenFrom(ply, base)
   for _, offset in ipairs(HULL_OFFSETS) do
     local point = base + offset
-    if bgNPC.Util.IsInView(ply, point) and not bgNPC.IsPointHiddenFrom(ply, point) then return false end
+    if bgNPC.InSpawnView(ply, point) and not bgNPC.IsPointHiddenFrom(ply, point) then return false end
   end
   return true
 end
@@ -103,37 +101,19 @@ local function FindSpawnLocation(center, radius)
   for i = 1, #points do
     local point = points[i]
     spawn_position = point.Target
+    local base = spawn_position + Vector(0, 30, 0)
     for k = 1, #all_players do
       local ply = all_players[k]
-      local vehicle = ply:GetVehicle()
       local distance = spawn_position:DistToSqr(ply:GetPos())
       local mid, ahead = PlayerAheadPoints(ply)
       if distance <= block_radius or spawn_position:DistToSqr(mid) <= block_radius or spawn_position:DistToSqr(ahead) <= block_radius then goto skip end
-      if bgNPC.Util.IsInView(ply, spawn_position) then
-        -- close to the player the whole car must be behind cover, not just its centre
-        if distance <= visibility_radius then
-          if not HullHiddenFrom(ply, spawn_position + Vector(0, 30, 0)) then goto skip end
-        else
-          local tr = util.TraceLine({
-            start = ply:EyePos(),
-            endpos = spawn_position,
-            filter = function(ent)
-              if IsValid(ent) and ent ~= ply then
-                if IsValid(vehicle) then
-                  if ent ~= vehicle and ent ~= vehicle:GetParent() then return false end
-                else
-                  return true
-                end
-              end
-            end
-          })
-
-          if not tr.Hit then
-            goto skip
-          elseif tr.Entity:GetClass() ~= 'worldspawn' or spawn_position:DistToSqr(tr.HitPos) <= 250000 then
-            goto skip
-          end
-        end
+      if distance <= visibility_radius then
+        -- A corner may be on screen even when the centre is outside the view.
+        if not HullHiddenFrom(ply, base) then goto skip end
+      elseif bgNPC.InSpawnView(ply, base) then
+        local roof = base + Vector(0, 0, 100)
+        if not bgNPC.IsPointHiddenFrom(ply, roof, 500 ^ 2) then goto skip end
+        if ply:InVehicle() and not HullHiddenFrom(ply, base) then goto skip end
       end
     end
 
@@ -152,6 +132,7 @@ local function FindSpawnLocation(center, radius)
         end
       end
 
+      spawn_position = base
       break
     end
 
@@ -160,8 +141,6 @@ local function FindSpawnLocation(center, radius)
   end
 
   if not spawn_position or not spawn_angle then return end
-  spawn_position = spawn_position + Vector(0, 30, 0)
-  spawn_angle = spawn_angle
   return {
     pos = spawn_position,
     ang = Angle(0, spawn_angle.y, 0)
@@ -204,25 +183,9 @@ function bgNPC:EnterActorInExistVehicle(actor, bypass)
           break
         end
 
-        if IsValid(ply) and bgNPC.Util.IsInView(ply, vehiclePosition, 70) then
-          local tr = util.TraceLine({
-            start = ply:EyePos(),
-            endpos = vehiclePosition,
-            filter = function(ent)
-              if IsValid(ent) and ent ~= ply then
-                if IsValid(vehicle) then
-                  if ent ~= vehicle and ent ~= vehicle:GetParent() then return false end
-                else
-                  return true
-                end
-              end
-            end
-          })
-
-          if tr.Hit and (tr.Entity == vehicle or tr.Entity == vehicle:GetParent()) then
-            isVisible = true
-            break
-          end
+        if not HullHiddenFrom(ply, vehiclePosition) then
+          isVisible = true
+          break
         end
       end
 
