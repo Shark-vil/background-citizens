@@ -51,7 +51,7 @@ The **Spawn** page holds the pedestrian settings; the vehicle visibility radius 
 | --- | --- | --- |
 | `bgn_spawn_period` | 0 | Pause in seconds between spawner passes. |
 | `bgn_actors_max_teleports` | 10 | Maximum actor teleports per second. |
-| `bgn_actors_teleporter` | 1 | Move eligible unseen actors instead of removing them. |
+| `bgn_actors_teleporter` | 1 | Move eligible unseen actors instead of removing them. After a successful teleport, actors forget all enemies except wanted targets. |
 | `bgn_spawn_radius` | 3000 | Radius used to find spawn points around players. |
 | `bgn_spawn_block_radius` | 600 | No pedestrian spawns this close to any player. |
 | `bgn_spawn_no_visibility_trace` | 0 | Skip the pedestrian cover trace: a spawn or teleport point in any player's field of view is rejected even behind an obstacle. |

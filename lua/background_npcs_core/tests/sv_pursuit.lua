@@ -389,6 +389,14 @@ bgNPC.Test.Add('pursuit.wanted_target_is_known', function(check)
   other.visible = false
   actor:AddEnemy(other)
   check(not actor.enemy_last_position[other], 'an unseen non-wanted enemy has no known position')
+
+  w.hook.Add = function(event, _, fn) w.callbacks[event] = fn end
+  w.Load('actor/events/sv_enemy_events.lua')
+  actor.walkTarget, actor.combat_enemy = other, other
+  actor.body:SetEnemy(other)
+  w.callbacks.BGN_RespawnActor(actor)
+  check(not actor:HasEnemy(other) and actor.walkTarget == NULL and actor.body:GetEnemy() == NULL, 'teleport clears ordinary movement and combat targets')
+  check(actor:GetEnemy() == target and actor.enemy_last_position[target] == target.pos, 'teleport preserves the wanted pursuit and its memory')
 end)
 
 bgNPC.Test.Add('pursuit.npc_memory_does_not_extend_search', function(check)
