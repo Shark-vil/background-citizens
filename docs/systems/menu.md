@@ -43,7 +43,7 @@ see [panic and threat search](brains.md#threat-search).
 
 While seated, the client reports the rendered camera offset and direction up to ten times per second. Without a fresh report the server checks every direction from the seat. The player's car cannot hide a spawn. In third person, cover must block both the camera and the seat, including the pedestrian's shoulders.
 
-Above 200 units per second, the server prioritizes pedestrian spots along the route and checks cover a quarter second ahead using chassis velocity. A wall can hide a pedestrian on the next block. If every player is outside an eligible pedestrian's spawn radius while someone is driving at that speed, the unseen delay is capped at two seconds. This keeps the population within reach without increasing its limit.
+Above 200 units per second, the server prioritizes pedestrian spots along the route. It uses chassis velocity in vehicles and horizontal player velocity otherwise. In vehicles it also checks cover a quarter second ahead. While someone moves that fast, the unseen delay is capped at two seconds for eligible pedestrians outside every player's spawn radius.
 
 The **Spawn** page holds the pedestrian settings; the vehicle visibility radius is in **Modules → Decent Vehicle (gear)**. Server defaults:
 
@@ -56,7 +56,7 @@ The **Spawn** page holds the pedestrian settings; the vehicle visibility radius 
 | `bgn_spawn_block_radius` | 600 | No pedestrian spawns this close to any player. |
 | `bgn_spawn_no_visibility_trace` | 0 | Skip the pedestrian cover trace: a spawn or teleport point in any player's field of view is rejected even behind an obstacle. |
 | `bgn_vehicle_spawn_visibility_radius` | 2000 | Within this distance in a player's view direction vehicles spawn only when the whole car body (a grid of points over its size) is hidden behind cover; affects vehicles only. |
-| `bgn_actor_unseen_time` | 30 | Seconds unseen by every player before normal recycling. The driving exception above also applies to over-limit actors. Zero permits immediate recycling out of sight. |
+| `bgn_actor_unseen_time` | 30 | Seconds unseen by every player before normal recycling. The fast movement exception above also applies to over-limit actors. Zero permits immediate recycling out of sight. |
 | `bgn_vehicle_cleanup_time` | 120 | Cleanup timeout for an unseen BGN car left without a driver or failing to move more than 128 units from its anchor; `0` disables this additional cleanup. |
 
 Pedestrian spawn and teleport checks test feet, chest and head against visible obstructions; vehicle spawns test a grid over the car body. A point in a player's view counts as covered only when the obstruction stops the sight line at least 40 units short of it, and the player's own car does not count as cover. Outside the view cone, points beyond the block radius remain eligible. Candidate checks do not yield midway. After a successful teleport the server briefly stops transmitting the body so clients do not draw it between the two positions. Busy actors (conversation, arrest, revival and scenic work), seated actors and locked states are protected from normal recycling. The unseen timeout applies to over-limit actors too; disabling the addon or an actor type follows its separate removal path. Vehicle cleanup checks the chassis against all players, including partially exposed cars and occupied seats.

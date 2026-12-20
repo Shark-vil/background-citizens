@@ -72,4 +72,11 @@ bgNPC.Test.Add('spawner.vehicle_camera_cover', function(check)
   check(api:FindSpawnPosition() == point, 'prefer a covered spot down the road to an open spot behind')
   now = 1
   check(api.InSpawnView(ply, point * -1), 'expired direction cannot authorize an exposed spawn')
+
+  ply.InVehicle = function() return false end
+  ply.GetVelocity = function() return velocity end
+  api.Vision = {PlayerCanSeePos = function() return false end}
+  check(api:FindSpawnPosition() == point, 'fast movement outside vehicles also prioritizes the route')
+  velocity = Vector(0, 200, 800)
+  check(not api.SpawnTravelVelocity(ply), 'vertical speed does not trigger fast travel')
 end)

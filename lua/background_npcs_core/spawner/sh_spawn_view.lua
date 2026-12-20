@@ -44,6 +44,15 @@ function bgNPC.DrivingVelocity(ply)
   if velocity and velocity:LengthSqr() > 200 ^ 2 then return velocity end
 end
 
+-- Ignore vertical motion outside vehicles so jumping cannot trigger early recycling.
+function bgNPC.SpawnTravelVelocity(ply)
+  if ply:InVehicle() then return bgNPC.DrivingVelocity(ply) end
+  local velocity = ply:GetVelocity()
+  if velocity.x ^ 2 + velocity.y ^ 2 > 200 ^ 2 then
+    return Vector(velocity.x, velocity.y, 0)
+  end
+end
+
 -- Follow the moving seat between reports. Until a fresh report arrives, require cover in every direction.
 function bgNPC.SpawnView(ply)
   local view = views[ply]

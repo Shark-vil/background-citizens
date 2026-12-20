@@ -73,17 +73,17 @@ end)
 
 local spawn_radius = GetConVar('bgn_spawn_radius')
 
--- A driver can cross several neighbourhoods during the normal unseen delay.
+-- A fast player can cross several neighbourhoods during the normal unseen delay.
 -- Reuse distant pedestrians only after every player has left their spawn radius.
 local function LeftBehind(npc, players)
   local pos = npc:GetPos()
   local radius_sqr = spawn_radius:GetFloat() ^ 2
-  local driving = false
+  local moving_fast = false
   for _, ply in ipairs(players) do
     if pos:DistToSqr(ply:GetPos()) <= radius_sqr then return false end
-    if not driving and bgNPC.DrivingVelocity(ply) then driving = true end
+    if not moving_fast and bgNPC.SpawnTravelVelocity(ply) then moving_fast = true end
   end
-  return driving
+  return moving_fast
 end
 
 local function CanRecycle(actor, players)

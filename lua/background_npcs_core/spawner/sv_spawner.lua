@@ -109,7 +109,7 @@ end
 local function FindFrontSpawnPosition(points, all_players, target_entity, driver)
   -- without the cover trace every in-view point is rejected, so the front search can't succeed
   if cvar_no_visibility_trace:GetBool() then return end
-  local velocity = driver and bgNPC.DrivingVelocity(driver)
+  local velocity = driver and bgNPC.SpawnTravelVelocity(driver)
   local direction = velocity and velocity:GetNormalized()
   if not direction and not Chance(50) then return end
   local checked = {}
