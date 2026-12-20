@@ -70,7 +70,8 @@ function Actor:EnterVehicle(vehicle, animate)
   Assert.Arg(1, vehicle, 'entity', 'ACTOR:EnterVehicle')
   Assert.Arg(2, animate, 'boolean|nil', 'ACTOR:EnterVehicle')
   if not self.mechanics.use_vehicle or not DecentVehicleDestination then return end
-  if not IsValid(vehicle) or not vehicle:IsVehicle() or self:InVehicle() then return end
+  if not IsValid(vehicle) or self:InVehicle() then return end
+  if not vehicle:IsVehicle() and not (vehicle.LVS and vehicle.isBgnVehicle) then return end
   local provider = BGN_VEHICLE:GetVehicleProvider(vehicle)
   if not provider then
     provider = BGN_VEHICLE:Instance(vehicle, ResolveVehicleGroup(self), self:GetType())

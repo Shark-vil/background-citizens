@@ -204,8 +204,13 @@ function bgNPC.Util.IsGlideCar(class)
   return Glide ~= nil and scripted_ents.IsBasedOn(class, 'base_glide_car')
 end
 
+local function IsLVSRoadCar(class)
+  return LVS ~= nil and scripted_ents.IsBasedOn(class, 'lvs_base_wheeldrive')
+end
+
 function bgNPC.Util.VehicleClassExists(class)
-  return list.GetForEdit('Vehicles')[class] ~= nil or (simfphys ~= nil and list.GetForEdit('simfphys_vehicles')[class] ~= nil) or bgNPC.Util.IsGlideCar(class)
+  return list.GetForEdit('Vehicles')[class] ~= nil or (simfphys ~= nil and list.GetForEdit('simfphys_vehicles')[class] ~= nil)
+    or bgNPC.Util.IsGlideCar(class) or IsLVSRoadCar(class)
 end
 
 function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, offset_ang)
@@ -247,7 +252,7 @@ function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, off
     vehicle:Spawn()
     vehicle:Activate()
     return vehicle
-  elseif bgNPC.Util.IsGlideCar(vehicle_class) then
+  elseif bgNPC.Util.IsGlideCar(vehicle_class) or IsLVSRoadCar(vehicle_class) then
     local vehicle = ents.Create(vehicle_class)
     if not IsValid(vehicle) then return end
     vehicle.isBgnVehicle = true

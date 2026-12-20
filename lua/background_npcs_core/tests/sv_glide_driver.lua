@@ -3,7 +3,9 @@
   local driver = {IsAlive = function() return true end}
   local ai = {
     EstimatedAccel = 6,
-    Preference = {StopInfrontofPerson = false},
+    Preference = {StopInfrontofPerson = false, DoTrace = true},
+    GetVehicleForward = function(self, other) return (other or self.v):GetForward() end,
+    GetTraceFilter = function() return {} end,
     ShouldStop = function() return false end,
     SetThrottle = function(self, input) self.Throttle = input end,
     GetCurrentMaxSpeed = function() return 600 end
@@ -12,6 +14,10 @@
     return {GetDriver = function(self) return self.occupant end}
   end
   local car = {
+    isBgnVehicle = true,
+    WorldToLocalAngles = function(_, angles) return angles end,
+    LocalToWorld = function(_, pos) return pos end,
+    OBBMins = function() return Vector(-125, -48, -46) end,
     IsGlideVehicle = true,
     VehicleType = 1,
     OBBMaxs = function() return Vector(125, 48, 46) end,
@@ -28,6 +34,10 @@
   local phys = {
     velocity = Vector(500, 100, -20)
   }
+
+  function phys:GetAABB()
+    return car:OBBMins(), car:OBBMaxs()
+  end
 
   function phys:GetVelocity()
     return self.velocity
@@ -86,6 +96,7 @@
     IsValid = istable,
     ents = {Create = function() return ai end},
     hook = {
+      Run = function() end,
       Add = function(event, _, fn) hooks[event] = fn end
     },
     timer = {
@@ -95,7 +106,7 @@
     __index = _G
   })
 
-  for _, path in ipairs({'sh_dv_vehicle.lua', 'sv_lock_service_cars.lua'}) do
+  for _, path in ipairs({'sh_dv_vehicle.lua', 'sv_lock_service_cars.lua', 'sv_road_sensors.lua'}) do
     setfenv(assert(CompileFile('background_npcs_core/modules/dv/' .. path)), env)()
   end
 
@@ -109,6 +120,7 @@
   check(getmetatable(provider) == env.BGN_VEHICLE.VehicleClass, 'live providers share the reloaded methods')
   provider.awaiting_driver = true
   provider:Initialize()
+  env.bgNPC.RoadSensors.Attach(ai)
   check(10 / ai.EstimatedAccel < 0.1, 'small speed errors use partial pedal input')
   ai:SetThrottle(1)
   check(ai.Throttle > 0 and ai.Throttle < .2, 'ease into acceleration')
@@ -123,8 +135,8 @@
   local obstacle = bot
   env.util = {
     TraceHull = function()
-      if fraction then return {Entity = obstacle, Fraction = fraction} end
-      return {}
+      if fraction then return {Hit = true, Entity = obstacle, Fraction = fraction} end
+      return {Hit = false, Fraction = 1}
     end
   }
   ai.Preference.StopInfrontofPerson = true
@@ -135,7 +147,7 @@
   check(not ai:ShouldStop() and ai:GetCurrentMaxSpeed() == 600, 'resume when the road clears')
   obstacle = {
     IsGlideVehicle = true,
-    DecentVehicle = {},
+    DecentVehicle = {AtTrafficLight = function() return false end},
     GetForward = car.GetForward,
     GetVelocity = function() return Vector(200, 0, 0) end
   }

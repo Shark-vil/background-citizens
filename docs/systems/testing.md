@@ -230,6 +230,8 @@ Stalled drivers wait and honk before planning a bounded forward/reverse maneuver
 
 Run the SERVER fixtures in `tools/dv_*.lua` individually on `gm_bigcity_improved` as described above.
 
+For `dv_queue.lua`, use the bundled road layout, disable ambient vehicle spawns and clear the road between nodes 282 and 283. Install the simfphys GTA SA Sabre, Glide Liberty City Merit and LVS Cars Pack 2108. Two opposing queues of three must all pass their exit markers within 60 seconds. The fixture removes each car after it crosses and records elapsed game seconds in `data/bgn_dv_lab/queue.json`.
+
 Fixtures cover police access (`dv_stage1`), chassis/axle alignment (`dv_headings`), NPC/NextBot detours (`dv_stage2`), blockers/turns and original-DV comparison (`dv_stage3`), scheduled-stop/no-path guards (`dv_guards`), two-way traffic (`dv_duel`), and stationary 10/30/60-car sensor benchmarks (`dv_benchmark`). Run one fixture at a time in a test session: they create entities and move the observer. Benchmark `ticks_per_second` measures server ticks, not rendering FPS. Python checks: `python tools/test_regressions.py` (requires lupa).
 
 Local vehicle planning targets mostly level streets. Other axle layouts and steep ramps need separate calibration.

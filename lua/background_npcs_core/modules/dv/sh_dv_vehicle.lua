@@ -84,64 +84,9 @@ local function ReserveGlideDriver(car, ai)
   end)
 end
 
--- DV looks ahead for 0.8 seconds. Glide needs more than that to stop from cruising speed.
-local function TrafficLimit(ai, car)
-  local now = CurTime()
-  if now < (ai.bgnTrafficCheck or 0) then return ai.bgnTrafficLimit end
-  ai.bgnTrafficCheck = now + .1
-  ai.bgnTrafficLimit = nil
-  ai.bgnInQueue = nil
-  ai.bgnTrafficBlocker = nil
-  local forward = car:GetForward()
-  local speed = car:GetVelocity():Dot(forward)
-  if speed < -10 then return end
-  local bounds = car:OBBMaxs()
-  local start = car:GetPos() + forward * bounds.x
-  local distance = 220 + speed * speed / 300
-  local width = bounds.y
-  local tr = util.TraceHull({
-    start = start,
-    endpos = start + forward * distance,
-    mins = Vector(-width, -width, -12),
-    maxs = Vector(width, width, 24),
-    filter = {car, ai},
-    mask = MASK_NPCSOLID
-  })
-  local ent = tr.Entity
-  if not IsValid(ent) then return end
-  local gap = tr.Fraction * distance
-  local lead_speed = 0
-  if ent.IsGlideVehicle or ent.IsSimfphyscar or ent:IsVehicle() then
-    -- Cross traffic must clear the lane. Follow a moving leader at its projected speed.
-    local aligned = ent:GetForward():Dot(forward) > .75
-    if aligned then
-      lead_speed = math.max(0, ent:GetVelocity():Dot(forward))
-      ai.bgnInQueue = IsValid(ent.DecentVehicle)
-    end
-    gap = gap - 60
-    if gap <= 0 then ai.bgnTrafficBlocker = ent end
-  elseif ent:IsNextBot() or ent:IsNPC() or ent:IsPlayer() then
-    gap = gap - 100
-  else
-    return
-  end
-
-  -- Allow for both vehicles braking at 150 units/s². Hold position inside the gap.
-  ai.bgnTrafficLimit = 0
-  if gap > 0 then ai.bgnTrafficLimit = math.sqrt(lead_speed * lead_speed + 300 * gap) end
-  return ai.bgnTrafficLimit
-end
-
 -- Glide applies DV's pedal commands directly. Ease into acceleration after stops and gear changes.
 local function TuneGlideCar(ai)
   ai.EstimatedAccel = math.max(ai.EstimatedAccel, 180)
-  -- Keep the parking brake engaged at the gap instead of alternating between first and reverse.
-  local should_stop = ai.ShouldStop
-  function ai:ShouldStop()
-    if should_stop(self) then return true end
-    if self.Preference.StopInfrontofPerson and TrafficLimit(self, self.v) == 0 then return true end
-  end
-
   if ai.IsDVTaxiDriver then
     local drive_to_waypoint = ai.DriveToWaypoint
     function ai:DriveToWaypoint()
@@ -533,10 +478,6 @@ function BGN_VEHICLE:OverrideVehicle(decentvehicle)
       speed = math.min(speed, self.Waypoint.TaxiCrossingSpeed)
     end
     local road_car = car.VehicleType == Glide.VEHICLE_TYPE.CAR
-    if road_car and self.Preference.StopInfrontofPerson then
-      local limit = TrafficLimit(self, car)
-      if limit then speed = math.min(speed, limit) end
-    end
     local cap = car.VehicleType == Glide.VEHICLE_TYPE.TANK and 340 or 600
     local pos = car:WorldSpaceCenter()
     local approach = self.Waypoint.Target - pos

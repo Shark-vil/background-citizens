@@ -11,6 +11,9 @@ end
 local function Geometry(ai)
   local car = ai.v
   local low, high, center = car:OBBMins(), car:OBBMaxs(), car:OBBCenter()
+  if ai.bgnRoadHull then
+    low, high = ai.bgnRoadHull.low, ai.bgnRoadHull.high
+  end
   local forward = ai:GetVehicleForward()
   local local_forward = car:WorldToLocalAngles(forward:Angle()):Forward()
   local half = (high - low) * .5
@@ -200,47 +203,19 @@ function Traffic.Plan(ai, goal, geometry, goal_direction)
   end
 end
 
--- Back out first, then test a pair of opposing arcs to pass a stationary car.
--- Each pose uses the same ground, clearance and reservation rules as a normal maneuver.
-local function Backoff(ai, geometry, head_on)
-  local pose = {pos = ai.v:WorldSpaceCenter(), yaw = ai:GetVehicleForward():Angle().y}
-  local path = {}
-  for i = 1, 4 do
-    pose = Advance(ai, geometry, pose, 0, -1, 0)
-    if not pose then break end
-    path[i] = pose
-  end
-  if #path == 0 then return end
-  if not head_on or #path < 4 then return path end
-
-  for _, side in ipairs({-1, 1}) do
-    local pass = table.Copy(path)
-    pose = pass[#pass]
-    for i = 1, 11 do
-      local steer = 0
-      if i <= 3 then
-        steer = side
-      elseif i <= 6 then
-        steer = -side
-      end
-      pose = Advance(ai, geometry, pose, steer, 1, geometry.axleOffset)
-      if not pose then break end
-      pass[#pass + 1] = pose
-    end
-    if pose then return pass end
-  end
-  return path
-end
-
+-- Only drivers with a live maneuver reserve space. Discard passed samples so
+-- the next car can use the gap before the whole maneuver is finished.
+local reservations = setmetatable({}, {__mode = 'k'})
 local function Reserved(ai, path)
-  for _, provider in ipairs(bgNPC.DVCars) do
-    local other = provider:GetVehicleAI()
+  for other in pairs(reservations) do
     local state = IsValid(other) and other.bgnTraffic
-    if other ~= ai and state and state.path and IsValid(other.v) then
+    if not state or not state.path or not IsValid(other.v) then
+      reservations[other] = nil
+    elseif other ~= ai then
       local radius = ai.v:BoundingRadius() + other.v:BoundingRadius()
       for _, a in ipairs(path) do
-        for _, b in ipairs(state.path) do
-          if a.pos:DistToSqr(b.pos) < radius ^ 2 then return true end
+        for index = state.index, #state.path do
+          if a.pos:DistToSqr(state.path[index].pos) < radius ^ 2 then return true end
         end
       end
     end
@@ -248,14 +223,65 @@ local function Reserved(ai, path)
   return false
 end
 
+-- Construct a parallel passing lane from the two actual chassis widths.
+-- Two equal, opposite arcs give lateral travel 2R(1-cos(angle)).
+local function SidePass(ai, geometry, start, path)
+  local other = geometry.opponent
+  local driver = IsValid(other) and other.DecentVehicle
+  local hull = IsValid(driver) and driver.bgnRoadHull
+  local width = ai.bgnRoadHull and ai.bgnRoadHull.width or geometry.half.y
+  local shift = width + (hull and hull.width or width) + 32
+  local radius = geometry.wheelbase / math.tan(math.rad(math.abs(ai:GetMaxSteeringAngle()) * .8))
+  local angle = math.acos(math.Clamp(1 - shift / (2 * radius), 0, 1))
+  local steps = math.max(2, math.ceil(angle * radius / 75))
+  if steps > 5 then return end
+  local steer = angle * radius / (steps * 75)
+  for _, side in ipairs({-1, 1}) do
+    local pass = table.Copy(path)
+    local pose = start
+    for i = 1, steps * 2 + 5 do
+      local turn = 0
+      if i <= steps then
+        turn = side * steer
+      elseif i <= steps * 2 then
+        turn = -side * steer
+      end
+      pose = Advance(ai, geometry, pose, turn, 1, geometry.axleOffset)
+      if not pose then break end
+      pass[#pass + 1] = pose
+    end
+    if pose and not Reserved(ai, pass) then return pass end
+  end
+end
+
+local function Backoff(ai, geometry, pass)
+  local pose = {pos = ai.v:WorldSpaceCenter(), yaw = ai:GetVehicleForward():Angle().y}
+  local path = {}
+  if pass then
+    local direct = SidePass(ai, geometry, pose, path)
+    if direct then return direct end
+  end
+
+  for i = 1, 4 do
+    pose = Advance(ai, geometry, pose, 0, -1, 0)
+    if not pose then break end
+    path[i] = pose
+  end
+  if #path == 0 then return end
+  if pass then return SidePass(ai, geometry, path[#path], path) or path end
+  return path
+end
+
 function Traffic.AlternateLanes(ai)
   local dvd, lanes = DecentVehicleDestination, {}
   local origin = ai.v:WorldSpaceCenter()
+  local ride = ai.bgnTraffic.geometry.ride
   local rejected = ai.bgnTraffic.rejectedLanes or {}
   local direction = ai.PrevWaypoint and (ai.Waypoint.Target - ai.PrevWaypoint.Target):GetNormalized() or ai:GetVehicleForward()
   for id, from in ipairs(dvd.Waypoints) do
     if id % 128 == 0 then -- the whole map's waypoints are scanned
       bgNPC.Tasks.Budget()
+      if not IsValid(ai) or not IsValid(ai.v) then return {} end
     end
 
     if dvd.WaypointAvailable(id, ai.Group) then
@@ -264,7 +290,7 @@ function Traffic.AlternateLanes(ai)
         if to and (rejected[to] or 0) <= CurTime() and dvd.WaypointAvailable(next_id, ai.Group) then
           local heading = (to.Target - from.Target):GetNormalized()
           local distance = origin:DistToSqr(to.Target)
-          if heading:LengthSqr() > .5 and heading:Dot(direction) < .5 and distance > 100 ^ 2 and distance < 650 ^ 2 and (to.Target - origin):Dot(heading) > 100 and math.abs(to.Target.z + ai.bgnTraffic.geometry.ride - origin.z) < 48 then
+          if heading:LengthSqr() > .5 and heading:Dot(direction) < .5 and distance > 100 ^ 2 and distance < 650 ^ 2 and (to.Target - origin):Dot(heading) > 100 and math.abs(to.Target.z + ride - origin.z) < 48 then
             lanes[#lanes + 1] = {
               from = from,
               to = to,
@@ -282,6 +308,7 @@ function Traffic.AlternateLanes(ai)
 end
 
 local function Reset(ai, state, now)
+  reservations[ai] = nil
   if state.lane then
     state.rejectedLanes = state.rejectedLanes or {}
     state.rejectedLanes[state.lane.to] = now + 30
@@ -290,6 +317,7 @@ local function Reset(ai, state, now)
   state.mode, state.path, state.safetyBlocked, state.lane, state.retryLane = nil, nil, nil, nil, nil
   state.mission, state.enemy, state.enemyPos = nil, nil, nil
   state.backoff, state.opposing = nil, nil
+  state.ram, state.geometry = nil, nil
   state.blockedAt, state.nextSafety = nil, nil
   state.moveIndex, state.bestDistance, state.moveAnchor = nil, nil, nil
   state.anchor, state.progressAt = ai.v:GetPos(), now
@@ -297,11 +325,16 @@ local function Reset(ai, state, now)
   ai:SetHorn(false)
 end
 
-local function ScheduledStop(ai, now)
+local function RequiredStop(ai, now)
   if now < (ai.bgnYieldUntil or 0) then return true end
-  -- Give the first driver room to recover without the whole queue trying to overtake.
-  if ai.bgnInQueue and ai.Preference.StopInfrontofPerson and now < ai.bgnTrafficCheck then return true end
   return ai.WaitForCaller or now < ai.WaitUntilNext or now < ai.Emergency or (ai.Preference.StopAtTL and ai:AtTrafficLight())
+end
+
+local function ScheduledStop(ai, now)
+  -- Give the first driver room to recover without the whole queue trying to overtake.
+  if ai.bgnInQueue and ai.Preference.StopInfrontofPerson and now < ai.bgnTrafficCheck
+    and ai.bgnTraffic.mode ~= 'escape' and ai.bgnTraffic.mode ~= 'make_room' then return true end
+  return RequiredStop(ai, now)
 end
 
 local function NeedsRecovery(ai)
@@ -355,6 +388,116 @@ local function SideOpponent(ai, state, now)
   end
 end
 
+-- Only the stationary BGN blocker may be pushed. Keep all other hull checks active.
+local function CanPush(car, now)
+  if not IsValid(car) or not car.isBgnVehicle or not IsValid(car.DecentVehicle) then return false end
+  local driver = car.DecentVehicle
+  if driver.v ~= car or not driver.bgnTraffic or driver.bgnTraffic.mode or RequiredStop(driver, now) then return false end
+  if car:GetVelocity():LengthSqr() > 100 ^ 2 then return false end
+  for _, seat in ipairs(car:GetChildren()) do
+    if seat:IsPlayer() or (seat:IsVehicle() and IsValid(seat:GetDriver())) then return false end
+  end
+  return true
+end
+
+-- Turn briefly to line up, then continue straight without requiring a DV link.
+local function EscapePath(ai, geometry, direction, steer, steps)
+  local pose = {pos = ai.v:WorldSpaceCenter(), yaw = ai:GetVehicleForward():Angle().y}
+  local path = {}
+  for i = 1, steps do
+    pose = Advance(ai, geometry, pose, i <= 2 and steer or 0, direction, geometry.axleOffset)
+    if not pose then return end
+    path[i] = pose
+  end
+  if not Reserved(ai, path) then return path end
+end
+
+local function BeginShortManeuver(ai, state, now, mode, geometry, path)
+  state.mode, state.waypoint, state.geometry = mode, ai.Waypoint, geometry
+  reservations[ai] = true
+  state.path, state.index, state.backoff = path, 1, true
+  state.advance, state.retryLane = false, nil
+  state.expires, state.movedAt = now + 6, now
+  return true
+end
+
+-- Keep a separate clock across failed plans and short back-and-forth movements.
+local function TryEscape(ai, state, now)
+  local car = ai.v
+  if not ai.Waypoint or ai.bgnFarLOD or RequiredStop(ai, now) then
+    state.jam = nil
+    return
+  end
+  local jam = state.jam
+  if jam and (jam.origin:DistToSqr(car:GetPos()) > 180 ^ 2 or jam.waypoint ~= ai.Waypoint) then
+    state.jam, jam = nil, nil
+  end
+  local blocker = ai.Trace and ai.Trace.Hit and ai.Trace.Entity
+  if IsValid(ai.bgnTrafficBlocker) and now < ai.bgnTrafficCheck then blocker = ai.bgnTrafficBlocker end
+  if not IsValid(blocker) or not (blocker.LVS or blocker.IsGlideVehicle or blocker.IsSimfphyscar or blocker:IsVehicle()) then
+    if jam and now - jam.lastSeen > 5 then state.jam = nil end
+    return
+  end
+  if not jam then
+    state.jam = {origin = car:GetPos(), waypoint = ai.Waypoint, lastSeen = now, attemptAt = now + 30}
+    return
+  end
+  jam.lastSeen = now
+  if now < jam.attemptAt or car:GetVelocity():LengthSqr() >= 25 ^ 2 then return end
+  jam.attemptAt = now + 8
+  local leader = blocker.DecentVehicle
+  if IsValid(leader) and (RequiredStop(leader, now) or (leader.bgnTraffic and leader.bgnTraffic.mode)) then return end
+
+  local geometry = Geometry(ai)
+  local goal = ai.Waypoint.Target - car:WorldSpaceCenter()
+  goal.z = 0
+  local path
+  if not jam.pushed and goal:GetNormalized():Dot(ai:GetVehicleForward()) > .9
+    and blocker:GetVelocity():LengthSqr() < 25 ^ 2 and CanPush(blocker, now) then
+    jam.pushed = true
+    geometry.filter[#geometry.filter + 1] = blocker
+    geometry.filter[#geometry.filter + 1] = leader
+    table.Add(geometry.filter, blocker:GetChildren())
+    path = EscapePath(ai, geometry, 1, 0, 3)
+    if path then state.ram = blocker end
+  end
+  if not path then
+    if jam.pushed then geometry.filter = ai:GetTraceFilter() end
+    for _, direction in ipairs({1, -1}) do
+      -- A touching front bumper must not prevent a clear straight retreat.
+      if direction < 0 and (blocker:WorldSpaceCenter() - car:WorldSpaceCenter()):Dot(ai:GetVehicleForward()) > 0 then
+        geometry.opponent = blocker
+      end
+      for _, steer in ipairs({0, -1, 1}) do
+        if steer ~= 0 then geometry.opponent = nil end
+        path = EscapePath(ai, geometry, direction, steer, 5)
+        if path then break end
+      end
+      if path then break end
+    end
+  end
+  if not path then return end
+  return BeginShortManeuver(ai, state, now, 'escape', geometry, path)
+end
+
+-- Relay a request one car at a time. The tail backs up first, then holds
+-- the opening so the front can steer out without pushing the queue.
+local function MakeRoom(ai, state, now)
+  if not ai.Waypoint or not ai.bgnInQueue or not ai.bgnQueueGap or ai.bgnQueueGap >= 340
+    or now >= ai.bgnTrafficCheck or ai.bgnFarLOD or RequiredStop(ai, now) then return end
+  local car = ai.Trace.Entity
+  local leader = IsValid(car) and car.DecentVehicle
+  if not IsValid(leader) or now >= (leader.bgnNeedSpace or 0) then return end
+  if ai.v:GetVelocity():LengthSqr() >= 25 ^ 2 or now < (state.nextRoom or 0) then return end
+  state.nextRoom = now + 1
+  local geometry = Geometry(ai)
+  geometry.opponent = car
+  local path = Backoff(ai, geometry, false)
+  if not path or #path < 3 then ai.bgnNeedSpace = now + 12 end
+  if not path or Reserved(ai, path) then return end
+  return BeginShortManeuver(ai, state, now, 'make_room', geometry, path)
+end
+
 local function Update(provider, now)
   local ai, car = provider:GetVehicleAI(), provider:GetVehicle()
   if not IsValid(ai) or not IsValid(car) or not car.isBgnVehicle then return end
@@ -376,6 +519,7 @@ local function Update(provider, now)
   end
 
   if fleeing then
+    state.jam = nil
     ai.Emergency, ai.WaitUntilNext, ai.WaitForCaller = 0, 0, false
     return
   end
@@ -409,6 +553,7 @@ local function Update(provider, now)
     return
   end
 
+  if MakeRoom(ai, state, now) or TryEscape(ai, state, now) then return end
   if not ai.Waypoint or ScheduledStop(ai, now) then
     Reset(ai, state, now)
     return
@@ -440,12 +585,12 @@ local function Update(provider, now)
   end
 
   local retry = state.retryLane
-  -- Glide can hold the brake beyond DV's shorter trace. Ignore stale bumper readings.
+  -- Ignore bumper readings after the next scan is due.
   local obstacle = trace and trace.Entity
   if ai.bgnTrafficBlocker and now < ai.bgnTrafficCheck and IsValid(ai.bgnTrafficBlocker) then
     obstacle = ai.bgnTrafficBlocker
   end
-  local blocked = IsValid(obstacle) and (obstacle:IsVehicle() or obstacle.IsGlideVehicle or obstacle.IsSimfphyscar)
+  local blocked = IsValid(obstacle) and (obstacle.LVS or obstacle:IsVehicle() or obstacle.IsGlideVehicle or obstacle.IsSimfphyscar)
   if not blocked and not retry and not ai.bgnFarLOD and stuck >= BLOCKED_WAIT and now >= (state.nextPlan or 0) then
     local opponent = SideOpponent(ai, state, now)
     if opponent then
@@ -477,7 +622,27 @@ local function Update(provider, now)
   if IsValid(enemy) then state.enemy, state.enemyPos = enemy, enemy:GetPos() end
   state.geometry = Geometry(ai)
   if retry then goal = retry.to.Target + Vector(0, 0, state.geometry.ride) end
-  local path, iterations = Traffic.Plan(ai, goal, state.geometry, retry and retry.direction)
+  -- Resolve opposing traffic before a lane change can send either car back around.
+  local head_on = blocked and IsValid(leader) and ai:GetVehicleForward(obstacle):Dot(ai:GetVehicleForward()) < -.7
+  local path, iterations
+  -- Moving traffic changes faster than a graph search can finish. Reserve a
+  -- local bypass or retreat, leaving graph searches for static obstacles.
+  local traffic = blocked and IsValid(leader) and not retry
+  if traffic and now >= (state.nextBackoff or 0) then
+    state.geometry.opponent = obstacle
+    path = Backoff(ai, state.geometry, true)
+    if not path or path[#path].dir < 0 then ai.bgnNeedSpace = now + 16 end
+    if path then
+      state.backoff = true
+      state.advance = false
+      if head_on then state.opposing = leader end
+      state.nextBackoff = now + 12
+    end
+  end
+  if not path and not traffic then
+    state.geometry.opponent = nil
+    path, iterations = Traffic.Plan(ai, goal, state.geometry, retry and retry.direction)
+  end
   if not IsValid(ai) or not IsValid(car) or state.mode ~= 'planning' then return end
   if state.waypoint ~= ai.Waypoint then
     Reset(ai, state, CurTime())
@@ -485,7 +650,7 @@ local function Update(provider, now)
   end
 
   local blocked_route = blocked and (not path or #path == 0)
-  if not retry and (blocked_route or (state.failedPlans or 0) >= 2) and not state.mission and not IsValid(state.enemy) then
+  if not traffic and not retry and not state.backoff and (blocked_route or (state.failedPlans or 0) >= 2) and not state.mission and not IsValid(state.enemy) then
     local normal_path, normal_iterations = path, iterations
     local lanes = Traffic.AlternateLanes(ai)
     if not IsValid(ai) or not IsValid(car) or state.mode ~= 'planning' then return end
@@ -506,11 +671,8 @@ local function Update(provider, now)
   end
 
   -- With no through route, make room for the other car using the same swept clearance checks.
-  if blocked_route and not retry and not state.lane and now >= (state.nextBackoff or 0) then
-    local head_on = IsValid(leader) and IsValid(obstacle) and obstacle:GetForward():Dot(ai:GetVehicleForward()) < -.7
-    if head_on then state.geometry.opponent = obstacle end
-    path = Backoff(ai, state.geometry, head_on)
-    if head_on and leader.bgnTraffic then state.opposing = leader end
+  if blocked_route and not traffic and not retry and not state.lane and now >= (state.nextBackoff or 0) then
+    path = Backoff(ai, state.geometry, false)
     if path then
       state.backoff = true
       state.advance = false
@@ -520,6 +682,7 @@ local function Update(provider, now)
 
   state.nextPlan = CurTime() + 4
   if path and #path > 0 and state.mode == 'planning' and not ScheduledStop(ai, CurTime()) and not Reserved(ai, path) and state.waypoint == ai.Waypoint then
+    reservations[ai] = true
     state.mode, state.path, state.index = 'maneuver', path, 1
     state.moveIndex, state.bestDistance, state.movedAt = nil, nil, CurTime()
     state.moveAnchor = car:GetPos()
@@ -537,7 +700,19 @@ local function Drive(ai, state, now)
   end
 
   -- Keep the other driver from filling the space we just opened. The hold expires on removal.
-  if IsValid(state.opposing) then state.opposing.bgnYieldUntil = now + .3 end
+  if IsValid(state.opposing) and IsValid(state.opposing.v) then
+    local other = state.opposing
+    local separation = ai.v:WorldSpaceCenter() - other.v:WorldSpaceCenter()
+    local clearance = ai.v:BoundingRadius() + other.v:BoundingRadius()
+    if ai.bgnRoadHull and other.bgnRoadHull then
+      clearance = ai.bgnRoadHull.width + other.bgnRoadHull.width + 24
+    end
+    if separation:Dot(other:GetVehicleForward()) > 0 and math.abs(separation:Dot(other:GetVehicleRight())) < clearance then
+      other.bgnYieldUntil = now + .3
+    else
+      state.opposing = nil
+    end
+  end
   local target = state.path and state.path[state.index]
   if not target then
     if state.lane and state.waypoint == ai.Waypoint then
@@ -561,8 +736,14 @@ local function Drive(ai, state, now)
   local speed = ai.v:GetVelocity():Dot(ai:GetVehicleForward())
   local tolerance = state.lane and 15 or 35
   local target_forward = target.yaw and Angle(0, target.yaw, 0):Forward() or ai:GetVehicleForward()
-  local passed = state.lane and (center - target.pos):Dot(target_forward) * target.dir > 0
+  local passed = (center - target.pos):Dot(target_forward) * target.dir > 0
   if state.lane and ai:GetVehicleForward():Dot(target_forward) < .9 then passed = false end
+  if passed and center:DistToSqr(target.pos) >= 75 ^ 2 then
+    -- Chasing a missed sample behind the axle steers the car into a circle.
+    Reset(ai, state, now)
+    ai:StopDriving()
+    return
+  end
   if center:DistToSqr(target.pos) < tolerance ^ 2 or (passed and center:DistToSqr(target.pos) < 75 ^ 2) then
     local next_target = state.path[state.index + 1]
     if state.backoff and next_target and next_target.dir ~= target.dir then
@@ -583,6 +764,12 @@ local function Drive(ai, state, now)
   end
 
   local offset = (state.lane or state.backoff) and state.geometry.axleOffset or 0
+  -- Look past a nearby arc sample instead of steering at a point under the axle.
+  local following = state.path[state.index + 1]
+  if state.backoff and following and following.dir == target.dir and center:DistToSqr(target.pos) < 70 ^ 2 then
+    target = following
+    target_forward = Angle(0, target.yaw, 0):Forward()
+  end
   local delta = target.pos - target_forward * offset - (center - ai:GetVehicleForward() * offset)
   delta.z = 0
   local steering = math.deg(math.atan2(2 * state.geometry.wheelbase * ai:GetVehicleRight():Dot(delta), delta:LengthSqr()))
@@ -590,6 +777,11 @@ local function Drive(ai, state, now)
   if state.geometry.opponent and target.dir < 0 then steering = 0 end
   if now >= (state.nextSafety or 0) then
     state.nextSafety = now + .1
+    if state.ram and not CanPush(state.ram, now) then
+      Reset(ai, state, now)
+      ai:StopDriving()
+      return
+    end
     local start = {
       pos = center,
       yaw = ai:GetVehicleForward():Angle().y
@@ -622,6 +814,7 @@ local function Drive(ai, state, now)
   end
 
   local desired = (target.dir < 0 and 80 or 160) / (1 + math.abs(steering))
+  if state.ram then desired = 100 end
   ai:SetHandbrake(state.safetyBlocked or speed * target.dir < -10 or math.abs(speed) > desired * 1.3)
   ai:SetSteering(steering)
   ai:SetThrottle(not state.safetyBlocked and math.abs(speed) < desired and target.dir * .6 or 0)
@@ -657,6 +850,7 @@ end
 function Traffic.Attach(ai)
   if ai.bgnTrafficAttached then return end
   ai.bgnTrafficAttached = true
+  if bgNPC.RoadSensors then bgNPC.RoadSensors.Attach(ai) end
   if bgNPC.VehicleSignals then bgNPC.VehicleSignals.Attach(ai) end
   local setup = ai.SetupNextWaypoint
   function ai:SetupNextWaypoint(...)
