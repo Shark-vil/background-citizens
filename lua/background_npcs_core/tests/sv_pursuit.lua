@@ -495,6 +495,7 @@ end)
 bgNPC.Test.Add('pursuit.equipment_uses_selected_enemy', function(check)
   local w = World()
   w.Load('api/sv_combat.lua')
+  w.bgNPC.cfg = {melee_weapons = {'weapon_stunstick', 'weapon_crowbar'}}
   local actor, near, selected = w.Actor(), w.Entity(50), w.Entity(500)
   actor.class = 'npc_metropolice'
   function actor:IsNPC()

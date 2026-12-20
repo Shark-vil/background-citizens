@@ -149,15 +149,22 @@ function Combat.EquipActor(actor, weapon_class, switching)
   if cvar_disable_weapon and cvar_disable_weapon:GetBool() then return end
   local npc = actor:GetNPC()
   local active_weapon = npc:GetActiveWeapon()
-  if not weapon_class and actor.class == 'npc_metropolice' and actor:HasTeam('police') then
-    local enemy = actor:GetEnemy()
-    if not IsValid(enemy) and actor.GetFirstTarget then enemy = actor:GetFirstTarget() end
-    if IsValid(enemy) then
-      local data = actor:GetStateData()
-      data.police_firearm = not Combat.CanPoliceUseStunstick(actor, enemy) or IsInVehicle(enemy)
-      weapon_class = data.police_firearm and actor:GetActorWeapon() or 'weapon_stunstick'
-      if not weapon_class or weapon_class == 'weapon_stunstick' then weapon_class = data.police_firearm and 'weapon_pistol' or 'weapon_stunstick' end
-      switching = true
+  if actor:HasTeam('police') then
+    local suspect = actor:GetEnemy()
+    if actor.GetFirstTarget and (not IsValid(suspect) or actor:HasState('arrest')) then suspect = actor:GetFirstTarget() end
+    if IsValid(suspect) then
+      local firearm = not Combat.CanPoliceUseStunstick(actor, suspect) or IsInVehicle(suspect)
+      if not weapon_class and actor.class == 'npc_metropolice' then
+        actor:GetStateData().police_firearm = firearm
+        weapon_class = firearm and actor:GetActorWeapon() or 'weapon_stunstick'
+        switching = true
+      end
+      if firearm then
+        local selected = weapon_class or (IsValid(active_weapon) and active_weapon:GetClass()) or actor:GetActorWeapon()
+        if not selected or bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, selected) then
+          weapon_class, switching = 'weapon_pistol', true
+        end
+      end
     end
   end
 

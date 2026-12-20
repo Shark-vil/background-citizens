@@ -15,8 +15,11 @@ local function Leave(actor, change_state)
 end
 
 hook.Add('BGN_PreSetState', 'BGN_ArrestHold', function(actor, state)
-  if state == 'arrest' or not actor:HasState('arrest') or actor.arrest_release then return end
-  if CurTime() - (actor.last_attacked_at or -ATTACKED_WINDOW) <= ATTACKED_WINDOW then return end
+  if not actor:HasState('arrest') or actor.arrest_release then return end
+  if state == 'arrest' then return true end
+  -- The hit that triggered the arrest cannot immediately release the officer.
+  local hit = actor.last_attacked_at
+  if hit and hit > (actor:GetStateData().arrest_started or 0) and CurTime() - hit <= ATTACKED_WINDOW then return end
   return true
 end)
 
@@ -69,8 +72,8 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_PlayerArrest', function(attacker, target)
 
     PoliceActor:RemoveAllTargets()
     PoliceActor:AddTarget(attacker)
-    PoliceActor:SetState('arrest')
-    if TargetActor and TargetActor ~= PoliceActor then
+    PoliceActor:SetState('arrest', nil, true)
+    if TargetActor and TargetActor ~= PoliceActor and not TargetActor:HasState('arrest') then
       TargetActor:RemoveAllTargets()
       TargetActor:AddEnemy(attacker)
       if not TargetActor:EqualStateGroup('danger') then TargetActor:SetState('fear') end
@@ -119,6 +122,7 @@ end
 
 bgNPC.States.Register('arrest', 'guarded', {
   pre_start = function(actor) return OnSetDefense(actor) end,
+  start = function(_, _, data) data.arrest_started = CurTime() end,
   update = function(actor, state, data)
     local npc = actor:GetNPC()
     local target = actor:GetFirstTarget()
@@ -145,7 +149,16 @@ bgNPC.States.Register('arrest', 'guarded', {
     npc.bgn_arrest_aim_target = primary and target or nil
     actor:GetBody():SetEnemy(NULL)
     actor:GetBody():SetAlertLevel('alert')
-    if ArrestComponent.policeActor ~= actor then return end
+    if ArrestComponent.policeActor ~= actor then
+      if not actor:HasNoEnemies() then
+        actor:RemoveTarget(target)
+        Leave(actor, function() actor:SetState('defense', nil, true) end)
+      else
+        local direction = (target:GetPos() - npc:GetPos()):Angle()
+        npc:SetAngles(Angle(0, direction.y, 0))
+      end
+      return
+    end
     if npc:GetPos():DistToSqr(target:GetPos()) > 40000 then
       if actor:IsAnimationPlayed() then actor:ResetSequence() end
       actor:WalkToTarget(target, 'run')
@@ -244,7 +257,13 @@ bgNPC.States.Register('arrest', 'guarded', {
     local npc = actor:GetNPC()
     if IsValid(npc) then npc.bgn_arrest_aim_target = nil end
     local ArrestComponent = ArrestModule:GetTarget(actor:GetFirstTarget())
-    if ArrestComponent then SetHold(ArrestComponent, actor, false) end
+    if ArrestComponent then
+      SetHold(ArrestComponent, actor, false)
+      if ArrestComponent.officers then ArrestComponent.officers[actor] = nil end
+      if ArrestComponent.policeActor == actor and ArrestComponent.arrested and not actor.arrest_release then
+        ArrestModule:RemoveTarget(actor:GetFirstTarget())
+      end
+    end
     if data.arrested then hook.Run('BGN_PlayerArrestStop', actor, state, data) end
   end
 })

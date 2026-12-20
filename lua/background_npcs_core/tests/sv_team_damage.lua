@@ -73,7 +73,9 @@ local function World()
   end
 
   w.timer = {
-    Create = function() end,
+    Create = function(id, _, _, fn)
+      if id == 'BGN_ArrestCompliance' then w.compliance = fn end
+    end,
     Simple = function() end
   }
 
@@ -99,6 +101,7 @@ local function World()
       NonEmptyString = function() end
     },
     cfg = {
+      melee_weapons = {'weapon_stunstick', 'weapon_crowbar', 'none'},
       wanted = {
         levels = {5}
       }
@@ -291,6 +294,8 @@ local function World()
       return NULL
     end
 
+    function a:IsStateLock() return false end
+
     function a:HasState(state)
       return self.state == state
     end
@@ -342,6 +347,7 @@ local function World()
     end
 
     a.body = {
+      GetActiveWeapon = function() return NULL end,
       GetEnemy = function(body) return body.enemy or NULL end,
       SetEnemy = function(body, enemy) body.enemy = enemy end,
       SetDisposition = function() end,
@@ -466,6 +472,61 @@ bgNPC.Test.Add('teams.stale_resident_wanted_is_removed', function(check)
   check(not w.modules.wanted:HasWanted(citizen.npc), 'the regular cleanup removes a stale resident wanted entry')
 end)
 
+bgNPC.Test.Add('arrest.disarm_before_hostility', function(check)
+  local w = World()
+  local officer, ply = w.Actor({'police'}), w.Entity('player')
+  local baton = w.Entity('weapon_stunstick')
+  function baton:Remove() self.valid = false end
+  function officer.body:GetActiveWeapon() return baton end
+  function officer:PrepareWeapon() self.prepared = true end
+  function officer.body:SetEnemy()
+    check(not baton.valid and officer.prepared, 'switch before the engine receives its enemy')
+  end
+  ply.bgn_has_killed = true
+  officer:AddEnemy(ply)
+  check(officer.prepared and officer:HasEnemy(ply), 'a killer never faces an idle baton')
+end)
+
+bgNPC.Test.Add('arrest.observer_handoff', function(check)
+  local w = World()
+  w.values.bgn_arrest_mode, w.values.bgn_arrest_time_limit = 1, 20
+  local arrest, ply = w.modules.player_arrest, w.Entity('player')
+  local lead, guard, busy = w.Actor({'police'}), w.Actor({'police'}), w.Actor({'police'})
+  for _, officer in ipairs({lead, guard, busy}) do
+    officer.mechanics.states_controller, officer.mechanics.targets_controller = true, true
+    function officer:IsStateLock() return false end
+    function officer:AddTarget(target) self.target = target end
+    function officer:HasTarget(target) return self.target == target end
+    function officer:RemoveTarget(target) if self.target == target then self.target = nil end end
+  end
+  busy.enemies_count = 1
+  arrest:AddTarget(ply, lead)
+  local record = arrest:GetTarget(ply)
+  lead.state, lead.target, record.officers = 'arrest', ply, {[lead] = true}
+  w.compliance()
+  check(guard:HasState('arrest') and guard:HasTarget(ply) and not busy.target, 'only available officers watch')
+  check(record.policeActor == lead and not record.detention, 'watching cannot take over or begin detention')
+  record.officers[guard] = true
+  lead.npc.health = 0
+  w.compliance()
+  check(record.policeActor == guard, 'observer takes over from dead lead')
+  arrest:RemoveTarget(ply)
+  check(not guard.target and not lead.target, 'removal releases both officers')
+end)
+
+bgNPC.Test.Add('arrest.evading_requires_firearm', function(check)
+  local w = World()
+  w.values.bgn_arrest_mode, w.values.bgn_enable_wanted_mode = 1, 0
+  local ply, officer = w.Entity('player'), w.Actor({'police'})
+  local arrest, combat = w.modules.player_arrest, w.bgNPC.Combat
+  check(combat.CanPoliceUseStunstick(officer, ply), 'first offense allows a baton')
+  arrest:AddTarget(ply, officer)
+  arrest:Escalate(ply)
+  check(not combat.CanPoliceUseStunstick(officer, ply), 'escape forbids melee even with wanted disabled')
+  combat.ResetPoliceThreat(ply)
+  check(combat.CanPoliceUseStunstick(officer, ply), 'reset releases the escalation')
+end)
+
 bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   local w = World()
   w.values.bgn_arrest_mode = 1
@@ -500,9 +561,11 @@ bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   check(record.rearrest and arrest:CanArrest(ply), '60 seconds qualifies without a gesture')
   w.hook.Run('PlayerTick', ply)
   check(arrest:CanArrest(ply), 'holding a safe weapon preserves the attempt')
+  arrest:GetTarget(ply).officers = {[officer] = true}
+  check(not arrest:AddTarget(w.Entity('player'), officer), 'a second offense cannot take the processing officer')
   active = lethal
   w.hook.Run('PlayerTick', ply)
-  check(not arrest:CanArrest(ply), 'drawing a lethal weapon ends the attempt before the next compliance timer')
+  check(ply.bgn_evaded_arrest and not arrest:CanArrest(ply), 'drawing a lethal weapon ends the attempt before the next compliance timer')
   active, ply.health = safe, 29
   tick()
   check(not arrest:CanArrest(ply), 'no third chance')

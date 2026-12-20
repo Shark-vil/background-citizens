@@ -39,6 +39,11 @@ function Actor:AddEnemy(ent, reaction, always_visible)
     self.enemies_always_visible[self.enemies_always_visible_count] = ent
   end
 
+  -- Native NPCs can swing before the next defense update.
+  if SERVER and self:HasTeam('police') and self:IsMeleeWeapon() and not bgNPC.Combat.CanPoliceUseStunstick(self, ent) then
+    self:FoldWeapon()
+    self:PrepareWeapon()
+  end
   local body = self.body
   if body then
     body:SetDisposition(ent, relationship)

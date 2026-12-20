@@ -78,7 +78,7 @@ Fist fights never lead to shooting: the police arrest both fighters ([Conversati
 
 ## Holding an arrest
 
-Players and actors use the same refusal deadline. One primary officer conducts the arrest; other officers in the arrest state remain ready without advancing detention. Officers hold the arrest unless attacked. Allied police damage to a protected active arrest target is suppressed; an attacked officer retains self-defense. Sources: `systems/arrest/sv_arrest.lua`, `brain/fsm/states/sv_arrest.lua`.
+Players and actors use the same refusal deadline. One officer owns the countdown and cannot take a second suspect during that arrest. Once per second, available officers on foot within 700 units who can see the suspect join as observers. They face the suspect and can respond to another enemy. A surviving observer can take over if the lead dies. Evasion rules out melee even with wanted mode disabled until threat memory resets. Officers hold the arrest unless attacked. Allied police damage to a protected active arrest target is suppressed; an attacked officer retains self-defense. Sources: `systems/arrest/sv_arrest.lua`, `brain/fsm/states/sv_arrest.lua`.
 
 ## Escalation during an arrest
 

@@ -3,6 +3,9 @@ local arrest_targets = {}
 function ASSET:AddTarget(target, policeActor)
   if not IsValid(target) or (not target:IsPlayer() and not target:IsNPC() and not target:IsNextBot()) then return false end
   if not policeActor or policeActor:HasTeam(target) or arrest_targets[target] then return false end
+  for _, pending in pairs(arrest_targets) do
+    if pending.arrested and pending.officers and pending.officers[policeActor] and pending.policeActor == policeActor then return false end
+  end
   local ArrestComponent = {
     warningTime = CurTime() + GetConVar('bgn_arrest_time_limit'):GetFloat(),
     notify_order_time = 0,
@@ -59,14 +62,27 @@ function ASSET:UpdatePolice(target)
   if not ArrestComponent then return end
   local policeActor = ArrestComponent.policeActor
   if policeActor and policeActor:IsAlive() then return end
+  for officer in pairs(ArrestComponent.officers or {}) do
+    if officer:IsAlive() and officer:HasState('arrest') and officer:HasTarget(target) then
+      ArrestComponent.policeActor = officer
+      return
+    end
+  end
+  if ArrestComponent.officers then
+    self:RemoveTarget(target)
+    return
+  end
   ArrestComponent.policeActor = self:FoundPoliceInRadius(target)
 end
 
 function ASSET:RemoveTarget(target)
   local ArrestComponent = self:GetTarget(target)
   if not ArrestComponent then return end
-  if ArrestComponent.policeActor then ArrestComponent.policeActor:RemoveTarget(target) end
   arrest_targets[target] = nil
+  for officer in pairs(ArrestComponent.officers or {}) do
+    if officer ~= ArrestComponent.policeActor then officer:RemoveTarget(target) end
+  end
+  if ArrestComponent.policeActor then ArrestComponent.policeActor:RemoveTarget(target) end
 end
 
 function ASSET:ClearAll()
@@ -122,7 +138,7 @@ hook.Add('BGN_SetState', 'BGN_ArrestCeaseFire', function(police, state)
   if not component then return end
   component.officers = component.officers or {}
   component.officers[police] = true
-  if not ASSET:IsProtected(target) then return end
+  if component.policeActor ~= police or not ASSET:IsProtected(target) then return end
   for _, actor in ipairs(bgNPC.Actors.GetAll()) do
     if actor:IsAlive() and actor:GetNPC() ~= target and IsLawAlly(actor) then
       local body = actor:GetBody()
@@ -166,6 +182,7 @@ function ASSET:Escalate(target)
   if not GetConVar('bgn_arrest_mode'):GetBool() then return end
   local component = self:GetTarget(target)
   if not component or not component.arrested then return end
+  target.bgn_evaded_arrest = true
   self:NotSubjectToArrest(target)
   if GetConVar('bgn_enable_wanted_mode'):GetBool() and not bgNPC.Modes.IsPeaceful() then bgNPC.Modules.Get('wanted'):AddWanted(target) end
 end
@@ -230,6 +247,28 @@ end
 hook.Add('BGN_OnKilledActor', 'BGN_ArrestKill', function(_, attacker) ArrestKill(attacker) end)
 hook.Add('OnNPCKilled', 'BGN_ArrestKill', function(_, attacker, inflictor) ArrestKill(attacker, inflictor) end)
 hook.Add('PlayerDeath', 'BGN_ArrestKill', function(_, inflictor, attacker) ArrestKill(attacker, inflictor) end)
+
+-- Other officers watch without taking ownership of the detention timer.
+local function AssignObservers(target, component)
+  if not component.arrested or not component.officers or (component.next_observers or 0) > CurTime() then return end
+  if not ASSET:IsProtected(target) then return end
+  component.next_observers = CurTime() + 1
+  for _, officer in ipairs(bgNPC.Actors.GetInRadius(target:GetPos(), 700)) do
+    if officer ~= component.policeActor and officer:IsAlive() and officer:HasTeam('police')
+      and not officer:HasTeam(target) and not officer:InVehicle() and officer:HasNoEnemies()
+      and not officer:IsStateLock() and not officer:HasState('arrest') and not officer:GetData().disable_states
+      and officer.mechanics.states_controller and officer.mechanics.targets_controller
+      and bgNPC.Util.CanSeeEntity(officer:GetNPC(), target) then
+      officer:RemoveAllTargets()
+      officer:AddTarget(target)
+      if officer:HasTarget(target) then
+        officer:SetState('arrest', nil, true)
+        if not officer:HasState('arrest') then officer:RemoveTarget(target) end
+      end
+    end
+  end
+end
+
 timer.Create('BGN_ArrestCompliance', .25, 0, function()
   local targets = {}
   for target in pairs(arrest_targets) do
@@ -245,7 +284,10 @@ timer.Create('BGN_ArrestCompliance', .25, 0, function()
       local previous = component.policeActor
       ASSET:UpdatePolice(target)
       if component.policeActor ~= previous then component.close_police_pos, component.last_target_pos = nil, nil end
-      if component.policeActor then ASSET:CheckCompliance(target, component.policeActor) end
+      if arrest_targets[target] == component and component.policeActor then
+        ASSET:CheckCompliance(target, component.policeActor)
+        AssignObservers(target, component)
+      end
     end
   end
 end)
