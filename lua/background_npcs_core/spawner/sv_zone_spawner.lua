@@ -176,7 +176,7 @@ if SERVER then
   -- going on, or ignore an admin-set per-type max).
   local function CanActorTypeSpawnNow(npc_type, npc_data)
     if not bgNPC.Config.IsTypeActive(npc_type) or npc_data.hidden then return false end
-    local max_limit = bgNPC.Config.GetTypeLimit(npc_type)
+    local max_limit = bgNPC.Config.GetPopulationLimit(npc_type)
     if max_limit == 0 or bgNPC.Actors.Count(npc_type) >= max_limit then return false end
     local wanted_level = bgNPC.Config.GetWantedLevel(npc_data)
     if wanted_level and not bgNPC:GetWantedSpawnCenter(wanted_level) then return false end
