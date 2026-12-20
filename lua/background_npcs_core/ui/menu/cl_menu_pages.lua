@@ -369,11 +369,6 @@ local MODULES = {
         decimals = 1
       })
 
-      page:Toggle('bgn_arrest_surrender_retry', '#bgn.settings.arrest.surrender_retry')
-      page:Slider('bgn_arrest_surrender_delay', '#bgn.settings.arrest.surrender_delay', 0, 120, {
-        decimals = 1
-      })
-
       page:Slider('bgn_arrest_car_wait', '#bgn.settings.arrest.car_wait', 0, 60, {
         decimals = 1
       })
@@ -416,6 +411,11 @@ local MODULES = {
     cvar = 'bgn_enable_police_system_support',
     label = '#bgn.settings.addon.police_system',
     icon = 'siren.png'
+  },
+  {
+    cvar = 'bgn_module_artagdoll',
+    label = '#bgn.settings.addon.artagdoll',
+    icon = 'addons.png'
   },
   {
     cvar = 'bgn_module_stormfox2',

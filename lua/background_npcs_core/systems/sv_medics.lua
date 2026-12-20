@@ -102,6 +102,52 @@ local function IsInnocent(actor)
   return true
 end
 
+local artagdoll = GetConVar('bgn_module_artagdoll')
+local function ArtagdollEnabled(players)
+  if not artagdoll:GetBool() or not ActiveRagdoll or not ActiveRagdoll.Get then return false end
+  local enabled = GetConVar('ar_enabled')
+  local group = GetConVar(players and 'ar_enabled_players' or 'ar_enabled_npcs')
+  return enabled and enabled:GetBool() and group and group:GetBool()
+end
+
+local function MovingPatient(call)
+  local ply, rag = call.player, call.ragdoll
+  if not IsValid(rag) or not ArtagdollEnabled(ply) then return false end
+  if ply and (not IsValid(ply) or ply:Alive() or ply:GetRagdollEntity() ~= rag) then return false end
+  local body = ActiveRagdoll.Get(rag)
+  local health = body and body.health
+  if not health or health.dead or not health.currentHP or health.currentHP <= 0 or not IsValid(body.controller) then return false end
+  -- A hand may still move while the pelvis is stationary.
+  for i = 0, rag:GetPhysicsObjectCount() - 1 do
+    local bone = rag:GetPhysicsObjectNum(i)
+    if IsValid(bone) and bone:GetVelocity():LengthSqr() > 1 then
+      call.pos = rag:GetPos()
+      return true
+    end
+  end
+  return false
+end
+
+-- Capture innocence before PlayerDeath clears wanted and combat memory.
+hook.Add('DoPlayerDeath', 'BGN_Medics_Player', function(ply, attacker)
+  if not ArtagdollEnabled(true) or not bgNPC.Config.IsTypeActive(MEDIC_TYPE) then return end
+  if bgNPC.Modules.Get('wanted'):HasWanted(ply) or bgNPC.Modules.Get('player_arrest'):HasTarget(ply) then return end
+  local killer = bgNPC.Actors.Get(attacker)
+  if killer and killer:HasTeam('police') then return end
+  for _, resident in ipairs(bgNPC.Actors.GetByTeam('residents')) do
+    if resident:HasEnemy(ply) then return end
+  end
+  ply.bgn_medic_patient = true
+end)
+
+hook.Add('PlayerDeath', 'BGN_Medics_Player', function(ply)
+  if not ply.bgn_medic_patient then return end
+  ply.bgn_medic_patient = nil
+  local rag = ply:GetRagdollEntity()
+  if not IsValid(rag) then return end
+  calls[#calls + 1] = {player = ply, ragdoll = rag, pos = rag:GetPos(), time = CurTime(), artagdoll = true}
+end)
+
 hook.Add('BGN_OnKilledActor', 'BGN_Medics_Call', function(actor, attacker)
   local npc = actor:GetNPC()
   ClearDangerAreas(npc)
@@ -135,7 +181,11 @@ hook.Add('BGN_OnKilledActor', 'BGN_Medics_Call', function(actor, attacker)
   end
 
   if not seen or not IsInnocent(actor) then return end
+  local active = ArtagdollEnabled(false)
+  if active then npc:SetShouldServerRagdoll(true) end
   calls[#calls + 1] = {
+    artagdoll = active,
+    death_pos = active and npc:GetPos() or nil,
     pos = npc:GetPos(),
     npc = npc,
     type = actor:GetType(),
@@ -237,16 +287,33 @@ end)
 bgNPC.Net.Receive('bgn.medic_body_gone', function(_, pos)
   if not isvector(pos) then return end
   for _, call in ipairs(calls) do
-    if not call.done and call.pos:DistToSqr(pos) < BODY_GONE_DIST_SQR then call.gone = true end
+    if not call.ragdoll and not call.done and call.pos:DistToSqr(pos) < BODY_GONE_DIST_SQR then call.gone = true end
   end
 end)
 
 -- Brings the dead actor back: a new actor of the same type with the same look on the body's place,
 -- or next to it when the place is taken (a car, another actor). The body stays when nowhere fits.
 function Medics.Revive(call)
+  if call.artagdoll and not MovingPatient(call) then return end
   if Medics.IsBlocked(call.pos) then return end
+  if call.player then
+    local ply = call.player
+    local mins, maxs = ply:GetHull()
+    for _, offset in ipairs(REVIVE_OFFSETS) do
+      local pos = call.pos + offset
+      local trace = util.TraceHull({start = pos, endpos = pos, mins = mins, maxs = maxs, filter = call.ragdoll, mask = MASK_PLAYERSOLID})
+      if not trace.Hit then
+        ply:Spawn()
+        if not ply:Alive() then return end
+        ply:SetPos(pos)
+        if IsValid(call.ragdoll) then call.ragdoll:Remove() end
+        ply:EmitSound('items/smallmedkit1.wav', 75)
+        return true
+      end
+    end
+    return
+  end
   if call.type == MEDIC_TYPE and not Medics.CanSpawn() then return end
-  if IsValid(call.ragdoll) then call.ragdoll:Remove() end
   local actor
   for _, offset in ipairs(REVIVE_OFFSETS) do
     actor = bgNPC:SpawnActor(call.type, call.pos + offset)
@@ -254,17 +321,35 @@ function Medics.Revive(call)
   end
 
   if not actor then return end
-  bgNPC.Net.Send('bgn.body_remove', nil, call.pos) -- removes the client-side ragdoll
   local npc = actor:GetNPC()
   if not IsValid(npc) then return end
+  if IsValid(call.ragdoll) then
+    call.ragdoll:Remove() -- Artagdoll releases its own controller on removal.
+  else
+    bgNPC.Net.Send('bgn.body_remove', nil, call.pos)
+  end
   npc:SetModel(call.model)
   npc:SetSkin(call.skin or 0)
   npc:EmitSound('items/smallmedkit1.wav', 75)
+  -- Incident observers key the death by its original position.
+  call.pos = call.death_pos or call.pos
   hook.Run('BGN_ActorRevived', actor, call)
+  return true
 end
 
+-- Actor.Create registers next tick. Count partners and simultaneous calls in that gap.
+Medics.pending = setmetatable({}, {__mode = 'k'})
 function Medics.CanSpawn()
-  return bgNPC.Config.IsTypeActive(MEDIC_TYPE) and bgNPC.Actors.Count(MEDIC_TYPE) < bgNPC.Config.GetTypeLimit(MEDIC_TYPE)
+  if not bgNPC.Config.IsTypeActive(MEDIC_TYPE) then return false end
+  local count = bgNPC.Actors.Count(MEDIC_TYPE)
+  for actor in pairs(Medics.pending) do
+    if actor.is_removed or not IsValid(actor:GetNPC()) or bgNPC.Actors.GetByUid(actor.uid) == actor then
+      Medics.pending[actor] = nil
+    else
+      count = count + 1
+    end
+  end
+  return count < bgNPC.Config.GetTypeLimit(MEDIC_TYPE)
 end
 
 local function IsFree(medic)
@@ -412,6 +497,9 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
   local now = CurTime()
   for i = #calls, 1, -1 do
     local call = calls[i]
+    -- Artagdoll attaches the controller in two delayed callbacks.
+    local pending = call.artagdoll and now - call.time < .2
+    if call.artagdoll and not pending and not call.done and not MovingPatient(call) then call.gone = true end
     local medic = call.medic
     local body_removed = call.ragdoll ~= nil and not IsValid(call.ragdoll)
     if call.done or call.gone or body_removed or call.time + CORPSE_TIME < now then
@@ -419,7 +507,7 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
       table.remove(calls, i)
       if medic and medic.medic_call == call then Release(medic) end
       if call.partner and call.partner.medic_call == call then Release(call.partner) end
-    elseif Medics.IsBlocked(call.pos) then
+    elseif pending or Medics.IsBlocked(call.pos) then
       for _, responder in pairs({call.medic, call.partner}) do
         if responder:IsAlive() and responder.medic_call == call then
           Release(responder)

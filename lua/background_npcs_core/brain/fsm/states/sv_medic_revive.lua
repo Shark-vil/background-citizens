@@ -89,12 +89,17 @@ bgNPC.States.Register('medic_revive', 'calm', {
     end
 
     local spot = is_medic and call.pos or call.pos + PARTNER_OFFSET
-    if not data.revive_end then
-      if actor:GetPos():DistToSqr(spot) > REACH_DIST_SQR then
-        MoveTo(actor, data, spot, true)
-        return
+    if (not data.revive_end or call.artagdoll) and actor:GetPos():DistToSqr(spot) > REACH_DIST_SQR then
+      -- A moving patient can crawl out of reach during treatment.
+      if data.revive_end then
+        actor:StopStaticSequence()
+        data.revive_end = nil
       end
+      MoveTo(actor, data, spot, true)
+      return
+    end
 
+    if not data.revive_end then
       actor:StopWalk()
       actor:GetBody():StopMoving()
       local npc = actor:GetNPC()
@@ -120,8 +125,7 @@ bgNPC.States.Register('medic_revive', 'calm', {
       if call.hopeless then
         call.verdict = true
         actor:SayReplic('medic_cannot_save', math.random(#bgNPC.cfg.replics.medic_cannot_save))
-      else
-        bgNPC.Medics.Revive(call)
+      elseif bgNPC.Medics.Revive(call) then
         Voice(actor, math.random(2) == 1 and 'ok01' or 'ok02')
       end
     end

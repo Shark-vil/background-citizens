@@ -1,15 +1,5 @@
-﻿--[[
-	A second chance to give up: a player looking at the floor (the same gaze an arrest requires, EyeAngles pitch
-	over 40) and moving at walking speed or slower is offered an arrest again, even after a rampage or while
-	wanted. Safe weapons or calm hands are no reason for it on their own. Refusing (bgn_arrest_time_limit)
-	or attacking again ends it like any arrest: the police open fire. The next chance comes after another delay.
---]]
 local ArrestModule = bgNPC.Modules.Get('player_arrest')
 local cvar_mode = GetConVar('bgn_arrest_mode')
-local cvar_retry = GetConVar('bgn_arrest_surrender_retry')
-local cvar_delay = GetConVar('bgn_arrest_surrender_delay')
-local cvar_time_limit = GetConVar('bgn_arrest_time_limit')
-
 hook.Add('EntityTakeDamage', 'BGN_Surrender_LastAttack', function(target, dmginfo)
   local attacker = bgNPC.Combat.ResolveVehicleAttacker(dmginfo:GetAttacker(), dmginfo:GetInflictor())
   local actor = bgNPC.Actors.Get(target)
@@ -36,37 +26,52 @@ hook.Add('EntityTakeDamage', 'BGN_Surrender_Unarmed', function(target, dmginfo)
   ArrestModule:Surrender(suspect, police)
 end)
 
+-- Already within the detention radius. Test the officer's path as well as eye contact.
+local function CanReach(officer, ply)
+  if not officer:IsAlive() or officer:InVehicle() or officer:IsStateLock() or officer:HasState('arrest') then return false end
+  if officer:GetData().disable_states or not officer.mechanics.states_controller or not officer.mechanics.targets_controller or officer:HasTeam(ply) then return false end
+  local npc = officer:GetNPC()
+  local pos, target = npc:GetPos(), ply:GetPos()
+  if pos:DistToSqr(target) > 200 ^ 2 or math.abs(pos.z - target.z) > 18 then return false end
+  if not bgNPC.Util.CanSeeEntity(npc, ply) then return false end
+  return not util.TraceHull({
+    start = pos, endpos = target, filter = {npc, ply}, mask = MASK_NPCSOLID,
+    mins = Vector(-16, -16, 18), maxs = Vector(16, 16, 72)
+  }).Hit
+end
+
+local function Offer(wanted)
+  local ply = wanted.target
+  if wanted.rearrest or not IsValid(ply) or not ply:IsPlayer() or not ply:Alive() or ply:InVehicle() then return end
+  if ply.bgn_last_kill and CurTime() - ply.bgn_last_kill < 60 and ply:Health() >= ply:GetMaxHealth() * .3 then return end
+  if bgNPC.Combat.IsIgnored(ply) or ArrestModule:CanArrest(ply) then return end
+  for _, weapon in ipairs(ply:GetWeapons()) do
+    if not bgNPC.Combat.IsSafeWeapon(weapon) then return end
+  end
+
+  for _, officer in ipairs(bgNPC.Actors.GetByTeam('police')) do
+    if CanReach(officer, ply) then
+      ArrestModule:RemoveTarget(ply)
+      if not ArrestModule:AddTarget(ply, officer) then return end
+      ArrestModule:GetTarget(ply).surrender = CurTime()
+      officer:RemoveAllTargets()
+      officer:AddTarget(ply)
+      officer:SetState('arrest', nil, true)
+      -- A state hook can refuse the transition. Only an actual offer spends the attempt.
+      if officer:HasState('arrest') and officer:HasTarget(ply) then
+        wanted.rearrest = true
+        officer:Voice('police_surrender')
+        hook.Run('BGN_PlayerSurrenderChance', ply, officer)
+        return
+      end
+      ArrestModule:RemoveTarget(ply)
+    end
+  end
+end
+
 timer.Create('BGN_Surrender', 1, 0, function()
-  local delay = cvar_delay:GetFloat()
-  if delay <= 0 or not cvar_mode:GetBool() or not cvar_retry:GetBool() then return end
-  local now = CurTime()
-  for _, ply in ipairs(player.GetAll()) do
-    if not ply:Alive() or (ply.bgn_surrender_next or 0) > now then continue end
-    if ply:GetVelocity():Length2DSqr() > ply:GetWalkSpeed() ^ 2 then continue end
-    -- The floor gaze of an arrest (brain/fsm/states/sv_arrest.lua): the only trigger for a second chance.
-    if ply:EyeAngles().x <= 40 then continue end
-    if ArrestModule:CanArrest(ply) then -- already being arrested
-      continue
-    end
-
-    local police = {}
-    for _, actor in ipairs(bgNPC.Actors.GetByTeam('police')) do
-      if actor:IsAlive() and actor:HasEnemy(ply) then police[#police + 1] = actor end
-    end
-
-    if #police == 0 then continue end
-    ArrestModule:RemoveTarget(ply)
-    ArrestModule:AddTarget(ply, police[1])
-    ArrestModule:GetTarget(ply).surrender = now
-    ply.bgn_surrender_next = now + cvar_time_limit:GetFloat() + delay
-    for _, actor in ipairs(police) do
-      if actor:InVehicle() then actor:ExitVehicle() end
-      actor:RemoveEnemy(ply)
-      actor:AddTarget(ply)
-      actor:SetState('arrest', nil, true)
-    end
-
-    police[1]:Voice('police_surrender')
-    hook.Run('BGN_PlayerSurrenderChance', ply, police[1])
+  if not cvar_mode:GetBool() then return end
+  for _, wanted in ipairs(bgNPC.Modules.Get('wanted'):GetAllWanted()) do
+    Offer(wanted)
   end
 end)

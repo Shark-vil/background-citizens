@@ -194,6 +194,11 @@ function ASSET:CheckCompliance(target, officer)
   if not GetConVar('bgn_arrest_mode'):GetBool() then return end
   local component = self:GetTarget(target)
   if not component or not component.arrested or component.policeActor ~= officer then return end
+  -- Check the equipped weapon, including forced switches that bypass PlayerSwitchWeapon.
+  if component.surrender and not bgNPC.Combat.IsSafeWeapon(target:GetActiveWeapon()) then
+    self:Escalate(target)
+    return
+  end
   local pos, police_pos = target:GetPos(), officer:GetNPC():GetPos()
   if pos:DistToSqr(police_pos) <= 250 ^ 2 then
     component.close_police_pos = police_pos
@@ -206,6 +211,16 @@ function ASSET:CheckCompliance(target, officer)
   component.last_target_pos = pos
   if not component.detention and component.warningTime < CurTime() and GetConVar('bgn_arrest_mode'):GetBool() then self:Escalate(target) end
 end
+
+-- PlayerSwitchWeapon can be vetoed. Observe actual draws between compliance checks.
+hook.Add('PlayerTick', 'BGN_SurrenderWeapon', function(ply)
+  local component = arrest_targets[ply]
+  if not component or not component.surrender or not component.arrested then return end
+  local weapon = ply:GetActiveWeapon()
+  if weapon == component.last_weapon then return end
+  component.last_weapon = weapon
+  if not bgNPC.Combat.IsSafeWeapon(weapon) then ASSET:Escalate(ply) end
+end)
 
 local function ArrestKill(attacker, inflictor)
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)
@@ -251,7 +266,11 @@ function ASSET:Surrender(suspect, police)
   return true
 end
 
-hook.Add('PlayerDeath', 'BGN_ArrestModule_ClearDataOnPlayerDeath', function(victim, inflictor, attacker) ASSET:RemoveTarget(victim) end)
+hook.Add('PlayerDeath', 'BGN_ArrestModule_ClearDataOnPlayerDeath', function(victim) ASSET:RemoveTarget(victim) end)
+hook.Add('PlayerSilentDeath', 'BGN_ArrestModule_ClearSilentDeath', function(victim)
+  victim.bgn_last_kill = nil
+  ASSET:RemoveTarget(victim)
+end)
 hook.Add('BGN_RemoveWantedTarget', 'BGN_ArrestModule_ClearByWanted', function(target) ASSET:RemoveTarget(target) end)
 hook.Add('BGN_ActorEntityChanged', 'BGN_ArrestRebind', function(_, old, ent) if arrest_targets[old] then arrest_targets[ent], arrest_targets[old] = arrest_targets[old], nil end end)
 hook.Add('PostCleanupMap', 'BGN_ArrestModule_ClearPlayerOnCleanupMap', function() ASSET:ClearAll() end)
