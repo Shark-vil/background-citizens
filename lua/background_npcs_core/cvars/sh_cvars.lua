@@ -151,7 +151,7 @@ bgNPC.CVars.Register('bgn_wanted_police_instantly', bgNPC.cvar.bgn_wanted_police
 bgNPC.CVars.Register('bgn_max_npc', bgNPC.cvar.bgn_max_npc, 'The maximum number of background NPCs on the map.')
 bgNPC.CVars.Register('bgn_spawn_radius', bgNPC.cvar.bgn_spawn_radius, 'NPC spawn radius relative to the player.')
 bgNPC.CVars.Register('bgn_disable_logic_radius', bgNPC.cvar.bgn_disable_logic_radius, 'Determines at what distance the NPC will disable logic for optimization purposes')
-bgNPC.CVars.Register('bgn_spawn_radius_visibility', bgNPC.cvar.bgn_spawn_radius_visibility, 'Visibility radius of players. A wanted NPC (not a player) is dropped from the wanted list after 15 seconds outside the field of view of every player or farther than half of this radius from all of them; obstacles are not checked.')
+bgNPC.CVars.Register('bgn_spawn_radius_visibility', bgNPC.cvar.bgn_spawn_radius_visibility, 'Twice the wanted NPC tracking distance. NPCs leave the wanted list after 15 seconds outside the view zone of every player. Obstacles are ignored.')
 bgNPC.CVars.Register('bgn_vehicle_spawn_visibility_radius', bgNPC.cvar.bgn_vehicle_spawn_visibility_radius, 'Within this distance in front of a player DV vehicles spawn only when the whole car body is hidden behind cover. Affects vehicles only.')
 bgNPC.CVars.Register('bgn_actor_unseen_time', bgNPC.cvar.bgn_actor_unseen_time, 'Seconds unseen before removal or teleportation. Capped at 2 seconds outside all player spawn radii while driving above 200 units/s. 0 allows immediate recycling out of sight.')
 bgNPC.CVars.Register('bgn_wanted_detection_radius', bgNPC.cvar.bgn_wanted_detection_radius, 'Distance at which residents can see a wanted target and keep the wanted timer active.')

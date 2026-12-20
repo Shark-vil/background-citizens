@@ -224,7 +224,6 @@ Menu.AddPage('spawn', {
   build = function(page)
     page:Section('#bgn.menu.section.main')
     page:Slider('bgn_spawn_radius', '#bgn.settings.spawn.spawn_radius', 0, 5000)
-    page:Slider('bgn_spawn_radius_visibility', '#bgn.settings.spawn.spawn_radius_visibility', 0, 5000)
     page:Slider('bgn_spawn_block_radius', '#bgn.settings.spawn.spawn_block_radius', 0, 5000)
     page:Toggle('bgn_spawn_no_visibility_trace', '#bgn.settings.spawn.spawn_no_visibility_trace')
     page:Slider('bgn_spawn_period', '#bgn.settings.spawn.spawn_period', 0, 50, {
@@ -332,6 +331,10 @@ local MODULES = {
     icon = 'wanted.png',
     server = function(page)
       page:Slider('bgn_wanted_detection_radius', '#bgn.settings.wanted.detection_radius', 0, 5000)
+      page:Slider('bgn_spawn_radius_visibility', '#bgn.settings.wanted.tracking_distance', 0, 2500, {
+        decimals = 1,
+        cvar_scale = 2
+      })
       page:Toggle('bgn_wanted_level', '#bgn.settings.wanted.level')
       page:Slider('bgn_wanted_level_up_period', '#bgn.settings.wanted.level_up_period', 0, 600)
       page:Toggle('bgn_wanted_police_instantly', '#bgn.settings.wanted.police_instantly')

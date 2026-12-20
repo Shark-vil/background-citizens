@@ -424,10 +424,11 @@ function Builder:Slider(cvar, label, min, max, opts)
   opts = opts or {}
   local s = Menu.Scale()
   local decimals = opts.decimals or 0
+  local scale = opts.cvar_scale or 1 -- stored units per displayed unit
   local row = self:Row(label, Help(label, opts), IsServer(cvar, opts), cvar, opts.locked, opts.badge, opts.badge_color)
   local function Get()
     local cv = GetConVar(cvar)
-    return cv and cv:GetFloat() or min
+    return cv and cv:GetFloat() / scale or min
   end
 
   local function Round(v)
@@ -443,7 +444,7 @@ function Builder:Slider(cvar, label, min, max, opts)
     v = math.max(Round(v), min)
     if opts.limit then v = math.min(v, opts.limit) end
     if v == Round(Get()) then return false end
-    RunConsoleCommand(cvar, Format(v))
+    RunConsoleCommand(cvar, Format(v * scale))
     return true
   end
 

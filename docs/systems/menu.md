@@ -55,12 +55,15 @@ The **Spawn** page holds the pedestrian settings; the vehicle visibility radius 
 | `bgn_spawn_radius` | 3000 | Radius used to find spawn points around players. |
 | `bgn_spawn_block_radius` | 600 | No pedestrian spawns this close to any player. |
 | `bgn_spawn_no_visibility_trace` | 0 | Skip the pedestrian cover trace: a spawn or teleport point in any player's field of view is rejected even behind an obstacle. |
-| `bgn_spawn_radius_visibility` | 2000 | Visibility radius of players. Used only by [wanted](wanted.md): a wanted NPC/actor (not a player) is dropped after 15 s outside every player's field of view or farther than half of this radius; obstacles are not checked. |
 | `bgn_vehicle_spawn_visibility_radius` | 2000 | Within this distance in a player's view direction vehicles spawn only when the whole car body (a grid of points over its size) is hidden behind cover; affects vehicles only. |
 | `bgn_actor_unseen_time` | 30 | Seconds unseen by every player before normal recycling. The driving exception above also applies to over-limit actors. Zero permits immediate recycling out of sight. |
 | `bgn_vehicle_cleanup_time` | 120 | Cleanup timeout for an unseen BGN car left without a driver or failing to move more than 128 units from its anchor; `0` disables this additional cleanup. |
 
 Pedestrian spawn and teleport checks test feet, chest and head against visible obstructions; vehicle spawns test a grid over the car body. A point in a player's view counts as covered only when the obstruction stops the sight line at least 40 units short of it, and the player's own car does not count as cover. Outside the view cone, points beyond the block radius remain eligible. Candidate checks do not yield midway. After a successful teleport the server briefly stops transmitting the body so clients do not draw it between the two positions. Busy actors (conversation, arrest, revival and scenic work), seated actors and locked states are protected from normal recycling. The unseen timeout applies to over-limit actors too; disabling the addon or an actor type follows its separate removal path. Vehicle cleanup checks the chassis against all players, including partially exposed cars and occupied seats.
+
+## Wanted NPC tracking
+
+**Modules → Wanted → Wanted NPC tracking distance** and the classic **Wanted** page show the effective distance (default **1000** units). For compatibility, `bgn_spawn_radius_visibility` stores twice that distance (default `2000`). This setting affects [wanted NPCs](wanted.md) only.
 
 ## Adding a page
 

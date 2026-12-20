@@ -27,13 +27,13 @@ local PAGES = {
     id = 'Spawn',
     title = 'bgn.settings.spawn',
     admin = true,
-    items = {{'slider', 'bgn_spawn_radius', 'bgn.settings.spawn.spawn_radius', 0, 5000}, {'slider', 'bgn_spawn_radius_visibility', 'bgn.settings.spawn.spawn_radius_visibility', 0, 5000}, {'slider', 'bgn_vehicle_spawn_visibility_radius', 'bgn.settings.spawn.vehicle_spawn_visibility_radius', 0, 5000}, {'slider', 'bgn_spawn_block_radius', 'bgn.settings.spawn.spawn_block_radius', 0, 5000}, {'check', 'bgn_spawn_no_visibility_trace', 'bgn.settings.spawn.spawn_no_visibility_trace'}, {'slider', 'bgn_spawn_period', 'bgn.settings.spawn.spawn_period', 0, 50, 1}, {'slider', 'bgn_actor_unseen_time', 'bgn.settings.spawn.actor_unseen_time', 0, 600}, {'scenes'},}
+    items = {{'slider', 'bgn_spawn_radius', 'bgn.settings.spawn.spawn_radius', 0, 5000}, {'slider', 'bgn_vehicle_spawn_visibility_radius', 'bgn.settings.spawn.vehicle_spawn_visibility_radius', 0, 5000}, {'slider', 'bgn_spawn_block_radius', 'bgn.settings.spawn.spawn_block_radius', 0, 5000}, {'check', 'bgn_spawn_no_visibility_trace', 'bgn.settings.spawn.spawn_no_visibility_trace'}, {'slider', 'bgn_spawn_period', 'bgn.settings.spawn.spawn_period', 0, 50, 1}, {'slider', 'bgn_actor_unseen_time', 'bgn.settings.spawn.actor_unseen_time', 0, 600}, {'scenes'},}
   },
   {
     id = 'Wanted',
     title = 'bgn.settings.wanted',
     admin = true,
-    items = {{'check', 'bgn_enable_wanted_mode', 'bgn.settings.wanted.enable_wanted_mode'}, {'slider', 'bgn_wanted_detection_radius', 'bgn.settings.wanted.detection_radius', 0, 5000}, {'check', 'bgn_wanted_level', 'bgn.settings.wanted.level'}, {'slider', 'bgn_wanted_level_up_period', 'bgn.settings.wanted.level_up_period', 0, 600, 1}, {'check', 'bgn_wanted_police_instantly', 'bgn.settings.wanted.police_instantly'}, {'slider', 'bgn_wanted_time', 'bgn.settings.wanted.time', 0, 600, 1}, {'slider', 'bgn_wanted_impunity_limit', 'bgn.settings.wanted.impunity_limit', 0, 100}, {'slider', 'bgn_wanted_impunity_reduction_period', 'bgn.settings.wanted.impunity_reduction_period', 0, 600, 1}, {'check', 'bgn_wanted_hud_text', 'bgn.settings.wanted.hud_text'}, {'check', 'bgn_wanted_hud_stars', 'bgn.settings.wanted.hud_stars'}, {'check', 'bgn_disable_halo_calling', 'bgn.settings.wanted.disable_halo_calling'}, {'check', 'bgn_disable_halo_wanted', 'bgn.settings.wanted.disable_halo_wanted'}, {'check', 'bgn_cl_disable_hud_local', 'bgn.settings.wanted.cl_disable_hud_local'}, {'check', 'bgn_cl_disable_halo', 'bgn.settings.wanted.cl_disable_halo'}, {'check', 'bgn_cl_disable_self_halo_wanted', 'bgn.settings.wanted.cl_disable_self_halo_wanted'},}
+    items = {{'check', 'bgn_enable_wanted_mode', 'bgn.settings.wanted.enable_wanted_mode'}, {'slider', 'bgn_wanted_detection_radius', 'bgn.settings.wanted.detection_radius', 0, 5000}, {'tracking_distance', 'bgn_spawn_radius_visibility', 'bgn.settings.wanted.tracking_distance'}, {'check', 'bgn_wanted_level', 'bgn.settings.wanted.level'}, {'slider', 'bgn_wanted_level_up_period', 'bgn.settings.wanted.level_up_period', 0, 600, 1}, {'check', 'bgn_wanted_police_instantly', 'bgn.settings.wanted.police_instantly'}, {'slider', 'bgn_wanted_time', 'bgn.settings.wanted.time', 0, 600, 1}, {'slider', 'bgn_wanted_impunity_limit', 'bgn.settings.wanted.impunity_limit', 0, 100}, {'slider', 'bgn_wanted_impunity_reduction_period', 'bgn.settings.wanted.impunity_reduction_period', 0, 600, 1}, {'check', 'bgn_wanted_hud_text', 'bgn.settings.wanted.hud_text'}, {'check', 'bgn_wanted_hud_stars', 'bgn.settings.wanted.hud_stars'}, {'check', 'bgn_disable_halo_calling', 'bgn.settings.wanted.disable_halo_calling'}, {'check', 'bgn_disable_halo_wanted', 'bgn.settings.wanted.disable_halo_wanted'}, {'check', 'bgn_cl_disable_hud_local', 'bgn.settings.wanted.cl_disable_hud_local'}, {'check', 'bgn_cl_disable_halo', 'bgn.settings.wanted.cl_disable_halo'}, {'check', 'bgn_cl_disable_self_halo_wanted', 'bgn.settings.wanted.cl_disable_self_halo_wanted'},}
   },
   {
     id = 'Arrest',
@@ -98,6 +98,40 @@ function ITEMS.slider(panel, cvar, key, min, max, decimals)
   if not GetConVar(cvar) then return end
   panel:NumSlider(Text(key), cvar, min, max, decimals or 0)
   Help(panel, key)
+end
+
+-- The archived ConVar stores twice the tracking distance, so a direct binding would show the wrong units.
+function ITEMS.tracking_distance(panel, cvar, key)
+  local cv = GetConVar(cvar)
+  if not cv then return end
+
+  local slider = vgui.Create('DNumSlider', panel)
+  slider:SetText(Text(key))
+  slider:SetDark(true)
+  slider:SetMinMax(0, 2500)
+  slider:SetDecimals(1)
+  slider:SetDefaultValue(tonumber(cv:GetDefault()) / 2)
+  slider:SetValue(cv:GetFloat() / 2)
+  slider:SizeToContents()
+  panel:AddItem(slider)
+  Help(panel, key)
+
+  -- DNumSlider can fire twice per edit and also fires during server refreshes.
+  local last_value = slider:GetValue()
+  slider.OnValueChanged = function(_, value)
+    value = math.Round(value, 1)
+    if value == last_value then return end
+    last_value = value
+    RunConsoleCommand(cvar, tostring(value * 2))
+  end
+
+  slider.Think = function(self)
+    if self:IsEditing() then return end
+    local distance = math.Clamp(math.Round(cv:GetFloat() / 2, 1), 0, 2500)
+    if distance == last_value then return end
+    last_value = distance
+    self:SetValue(distance)
+  end
 end
 
 function ITEMS.button(panel, command, key, argument)
