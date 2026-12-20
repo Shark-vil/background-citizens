@@ -47,13 +47,13 @@ bgNPC.Tasks.Add('bgn_client_render_optimization', function(yield, wait, budget)
         local npc = actor:GetNPC()
         if not bgNPC.Animator.IsPlaying(npc) then
           local pos = npc:GetPos()
-          local weapon = npc:GetActiveWeapon()
           local past_set_no_draw = npc.bgn_render_optimization or false
           -- After boarding, the actor body IS the visible DV occupant.
           if npc:GetNW2Bool('bgn_knocked_down', false) or (not actor:InVehicle() and not watching and ply:GetPos():DistToSqr(pos) > min_range and not bgNPC.Util.IsInView(ply, pos)) then
             if not past_set_no_draw and not npc:GetNoDraw() then
               npc:SetNoDraw(true)
               npc.bgn_render_optimization = true
+              local weapon = npc.GetActiveWeapon and npc:GetActiveWeapon()
               if IsValid(weapon) then
                 weapon:SetNoDraw(true)
                 npc.bgn_hidden_weapon = weapon

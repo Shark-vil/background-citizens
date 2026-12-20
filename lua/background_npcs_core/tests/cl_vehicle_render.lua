@@ -2,7 +2,6 @@ bgNPC.Test.Add('vehicles.visible_seated_body', function(check)
   local task
   local npc = {
     GetPos = function() return Vector() end,
-    GetActiveWeapon = function() return NULL end,
     GetNW2Bool = function(_, key) return key == 'bgn_vehicle_entered' end,
     GetNoDraw = function(self) return self.hidden end,
     SetNoDraw = function(self, hidden) self.hidden = hidden end
