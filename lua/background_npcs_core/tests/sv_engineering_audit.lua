@@ -1367,10 +1367,14 @@ bgNPC.Test.Add('audit.weapon_bases', function(check)
   w.CAP_USE_WEAPONS = 1
   w.bgNPC.Table = {Random = function(t) return t[#t], #t end}
   local pack = {}
+  w.bgNPC.Combat = {}
   w.weapons = {
-    GetStored = function() return true end,
+    GetStored = function() return {} end,
     GetList = function() return pack end,
-    IsBasedOn = function() return true end
+    IsBasedOn = function(class, base)
+      return (base == 'tfa_gun_base' and (class:find('rust_') or class:find('tfa_'))) or (class == 'rust_beancan' and base == 'tfa_nade_base')
+        or (class == 'rust_knife' and base == 'tfa_melee_base')
+    end
   }
   local npc = {
     IsNPC = function() return true end,
@@ -1400,7 +1404,19 @@ bgNPC.Test.Add('audit.weapon_bases', function(check)
   w.ArcCW = {GetRandomWeapon = function() calls = calls + 1 return 'arccw_test' end, ConVars = {npc_replace = {GetBool = function() return true end}}}
   select(nil, npc, 'weapon_pistol')
   check(calls == 2 and npc.selected == 'arccw_test', 'late ArcCW registration')
-  pack[1] = {Spawnable = true, ClassName = 'tfa_test'}
+  local primary = {Ammo = 'SMG1', ClipSize = 30}
+  pack[2] = {Spawnable = true, ClassName = 'rust_beancan', Primary = primary}
+  pack[1] = {Spawnable = true, ClassName = 'rust_knife', Primary = primary}
+  pack[3] = {Spawnable = true, ClassName = 'tfa_explosive', Primary = {Ammo = 'grenade', ClipSize = 1}}
+  w.ArcCW = false
+  w.weapons.GetStored = function(class)
+    for _, weapon in ipairs(pack) do if class == weapon.ClassName then return weapon end end
+    return {}
+  end
+  check(not w.bgNPC.Combat.CanEquipWeapon('rust_knife') and not w.bgNPC.Combat.CanEquipWeapon('rust_beancan'), 'pickup and give reject Rust melee and grenades')
+  select(nil, npc, 'weapon_pistol')
+  check(npc.selected == 'arccw_test', 'unsafe TFA pool keeps the original gun')
+  pack[4] = {Spawnable = true, ClassName = 'tfa_test', Primary = primary}
   select(nil, npc, 'weapon_pistol')
   check(npc.given == 'tfa_test' and npc.selected == npc.given, 'available TFA weapon')
 end)

@@ -2,6 +2,15 @@
 
 After `custom_modules/postload`, `bgNPC.Combat.IsSafeWeapon(weapon)` takes a weapon entity or `NULL`. It returns true for empty hands or a class listed in `bgn_arrest_safe_weapons`. [Repeat arrest](../systems/arrest.md#second-chance) checks the entire inventory. [Medics](../systems/medics.md) verify patient bodies on the server.
 
+After postload, `bgNPC.Combat.CanEquipWeapon(class)` checks the [addon weapon rules](../systems/menu.md) used for pickups, grants and replacements. Pass a class string. Check registration separately for custom content. Native classes can lack a SWEP table.
+
+```lua
+-- SERVER after postload, with TFA Rust packs mounted.
+for _, class in ipairs({'rust_mp5', 'rust_beancan', 'rust_combat_knife'}) do
+  if weapons.GetStored(class) then print(class, bgNPC.Combat.CanEquipWeapon(class)) end
+end
+```
+
 `BGN_PostSelectWeapon(actor, npc, weapon_class)` also runs when `Give` auto-selects the weapon. The argument is the requested class. Read `npc:GetActiveWeapon()` after `bgNPC.Combat.EquipActor` returns to observe any [addon replacement](../systems/menu.md).
 
 After `custom_modules/postload`, `bgNPC.Config.GetPopulationLimit(actor_type)` returns the current integer cap for a type such as `'citizen'`, including [weather](../systems/menu.md). The [spawn hook](../examples.md) can still refuse a position. Track a boarded actor by UID and handle `BGN_ActorEntityChanged(actor, old, new)` before `BGN_OnEnterVehicle(actor, provider)`. See [vehicle access](../systems/vehicles.md).

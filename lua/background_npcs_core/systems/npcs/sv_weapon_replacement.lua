@@ -2,12 +2,39 @@ local arc9 = GetConVar('bgn_module_arc9_weapon_replacement')
 local arccw = GetConVar('bgn_module_arccw_weapon_replacement')
 local tfa = GetConVar('bgn_module_tfa_weapon_replacement')
 
+-- TFA knives and grenades also inherit tfa_gun_base. Require a magazine firearm.
+local firearm_ammo = {pistol = true, smg1 = true, ar2 = true, buckshot = true, ['357'] = true, sniperround = true}
+local function IsTFAFirearm(class, weapon)
+  local primary = weapon.Primary
+  if not class or not weapon.Spawnable or weapon.AdminOnly or weapon.NPCSpawnable == false then return false end
+  if weapon.IsMelee or weapon.IsGrenade or weapon.Throwing or class == 'tfa_projecthl2_crossbow' then return false end
+  if type(primary) ~= 'table' or type(primary.Ammo) ~= 'string' then return false end
+  if not firearm_ammo[string.lower(primary.Ammo)] or (tonumber(primary.ClipSize) or 0) <= 0 then return false end
+  return not weapons.IsBasedOn(class, 'tfa_melee_base')
+    and not weapons.IsBasedOn(class, 'tfa_nade_base')
+    and not weapons.IsBasedOn(class, 'tfa_knife_base')
+    and not weapons.IsBasedOn(class, 'tfa_sword_advanced_base')
+end
+
+function bgNPC.Combat.CanEquipWeapon(class)
+  local weapon = weapons.GetStored(class)
+  if not weapon then return true end -- Native HL2 weapons have no SWEP table.
+  if weapons.IsBasedOn(class, 'tfa_gun_base') then return IsTFAFirearm(class, weapon) end
+  if weapon.ARC9 or weapon.ArcCW then
+    return not weapon.AdminOnly and not weapon.NotForNPCs and not weapon.NoNPC and not weapon.Melee and not weapon.PrimaryBash and not weapon.Throwable
+  end
+  return true
+end
+
+hook.Add('BGN_PreGiveWeapon', 'BGN_NPCWeaponEligibility', function(_, _, class)
+  if not bgNPC.Combat.CanEquipWeapon(class) then return true end
+end)
+
 local function PickTFA()
   local classes = {}
   for _, weapon in ipairs(weapons.GetList()) do
     local class = weapon.ClassName
-    if weapon.Spawnable and not weapon.AdminOnly and class and class ~= 'tfa_projecthl2_crossbow'
-      and weapons.IsBasedOn(class, 'tfa_gun_base') then
+    if class and weapon.Spawnable and weapons.IsBasedOn(class, 'tfa_gun_base') and IsTFAFirearm(class, weapon) then
       classes[#classes + 1] = class
     end
   end
@@ -58,7 +85,7 @@ hook.Add('BGN_PostSelectWeapon', 'BGN_Arc9WeaponReplacment', function(_, npc, cl
   while #choices > 0 do
     local pick, index = bgNPC.Table.Random(choices)
     local replacement = pick(class)
-    if replacement then
+    if replacement and bgNPC.Combat.CanEquipWeapon(replacement) then
       local weapon = npc:Give(replacement)
       if IsValid(weapon) then
         weapon.bgn_replaces = class
