@@ -1,5 +1,5 @@
 ﻿local function init_dv_waypoints()
-  if not DecentVehicleDestination then return end
+  if not DecentVehicleDestination or not GetConVar('bgn_enable_dv_support'):GetBool() then return end
   local hook_function = bgNPC.Util.GetHook('InitPostEntity', 'Decent Vehicle: Load waypoints')
   if hook_function then
     if not GetConVar('decentvehicle_autoload'):GetBool() then RunConsoleCommand('decentvehicle_autoload', '1') end

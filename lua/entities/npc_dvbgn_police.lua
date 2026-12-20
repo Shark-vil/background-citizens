@@ -1,7 +1,9 @@
-﻿if SERVER then util.AddNetworkString('BGN_DvPoliceDebugDrawPath') end
-AddCSLuaFile()
-ENT.Base = 'npc_decentvehicle'
+﻿AddCSLuaFile()
+-- GMod registers this file even when the optional DV base is absent.
 ENT.Type = 'anim'
+ENT.Base = DecentVehicleDestination and 'npc_decentvehicle' or 'base_anim'
+if not DecentVehicleDestination then return end
+if SERVER then util.AddNetworkString('BGN_DvPoliceDebugDrawPath') end
 ENT.PrintName = 'BGN DV Police'
 ENT.DV_Police = true
 -- Drives to the driver's enemy (police) or to actor.drive_target_pos (medics) by the shortest way:
@@ -79,8 +81,12 @@ end
 local JUMP_DIST = 600 -- lane changes and crossing to another road part between unlinked waypoints
 local EYE = Vector(0, 0, 40)
 local graph, graph_size
--- Undirected waypoint graph: DV links both ways plus jumps to nearby waypoints in sight. Built once per waypoint set.
--- shortcut: rebuilt only when the waypoint count changes, an edit that keeps the count keeps the old graph
+-- DV overwrites its waypoint table in place, even when the new route has the same size.
+hook.Add('Decent Vehicle: OnLoadWaypoints', 'BGN_ResetPursuitGraph', function()
+  graph, graph_size = nil, nil
+end)
+
+-- DV links both ways plus jumps to nearby waypoints in sight.
 local function BuildGraph()
   local dvd = DecentVehicleDestination
   local wps = dvd.Waypoints

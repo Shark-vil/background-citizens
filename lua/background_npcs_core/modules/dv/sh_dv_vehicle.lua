@@ -2,8 +2,9 @@
 local NextId = bgNPC.Util.NextId
 local table_HasValueBySeq = bgNPC.Table.HasValue
 --
-BGN_VEHICLE = {}
-local VEHICLE = {}
+-- Existing DVCars retain this metatable across bgn_scripts_reload.
+BGN_VEHICLE = BGN_VEHICLE or {}
+local VEHICLE = BGN_VEHICLE.VehicleClass or {}
 VEHICLE.__index = VEHICLE
 BGN_VEHICLE.VehicleClass = VEHICLE
 local DEFAULT_PASSENGERS_MIN = 1
@@ -59,6 +60,30 @@ local function SetupVehicleGroup(obj, vehicle_type)
   end
 end
 
+-- Glide polls the physical driver pod for player input. Reserve it in seat selection instead.
+local function GlidePassengerSeat(car, pos)
+  local closest, index, distance
+  for i, seat in pairs(car.seats) do
+    if i ~= 1 and IsValid(seat) and not IsValid(seat:GetDriver()) then
+      local score = pos and pos:DistToSqr(seat:GetPos()) or i
+      if not distance or score < distance then closest, index, distance = seat, i, score end
+    end
+  end
+  return closest, index
+end
+
+local function ReserveGlideDriver(car, ai)
+  local seat = car.seats[1]
+  if seat.DecentVehicle == ai then seat.DecentVehicle = nil end
+  local free, closest = car.GetFreeSeat, car.GetClosestAvailableSeat
+  car.GetFreeSeat, car.GetClosestAvailableSeat = GlidePassengerSeat, GlidePassengerSeat
+  ai:CallOnRemove('BGN_ReleaseDriver', function()
+    if not IsValid(car) then return end
+    if car.GetFreeSeat == GlidePassengerSeat then car.GetFreeSeat = free end
+    if car.GetClosestAvailableSeat == GlidePassengerSeat then car.GetClosestAvailableSeat = closest end
+  end)
+end
+
 -- Spawns the Decent Vehicle AI that drives the car.
 function VEHICLE:Initialize()
   if IsValid(self.ai) then return end
@@ -81,8 +106,16 @@ function VEHICLE:Initialize()
     return provider:GetDriver()
   end
 
+  -- DV also unlocks unconditionally on removal. Only the entry hooks own BGN access.
+  function decentvehicle:SetLocked() end
+
   BGN_VEHICLE:OverrideVehicle(decentvehicle)
   decentvehicle:Spawn()
+  if not IsValid(decentvehicle) then return end
+  if decentvehicle.v ~= vehicle then
+    decentvehicle:Remove()
+    return
+  end
   decentvehicle:Activate()
   if self.actor_type == 'tank_driver' and vehicle:GetClass() == 'gtav_rhino' then
     decentvehicle.bgnRhino = true
@@ -90,16 +123,10 @@ function VEHICLE:Initialize()
     decentvehicle.Preference.GobackTime = 2
   end
 
-  if vehicle.IsGlideVehicle and IsValid(vehicle.seats[1]) then
-    local seat = vehicle.seats[1]
-    if seat.DecentVehicle == decentvehicle then
-      -- Glide expects the engine driver seat to report a player. DV holds its own driver on the chassis.
-      seat.DecentVehicle = nil
-    end
-  end
-
+  if vehicle.IsGlideVehicle then ReserveGlideDriver(vehicle, decentvehicle) end
   if vehicle.isBgnVehicle and bgNPC.VehicleTraffic then bgNPC.VehicleTraffic.Attach(decentvehicle) end
   self.ai = decentvehicle
+  self.awaiting_driver = nil
 end
 
 function VEHICLE:GetDriver()
@@ -140,7 +167,12 @@ function VEHICLE:SetDriver(actor, brake_on_exit)
 
   if self.driver == actor then return IsValid(self.ai) end
   if not self:CanUse(actor) then return false end
-  if self.vehicle.IsGlideVehicle and IsValid(self.vehicle:GetDriver()) then return false end
+  local car = self.vehicle
+  if IsValid(car:GetDriver()) or IsValid(car.DecentVehicle) then return false end
+  -- Chassis GetDriver can lag a player entering the pod by one tick.
+  local seat = car.IsGlideVehicle and car.seats and car.seats[1] or car.DriverSeat
+  if car.IsGlideVehicle and not IsValid(seat) then return false end
+  if IsValid(seat) and IsValid(seat:GetDriver()) then return false end
   if self.driver then self:RemovePassenger(self.driver) end
   self:RemovePassenger(actor)
   self.driver = actor
@@ -156,10 +188,12 @@ function VEHICLE:SetDriver(actor, brake_on_exit)
   return true
 end
 
-local function FindFreeSeat(vehicle)
+function VEHICLE:FindPassengerSeat()
+  if self.passengers_limit ~= -1 and #self.passengers >= self.passengers_limit then return end
+  local vehicle = self.vehicle
+  if vehicle.IsGlideVehicle then return GlidePassengerSeat(vehicle) end
   for index, ent in ipairs(vehicle:GetChildren()) do
-    if vehicle.IsGlideVehicle and ent == vehicle.seats[1] then continue end
-    if ent:GetClass() == 'prop_vehicle_prisoner_pod' and not IsValid(ent:GetDriver()) then return ent, index end
+    if ent ~= vehicle.DriverSeat and ent:GetClass() == 'prop_vehicle_prisoner_pod' and not IsValid(ent:GetDriver()) then return ent, index end
   end
 end
 
@@ -171,10 +205,8 @@ function VEHICLE:AddPassenger(actor)
   -- an officer rides only with its own, never beside a civilian or an offender at the wheel
   if actor:HasTeam('police') and actor.last_vehicle ~= self and string.Explode('|', self.type)[1] ~= 'police' then return false end
   if table_HasValueBySeq(self.passengers, actor) then return false end
-  if self.passengers_limit ~= -1 and #self.passengers >= self.passengers_limit then return false end
   local vehicle = self.vehicle
-  if not IsValid(vehicle) then return false end
-  local seat, seat_index = FindFreeSeat(vehicle)
+  local seat, seat_index = self:FindPassengerSeat()
   if not seat then return false end
   local passenger = ents.Create('npc_decentvehicle_passenger')
   if not IsValid(passenger) then return false end
@@ -242,7 +274,7 @@ function VEHICLE:CanBoard(actor)
 
   local seated = vehicle:GetDriver()
   if IsValid(seated) and seated ~= self.ai then return false end
-  if self:GetDriver() then return actor.last_vehicle == self and (self.passengers_limit == -1 or #self.passengers < self.passengers_limit) and FindFreeSeat(vehicle) ~= nil end
+  if self:GetDriver() then return actor.last_vehicle == self and self:FindPassengerSeat() ~= nil end
   if actor.last_vehicle == self then return true end
   local group = string.Explode('|', self.type)[1]
   return group ~= 'residents' and actor:HasTeam(group)

@@ -1,17 +1,24 @@
-﻿-- Police cars and ambulances (AI npc_dvbgn_police) are locked for players while an actor sits inside,
--- like the Car Keys addon does it: Use on the car and entering any of its seats are refused with a locked sound.
 local LOCKED_SOUND = 'doors/handle_pushbar_locked1.wav'
--- @return boolean the car (or the car of this seat) is a service car with someone inside
-local function IsLocked(ent)
-  if not IsValid(ent) then return false end
-  local provider = BGN_VEHICLE:GetVehicleProvider(ent)
-  if not provider then
-    local parent = ent:GetParent() -- simfphys seats are pods parented to the car
-    provider = IsValid(parent) and BGN_VEHICLE:GetVehicleProvider(parent)
+
+-- Follow the active controller, not the passenger list. A passenger may outlive the driver.
+local function IsReserved(car, seat)
+  if not IsValid(car) then return false end
+  if IsValid(seat) and IsValid(seat.BGN_DecentVehiclePassenger) then return true end
+  local ai = car.DecentVehicle
+  local provider = IsValid(ai) and ai.bgnProvider
+  if provider and provider.ai == ai and provider:GetDriver() then
+    if provider.ai_class == 'npc_dvbgn_police' then return true end
+    if car.IsGlideVehicle then return seat == car.seats[1] end
+    if car.IsSimfphyscar then return seat == car.DriverSeat end
+    return seat == car
   end
 
-  if not provider or provider.ai_class ~= 'npc_dvbgn_police' then return false end
-  return provider:GetDriver() ~= nil or #provider:GetPassengers() ~= 0
+  -- A player may take a vacant service car. Keep other seats closed while they drive.
+  if not car:IsVehicle() then return false end
+  local driver = car:GetDriver()
+  if not IsValid(driver) or not driver:IsPlayer() then return false end
+  provider = BGN_VEHICLE:GetVehicleProvider(car)
+  return provider and provider.ai_class == 'npc_dvbgn_police'
 end
 
 local function Refuse(ply, ent)
@@ -20,27 +27,38 @@ local function Refuse(ply, ent)
   ent:EmitSound(LOCKED_SOUND)
 end
 
-hook.Add('PlayerUse', 'BGN_LockServiceCars', function(ply, ent)
-  if IsLocked(ent) then
-    Refuse(ply, ent)
+local function CheckEntry(ply, ent)
+  if not IsValid(ent) or not ent:IsVehicle() then return end
+  local parent = ent:GetParent()
+  local car = IsValid(parent) and parent:IsVehicle() and parent or ent
+  if IsReserved(car, ent) then
+    Refuse(ply, car)
     return false
   end
-end)
-
-hook.Add('CanPlayerEnterVehicle', 'BGN_LockServiceCars', function(ply, vehicle)
-  if IsLocked(vehicle) then
-    Refuse(ply, vehicle)
-    return false
-  end
-end)
-
-local function RefuseGlideDriver(ply, car, seat_index)
-  if seat_index ~= 1 or not IsValid(car) or not car.IsGlideVehicle or not IsValid(car.DecentVehicle) then return end
-  Refuse(ply, car)
-  return false
 end
 
-hook.Add('Glide_CanEnterVehicle', 'BGN_ReserveDVDriverSeat', RefuseGlideDriver)
-hook.Add('Glide_CanSwitchSeat', 'BGN_ReserveDVDriverSeat', function(ply, seat_index) return RefuseGlideDriver(ply, ply:GlideGetVehicle(), seat_index) end)
--- Glide can enter a seat directly through Player:EnterVehicle, bypassing the entry hook.
-hook.Add('Glide_OnEnterVehicle', 'BGN_ReserveDVDriverSeat', function(ply, car, seat_index) if RefuseGlideDriver(ply, car, seat_index) == false then ply:ExitVehicle() end end)
+hook.Add('PlayerUse', 'BGN_LockServiceCars', CheckEntry)
+hook.Add('CanPlayerEnterVehicle', 'BGN_LockServiceCars', CheckEntry)
+
+local function CheckGlideSeat(ply, car, index)
+  if not IsValid(car) or not car.IsGlideVehicle then return end
+  if IsReserved(car, car.seats[index]) then
+    Refuse(ply, car)
+    return false
+  end
+end
+
+hook.Add('Glide_CanEnterVehicle', 'BGN_ReserveDVDriverSeat', CheckGlideSeat)
+hook.Add('Glide_CanSwitchSeat', 'BGN_ReserveDVDriverSeat', function(ply, index)
+  -- Glide exits the current pod before it checks entry to the destination.
+  local car = ply:GlideGetVehicle()
+  if CheckGlideSeat(ply, car, index) == false then return false end
+  if IsValid(car) and car:GetIsLocked() and BGN_VEHICLE:GetVehicleProvider(car)
+    and not Glide.CanEnterLockedVehicle(ply, car) then return false end
+end)
+
+-- Direct EnterVehicle calls can skip the entry hooks.
+hook.Add('Glide_OnEnterVehicle', 'BGN_ReserveDVDriverSeat', function(ply, car, index)
+  if not IsValid(car) or (index == 1 and not IsValid(car.DecentVehicle)) then return end
+  if CheckGlideSeat(ply, car, index) == false then ply:ExitVehicle() end
+end)
