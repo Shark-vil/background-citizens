@@ -613,6 +613,19 @@ bgNPC.Test.Add('audit.sync_reload', function(check)
   w.Load('actor/sync/sv_sync.lua')
   w.Resume('BGN_SynchronizationService')
   check(#sent == 2 and sent[2] > sent[1], 'new sync sequence cannot be older than a pre-reload snapshot')
+
+  local viewers, checks = {}, 0
+  for i = 1, 9 do
+    viewers[i] = {valid = true, bgn_ready = true, TestPVS = ply.TestPVS}
+  end
+  w.player.GetHumans = function() return viewers end
+  npc.GetNoDraw = function() checks = checks + 1 return false end
+  w.Resume('BGN_SynchronizationService')
+  check(#sent == 10, 'eight sends before yielding')
+  actor.sync_players_hash = {}
+  w.Resume('BGN_SynchronizationService')
+  check(#sent == 10, 'rebind while suspended cancels the stale ninth send')
+  check(checks == 1, 'body visibility is shared by all viewers before yielding')
 end)
 
 bgNPC.Test.Add('audit.client_seat_receiver', function(check)
@@ -790,7 +803,7 @@ bgNPC.Test.Add('audit.spawn_appearance', function(check)
   }
 
   w.list = {
-    Get = function() return {} end
+    GetForEdit = function() return {} end
   }
 
   w.bgNPC.Util = {
@@ -1021,6 +1034,10 @@ bgNPC.Test.Add('audit.vehicle_missing_model', function(check)
 
   function actor:Health()
     return saved.health
+  end
+
+  function actor:GetData()
+    return {}
   end
 
   function actor:GetAngles()
@@ -1317,3 +1334,89 @@ for name, path in pairs({
     check(w.Resume(name) == 'suspended', 'body removal across a yield is safe')
   end)
 end
+
+bgNPC.Test.Add('audit.weather_limits', function(check)
+  local w = World()
+  local enabled, night, calls = false, false, 0
+  w.GetConVar = function() return {GetBool = function() return enabled end} end
+  w.bgNPC.Config.GetTypeLimit = function() return 5 end
+  w.bgNPC.Actors.Count = function() return 3 end
+  w.math = {Round = function(n) return math.floor(n + .5) end}
+  w.StormFox2 = {
+    Weather = {IsRaining = function() calls = calls + 1 return false end},
+    Time = {IsNight = function() return night end}
+  }
+  w.Load('modules/sv_stormfox_limits.lua')
+  local veto = w.hooks['BGN_OnValidSpawnActor:BGN_Stormfox_TimeLimit']
+  local limit = w.bgNPC.Config.GetPopulationLimit
+  check(not veto('citizen') and calls == 0 and not w.timers.BGN_Stormfox_Humans_Limits, 'off skips weather and scanning')
+  enabled, night = true, true
+  check(limit('citizen') == 3 and veto('citizen') == true, 'night rounds half the limit')
+  night = false
+  check(limit('citizen') == 5 and veto('citizen') == nil, 'day restores normal admission')
+  w.StormFox2.Weather.IsRaining = function() return true end
+  check(veto('citizen') == true, 'rain limits daytime spawns')
+  w.StormFox2 = false
+  check(limit('citizen') == 5, 'missing weather addon')
+end)
+
+bgNPC.Test.Add('audit.weapon_bases', function(check)
+  local w, flags, calls = World(), {}, 0
+  w.GetConVar = function(name) return {GetBool = function() return flags[name] end} end
+  w.ARC9, w.ArcCW = false, false
+  w.CAP_USE_WEAPONS = 1
+  w.bgNPC.Table = {Random = function(t) return t[#t], #t end}
+  local pack = {}
+  w.bgNPC.Combat = {}
+  w.weapons = {
+    GetStored = function() return {} end,
+    GetList = function() return pack end,
+    IsBasedOn = function(class, base)
+      return (base == 'tfa_gun_base' and (class:find('rust_') or class:find('tfa_'))) or (class == 'rust_beancan' and base == 'tfa_nade_base')
+        or (class == 'rust_knife' and base == 'tfa_melee_base')
+    end
+  }
+  local npc = {
+    IsNPC = function() return true end,
+    CapabilitiesGet = function() return w.CAP_USE_WEAPONS end,
+    Give = function(self, class) self.given = class return {valid = true} end,
+    SelectWeapon = function(self, class) self.selected = class end
+  }
+  w.Load('systems/npcs/sv_weapon_replacement.lua')
+  local select = w.hooks['BGN_PostSelectWeapon:BGN_Arc9WeaponReplacment']
+  select(nil, npc, 'weapon_pistol')
+  check(not npc.given and calls == 0, 'default off')
+  flags.bgn_module_arc9_weapon_replacement, flags.bgn_module_arccw_weapon_replacement = true, true
+  flags.bgn_module_tfa_weapon_replacement, flags.arc9_npc_autoreplace = true, true
+  w.ARC9 = {
+    HL2Replacements = {weapon_pistol = {1}},
+    GetWeaponListForHL2Gun = function() calls = calls + 1 return {'arc9_test'} end
+  }
+  select(nil, npc, 'weapon_pistol')
+  check(calls == 1 and npc.selected == 'arc9_test', 'empty TFA and missing ArcCW leave ARC9 eligible')
+  w.ARC9.WEAPON_PISTOL, w.ARC9.WEAPON_MISC = 1, 2
+  w.ARC9.GetPhrase = function() return 'Pistol' end
+  w.ARC9.GetWeaponListForHL2Gun = function(_, category) return category == 2 and {'other', 'p250'} or {} end
+  w.weapons.GetStored = function(name) return {Class = name == 'p250' and 'Pistol' or 'Other'} end
+  select(nil, npc, 'weapon_pistol')
+  check(npc.selected == 'p250', 'GS:R fallback uses only eligible pistols')
+  flags.arc9_npc_autoreplace = false
+  w.ArcCW = {GetRandomWeapon = function() calls = calls + 1 return 'arccw_test' end, ConVars = {npc_replace = {GetBool = function() return true end}}}
+  select(nil, npc, 'weapon_pistol')
+  check(calls == 2 and npc.selected == 'arccw_test', 'late ArcCW registration')
+  local primary = {Ammo = 'SMG1', ClipSize = 30}
+  pack[2] = {Spawnable = true, ClassName = 'rust_beancan', Primary = primary}
+  pack[1] = {Spawnable = true, ClassName = 'rust_knife', Primary = primary}
+  pack[3] = {Spawnable = true, ClassName = 'tfa_explosive', Primary = {Ammo = 'grenade', ClipSize = 1}}
+  w.ArcCW = false
+  w.weapons.GetStored = function(class)
+    for _, weapon in ipairs(pack) do if class == weapon.ClassName then return weapon end end
+    return {}
+  end
+  check(not w.bgNPC.Combat.CanEquipWeapon('rust_knife') and not w.bgNPC.Combat.CanEquipWeapon('rust_beancan'), 'pickup and give reject Rust melee and grenades')
+  select(nil, npc, 'weapon_pistol')
+  check(npc.selected == 'arccw_test', 'unsafe TFA pool keeps the original gun')
+  pack[4] = {Spawnable = true, ClassName = 'tfa_test', Primary = primary}
+  select(nil, npc, 'weapon_pistol')
+  check(npc.given == 'tfa_test' and npc.selected == npc.given, 'available TFA weapon')
+end)

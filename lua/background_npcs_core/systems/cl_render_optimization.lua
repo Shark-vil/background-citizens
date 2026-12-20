@@ -10,8 +10,8 @@ cvars.AddChangeCallback('bgn_cl_field_view_optimization', function(convar_name, 
     for i = 1, #entities do
       local npc = entities[i]
       if IsValid(npc) and npc:Health() > 0 and npc.bgn_render_optimization then
-        -- Release only our own hiding; the server still hides actors seated in cars.
-        if not npc:GetNW2Bool('bgn_vehicle_entered', false) and not npc:GetNW2Bool('bgn_knocked_down', false) then
+        -- Knockdown still owns the hidden body.
+        if not npc:GetNW2Bool('bgn_knocked_down', false) then
           npc:SetNoDraw(false)
           local actor = bgNPC.Actors.Get(npc)
           if IsValid(npc.bgn_hidden_weapon) then npc.bgn_hidden_weapon:SetNoDraw(actor and actor.carry_visual == 'newspaper' or false) end
@@ -48,9 +48,9 @@ bgNPC.Tasks.Add('bgn_client_render_optimization', function(yield, wait, budget)
         if not bgNPC.Animator.IsPlaying(npc) then
           local pos = npc:GetPos()
           local weapon = npc:GetActiveWeapon()
-          local in_vehicle = actor:InVehicle() or npc:GetNW2Bool('bgn_knocked_down', false)
           local past_set_no_draw = npc.bgn_render_optimization or false
-          if in_vehicle or (not watching and ply:GetPos():DistToSqr(pos) > min_range and not bgNPC.Util.IsInView(ply, pos)) then
+          -- After boarding, the actor body IS the visible DV occupant.
+          if npc:GetNW2Bool('bgn_knocked_down', false) or (not actor:InVehicle() and not watching and ply:GetPos():DistToSqr(pos) > min_range and not bgNPC.Util.IsInView(ply, pos)) then
             if not past_set_no_draw and not npc:GetNoDraw() then
               npc:SetNoDraw(true)
               npc.bgn_render_optimization = true

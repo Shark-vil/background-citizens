@@ -175,6 +175,7 @@ spawn.execute('''
     setcv('bgn_spawn_radius',3000)
     setcv('bgn_spawn_radius_visibility',2500)
     setcv('bgn_spawn_block_radius',600)
+    setcv('bgn_spawn_no_visibility_trace',0)
     bgNPC.Vision.PlayerCanSeePos=function(ply) return ply.in_view end
     bgNPC.Util.CanSeeEntity=function(ply) return ply.sees_target end
     function watcher(in_view)
@@ -232,6 +233,7 @@ spawn.execute('''
 
 priority = realm(True)
 priority.execute('''
+    setcv('bgn_spawn_no_visibility_trace',0)
     prioritize=true; rolls=0; budgets=0; views=0; water_checks=0
     bgNPC.Util.Chance=function(percent) assert(percent==50); rolls=rolls+1; return prioritize end
     bgNPC.Tasks.Budget=function() budgets=budgets+1 end
@@ -306,7 +308,7 @@ recycle = realm(True)
 recycle.execute('''
     setcv('bgn_actor_unseen_time',30); setcv('bgn_enable',1); setcv('bgn_actors_teleporter',0)
     bgNPC.Tasks.Remove=function() end
-    bgNPC.Config={IsTypeActive=function() return true end,GetTypeLimit=function() return 10 end}
+    bgNPC.Config={IsTypeActive=function() return true end,GetPopulationLimit=function() return 10 end}
     bgNPC.Actors.GetNPCsByType=function() return {npc} end
     bgNPC.Actors.Count=function() return 1 end
     bgNPC.Util.CanSeeEntity=function(ply) return ply.looking and not ply.blocked end
@@ -1106,6 +1108,7 @@ vehicles.execute('''
         function a:GetPos() return self.npc:GetPos() end
         function a:GetAngles() return self.npc:GetAngles() end
         function a:GetType() return 'police' end
+        function a:GetData() return {} end
         function a:GetActiveWeapon() return self.npc.weapon end
         function a:Health() return IsValid(self.npc) and self.npc:Health() or self.vehicle_body and self.vehicle_body.health or 0 end
         function a:HasTeam(team) return team=='police' end
@@ -1158,6 +1161,7 @@ vehicles.execute('''
         return p
     end
     near_player={valid=true,pos=Vector(),Health=function() return 100 end,Alive=function() return true end,GetPos=function(self) return self.pos end}
+    near_player.GetClass=function() return "player" end
     near_player.IsPlayer=function() return true end
     near_player.GetVehicle=function(self) return self.car end
     player.GetAll=function() return {near_player} end
@@ -1581,7 +1585,7 @@ speech.execute('''
     CHAN_VOICE=2
     bgNPC.Actors.GetByUid=function() return speaker end
 ''')
-load(speech, 'actor/cl_actor_voice.lua')
+load(speech, 'actor/sh_voice_clips.lua', 'actor/cl_actor_voice.lua')
 speech.execute('''
     local clip='background_npcs/vo/english/conv_greet/1_f.ogg'
     files['sound/'..clip]='audio'
@@ -1767,6 +1771,7 @@ medics.execute('''
     bgNPC.Table.Random=function(t) return t[1] end
     function Angle() return {} end
     FindSpawnLocation=function() return {pos=Vector(),ang={}} end
+    bgNPC.Util.VehicleClassExists=function(class) return class=="ambulance" end
     local medic=Actor(Person())
     medic.GetData=function() return {vehicles={'ambulance'}} end
     local spawned=0
@@ -2209,7 +2214,7 @@ spawns.execute('''
     end
     local definitions={standard={SpawnAngleOffset=90,Members=wheels(1,0)},sideways={Members=wheels(0,-1)},reversed={Members=wheels(-1,0)}}
     bgNPC.Util.EntityTimer=function() end
-    list={Get=function(name) return name=='simfphys_vehicles' and definitions or {native={Class='prop_vehicle_jeep',Model='car.mdl'}} end}
+    list={GetForEdit=function(name) return name=='simfphys_vehicles' and definitions or {native={Class='prop_vehicle_jeep',Model='car.mdl'}} end}
     simfphys={SpawnVehicleSimple=function(class,pos,ang) return {valid=true,class=class,pos=pos,ang=ang} end}
     ents={Create=function()
         return {valid=true,SetModel=function() end,SetPos=function() end,SetAngles=function() end,

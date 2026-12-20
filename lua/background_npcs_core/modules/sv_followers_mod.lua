@@ -4,6 +4,7 @@ local function movement_handler(actor)
   if not cvar_bgn_module_followers_mod_addon:GetBool() then return end
   if not actor or not actor:IsAlive() then return end
   local npc = actor:GetNPC()
+  if not IsValid(npc) then return end
   local follower = npc:GetNWEntity('FMOD_MyTarget', nil)
   if not follower or not IsValid(follower) then return end
   if actor:WalkDestinationExists() then actor:StopWalk() end
@@ -13,10 +14,9 @@ end
 local function created_actor_handler(actor)
   local npc = actor:GetNPC()
   timer.Simple(0, function()
-    if not IsValid(npc) then return end
-    -- shortcut: assumes Followers Mod uses SetNWEntity (NW1), which calls the NW proxy
+    if not IsValid(npc) or actor:GetNPC() ~= npc then return end
     npc:SetNWVarProxy('FMOD_MyTarget', function(_, _, _, value)
-      if not value then return end
+      if not IsValid(value) or actor:GetNPC() ~= npc then return end
       movement_handler(actor)
     end)
   end)

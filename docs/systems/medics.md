@@ -18,3 +18,20 @@ A call is created only when a living ally of the victim (same team) sees the bod
 Medics/ambulances are protected from police enemy/wanted/offender handling and ambulance confiscation. These are targeted service-role rules, not general invulnerability.
 
 For seated character death and physics limits see [vehicles](vehicles.md); for verification tools see [testing](testing.md).
+
+## Artagdoll [WIP]
+
+Enable `bgn_module_artagdoll` in Modules (default 0). Install [Artagdoll 3581080510](https://steamcommunity.com/sharedfiles/filedetails/?id=3581080510) and enable `ar_enabled` plus `ar_enabled_npcs` or `ar_enabled_players`. With integration off, ordinary actor calls remain available.
+
+BGN NPCs retain the witness, innocence and injury rules above. BGN requests a server ragdoll for that casualty. For players, BGN checks innocence before wanted status resets. Wanted players, arrest targets, residents' enemies and players killed by police are ineligible.
+
+Dispatch, one-second updates and completion require a live controller, positive Artagdoll health and at least one physics bone moving faster than one unit per second. Medics follow the body. Stopped motion, an independent respawn or body replacement cancels the call. Success removes that exact body. A blocked spawn leaves it intact.
+
+```lua
+-- SERVER after map initialization. Inspect the role independently of the model.
+for _, medic in ipairs(bgNPC.Actors.GetByType('medic')) do
+  print(medic:GetNPC(), medic:GetState(), medic.medic_call ~= nil)
+end
+```
+
+Off-call medics can walk or watch incidents. Successful spawns count against the cap even before registration on the next tick.

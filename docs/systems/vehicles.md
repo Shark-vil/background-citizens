@@ -33,3 +33,14 @@ Steep ramps and unusual axle layouts require separate live calibration. Stub reg
 Cars farther than 1500 units from every player (3500 when in view) and not in a chase, recovery or flight think every 0.05 s, scan every 0.25 s and do not start recovery planning (`bgn_vehicle_lod`, default 1; `modules/dv/sv_vehicle_lod.lua`). They return to native timing as soon as a player comes near. In a 12-car test this cut DV think time from 151 to 96 ms/s.
 
 Friendly police hits do not activate the seated-driver execution timer. Friendly hits do not force occupants to exit or turn a citizen into an offender. Vehicle collisions do not remove civilian team protection either: running over a civilian or ramming police keeps the driver allied ([wanted](wanted.md)).
+
+## Player access on SERVER
+
+With `bgn_enable_dv_support 1`, test both values of `decentvehicle_lock`. BGN controllers leave the provider's lock untouched, including on removal. Standalone DV keeps its own preference.
+
+* Ordinary use on a civilian or taxi Glide selects a free passenger pod. A full car refuses entry. An AI passenger counts as occupied. Seat 1 remains reserved even when its physical driver is NULL.
+* Police and ambulance controllers (`npc_dvbgn_police`) refuse all new player entries. The entry hooks also cover direct pod use and prevent a denied Glide switch before the old seat is vacated. Occupants can leave.
+* When the controller goes away, a remaining passenger does not hold the service lock. A human may take a vacant driver's seat subject to external locks. While they drive a service car, other seats stay closed.
+* `actor:EnterVehicle(car, animate)` schedules boarding. A replaced body, occupied driver pod or failed controller can cancel it. Observe `BGN_OnEnterVehicle(actor, provider)` for success. [Watch the rebind](../examples.md) to refresh entity references.
+
+The client draws the DV controller as the seated body. Glide’s HUD reads physical pods and can show an AI seat as empty. To verify a free third seat from the client console, run `glide_switch_seat 3`. If initial boarding never succeeds, the server removes the empty spawned car after three seconds.

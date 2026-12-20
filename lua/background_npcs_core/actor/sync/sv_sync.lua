@@ -19,9 +19,10 @@ local function BuildStatic(actor)
 end
 
 local function BuildDynamic(actor)
+  local state = actor:GetState()
   return {
-    state = actor:GetState(),
-    state_group = bgNPC.States.GetGroup(actor:GetState()),
+    state = state,
+    state_group = bgNPC.States.GetGroup(state),
     enemies = actor.enemies,
     targets = actor.targets,
     anim_name = actor.anim_name,
@@ -32,54 +33,61 @@ local function BuildDynamic(actor)
   }
 end
 
+local function IsVisible(actor, npc)
+  return actor:InVehicle() or actor:HasState('knocked_down') or not npc:GetNoDraw()
+end
+
+local function SyncActor(actor, npc, players, sends, yield)
+  local hashes = actor.sync_players_hash
+  local visible = IsVisible(actor, npc)
+  local static, static_hash, dynamic, dynamic_hash
+  for k = 1, #players do
+    local ply = players[k]
+    ::check_recipient::
+    if visible and IsValid(ply) and ply.bgn_ready and ply:TestPVS(npc) then
+      if not dynamic_hash then
+        static = BuildStatic(actor)
+        static_hash = util.CRC(Serialize(static))
+        dynamic = BuildDynamic(actor)
+        dynamic_hash = util.CRC(Serialize(dynamic))
+      end
+
+      local sent = hashes[ply]
+      local send_static = not sent or sent.static ~= static_hash
+      if send_static or sent.dynamic ~= dynamic_hash then
+        if sends >= MAX_SENDS_PER_TICK then
+          yield()
+          sends = 0
+          -- Rebind replaces the hash table. Never give an old body a new sequence.
+          if hashes ~= actor.sync_players_hash or not IsValid(npc) or not actor:IsAlive() then break end
+          visible = IsVisible(actor, npc)
+          dynamic_hash = nil
+          goto check_recipient
+        end
+
+        local seq = bgNPC.Util.NextId()
+        bgNPC.Net.Send('bgn_actor_sync_data', ply, actor.uid, dynamic, send_static and static or nil, seq)
+        hashes[ply] = {static = static_hash, dynamic = dynamic_hash}
+        sends = sends + 1
+      end
+    else
+      hashes[ply] = nil
+    end
+  end
+  return sends
+end
+
 bgNPC.Tasks.Add('BGN_SynchronizationService', function(yield, wait, budget)
-  local sends = 0
   while true do
     local players = player.GetHumans()
     local actors = bgNPC.Actors.GetAll()
+    local sends = 0
     for i = 1, #actors do
       local actor = actors[i]
       local npc = actor and actor:IsAlive() and actor:GetNPC()
-      if IsValid(npc) then
-        local static, static_hash, dynamic, dynamic_hash
-        local hashes = actor.sync_players_hash
-        for k = 1, #players do
-          local ply = players[k]
-          if IsValid(ply) and ply.bgn_ready and (actor:InVehicle() or actor:HasState('knocked_down') or not npc:GetNoDraw()) and ply:TestPVS(npc) then
-            if not dynamic_hash then
-              static = BuildStatic(actor)
-              static_hash = util.CRC(Serialize(static))
-              dynamic = BuildDynamic(actor)
-              dynamic_hash = util.CRC(Serialize(dynamic))
-            end
-
-            local sent = hashes[ply]
-            local send_static = not sent or sent.static ~= static_hash
-            if send_static or sent.dynamic ~= dynamic_hash then
-              if sends >= MAX_SENDS_PER_TICK then
-                yield()
-                sends = 0
-              end
-
-              local seq = bgNPC.Util.NextId() -- stays monotonic across script reloads
-              bgNPC.Net.Send('bgn_actor_sync_data', ply, actor.uid, dynamic, send_static and static or nil, seq)
-              hashes[ply] = {
-                static = static_hash,
-                dynamic = dynamic_hash
-              }
-
-              sends = sends + 1
-            end
-          else
-            hashes[ply] = nil
-          end
-        end
-      end
-
+      if IsValid(npc) and #players > 0 then sends = SyncActor(actor, npc, players, sends, yield) end
       budget()
     end
-
     wait(SYNC_PERIOD)
-    sends = 0
   end
 end)

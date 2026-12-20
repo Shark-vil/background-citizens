@@ -1,6 +1,7 @@
 ﻿local CATEGORY_NAME = 'Background NPCs'
 function ulx.bgnsetwantedlevel(calling_ply, target_ply, wanted_level)
-  if not wanted_level then return end
+  wanted_level = tonumber(wanted_level)
+  if not wanted_level or wanted_level < 0 or wanted_level % 1 ~= 0 then return end
   if wanted_level == 0 then
     ulx.fancyLogAdmin(calling_ply, '#A remove wanted level for #T', target_ply)
     ULib.queueFunctionCall(function(target)
@@ -10,16 +11,14 @@ function ulx.bgnsetwantedlevel(calling_ply, target_ply, wanted_level)
   else
     ulx.fancyLogAdmin(calling_ply, '#A set wanted level for #T (#s)', target_ply, wanted_level)
     ULib.queueFunctionCall(function(target, wanted_level)
-      local delay = 0
-      local ASSET = bgNPC.Modules.Get('wanted')
-      if not ASSET:HasWanted(target) then
-        ASSET:AddWanted(target)
-        delay = 1
-      end
-
-      timer.Simple(delay, function()
-        local WANTED_CLASS = ASSET:GetWanted(target)
-        WANTED_CLASS:SetLevel(tonumber(wanted_level))
+      if not IsValid(target) then return end
+      local wanted = bgNPC.Modules.Get('wanted')
+      -- AddWanted can decline an ignored or arrested player.
+      local current = wanted:GetWanted(target)
+      local entry = current or wanted:AddWanted(target)
+      if not entry then return end
+      timer.Simple(current and 0 or 1, function()
+        if IsValid(target) and wanted:GetWanted(target) == entry then entry:SetLevel(wanted_level) end
       end)
     end, target_ply, wanted_level)
   end

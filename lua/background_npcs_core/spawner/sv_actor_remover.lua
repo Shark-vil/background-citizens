@@ -82,8 +82,6 @@ local function run_remover_process_async(yield, wait, actors, actors_count)
   bgn_actors_teleporter = GetConVar('bgn_actors_teleporter'):GetBool()
   max_teleporter = GetConVar('bgn_actors_max_teleports'):GetInt()
   current_teleport = 0
-  player_list = player.GetHumans()
-  player_count = #player_list
   for i = 1, actors_count do
     yield()
     player_list = player.GetHumans()
@@ -100,7 +98,7 @@ local function run_remover_process_async(yield, wait, actors, actors_count)
       if hook.Run('BGN_PreRemoveNPC', npc) then continue end
       local over_limit = false
       if not actor.mechanics.ignore_limit then
-        local max_limit = bgNPC.Config.GetTypeLimit(npc_type)
+        local max_limit = bgNPC.Config.GetPopulationLimit(npc_type)
         over_limit = max_limit == 0 or bgNPC.Actors.Count(npc_type) > max_limit
       end
 

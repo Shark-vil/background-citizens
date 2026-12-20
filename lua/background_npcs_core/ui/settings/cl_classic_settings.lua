@@ -39,7 +39,7 @@ local PAGES = {
     id = 'Arrest',
     title = 'bgn.settings.arrest',
     admin = true,
-    items = {{'check', 'bgn_arrest_mode', 'bgn.settings.arrest.arrest_mode'}, {'slider', 'bgn_arrest_time', 'bgn.settings.arrest.arrest_time', 0, 100, 1}, {'slider', 'bgn_arrest_time_limit', 'bgn.settings.arrest.arrest_time_limit', 0, 100, 1}, {'check', 'bgn_arrest_surrender_retry', 'bgn.settings.arrest.surrender_retry'},}
+    items = {{'check', 'bgn_arrest_mode', 'bgn.settings.arrest.arrest_mode'}, {'slider', 'bgn_arrest_time', 'bgn.settings.arrest.arrest_time', 0, 100, 1}, {'slider', 'bgn_arrest_time_limit', 'bgn.settings.arrest.arrest_time_limit', 0, 100, 1},}
   },
   {
     id = 'States',
@@ -56,7 +56,7 @@ local PAGES = {
     id = 'Addons',
     title = 'bgn.settings.addon',
     admin = true,
-    items = {{'check', 'bgn_module_stormfox2', 'bgn.settings.addon.stormfox2'}, {'check', 'bgn_enable_dv_support', 'bgn.settings.addon.decent_vehicle'}, {'check', 'bgn_enable_police_system_support', 'bgn.settings.addon.police_system'}, {'check', 'bgn_module_bio_annihilation_two_replacement', 'bgn.settings.addon.bio_annihilation_two_replacement'}, {'check', 'bgn_module_arccw_weapon_replacement', 'bgn.settings.addon.arccw_weapon_replacement'}, {'check', 'bgn_module_arc9_weapon_replacement', 'bgn.settings.addon.arc9_weapon_replacement'}, {'check', 'bgn_module_tfa_weapon_replacement', 'bgn.settings.addon.tfa_weapon_replacement'}, {'check', 'bgn_module_followers_mod_addon', 'bgn.settings.addon.followers_mod_addon'}, {'check', 'bgn_module_n2money', 'bgn.settings.addon.n2money'},}
+    items = {{'check', 'bgn_module_artagdoll', 'bgn.settings.addon.artagdoll'}, {'check', 'bgn_module_stormfox2', 'bgn.settings.addon.stormfox2'}, {'check', 'bgn_enable_dv_support', 'bgn.settings.addon.decent_vehicle'}, {'check', 'bgn_enable_police_system_support', 'bgn.settings.addon.police_system'}, {'check', 'bgn_module_bio_annihilation_two_replacement', 'bgn.settings.addon.bio_annihilation_two_replacement'}, {'check', 'bgn_module_arccw_weapon_replacement', 'bgn.settings.addon.arccw_weapon_replacement'}, {'check', 'bgn_module_arc9_weapon_replacement', 'bgn.settings.addon.arc9_weapon_replacement'}, {'check', 'bgn_module_tfa_weapon_replacement', 'bgn.settings.addon.tfa_weapon_replacement'}, {'check', 'bgn_module_followers_mod_addon', 'bgn.settings.addon.followers_mod_addon'}, {'check', 'bgn_module_n2money', 'bgn.settings.addon.n2money'},}
   },
   {
     id = 'Client',

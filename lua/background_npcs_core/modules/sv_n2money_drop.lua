@@ -2,11 +2,13 @@
 local money_model = 'models/props/cs_assault/money.mdl'
 local cvar_bgn_module_n2money = GetConVar('bgn_module_n2money')
 hook.Add('BGN_DropMoney', 'BGN_n2MoneyNPCDropMoney', function(_, pos, money)
-  if not cvar_bgn_module_n2money:GetBool() then return end
+  -- DarkRP already creates its own bag for this kill.
+  if not cvar_bgn_module_n2money:GetBool() or engine.ActiveGamemode() == 'darkrp' then return end
   if not n2_money_exists then
-    n2_money_exists = scripted_ents.GetList()['ent_money'] ~= nil
+    n2_money_exists = scripted_ents.GetStored('ent_money') ~= nil
     -- A model lookup can load CSS resources on the first kill, even without nMoney2.
-    if n2_money_exists and not util.IsValidModel(money_model) then
+    local clipboard = nMoneyServerSettings and nMoneyServerSettings.NO_CSS_MODE == 1
+    if n2_money_exists and not clipboard and not util.IsValidModel(money_model) then
       n2_money_exists = false
       bgNPC.Util.Warning('"nMoney2" will not work without CSS content!')
     end

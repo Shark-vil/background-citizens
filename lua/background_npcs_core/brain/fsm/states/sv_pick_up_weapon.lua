@@ -20,7 +20,9 @@ local NOT_WEAPONS = {
 }
 
 local function IsFreeWeapon(ent)
-  return ent:IsWeapon() and not NOT_WEAPONS[ent:GetClass()] and not ent.bgn_nextbot_weapon and not IsValid(ent:GetOwner()) and not IsValid(ent:GetParent())
+  if not ent:IsWeapon() or ent.bgn_nextbot_weapon or IsValid(ent:GetOwner()) or IsValid(ent:GetParent()) then return false end
+  local class = ent:GetClass()
+  return not NOT_WEAPONS[class] and bgNPC.Combat.CanEquipWeapon(class)
 end
 
 -- @return entity|nil nearest free weapon nobody else is going for

@@ -68,3 +68,27 @@ concommand.Add('mytown_inspect', function(ply)
     print(actor:GetType(), npc:GetPos())
 end)
 ```
+
+## Отследить смену тела водителя
+
+В файле своего аддона `lua/background_npcs_core/custom_modules/postload/sv_fleet.lua` выведите идентификатор при посадке и выходе. На сервере с [транспортом DV](systems/vehicles.md) у разных сущностей появится один и тот же UID.
+
+```lua
+hook.Add('BGN_ActorEntityChanged', 'TownFleet.Body', function(actor, old, new)
+    -- Старая сущность уже может быть NULL.
+    if not IsValid(new) then return end
+    print(actor.uid, old, new:GetClass())
+end)
+```
+
+## Отклонить спавн
+
+В том же файле SERVER запретите спавн жителей в сфере радиусом 256 юнитов вокруг начала координат карты. В остальных случаях возвращайте nil, чтобы не мешать проверкам погоды и другим обработчикам. При отказе `bgNPC:SpawnActor` возвращает nil.
+
+```lua
+hook.Add('BGN_OnValidSpawnActor', 'TownFleet.KeepClear', function(kind, data, class, pos)
+    if kind == 'citizen' and pos:DistToSqr(vector_origin) <= 256 * 256 then
+        return true -- Отмена до создания сущности.
+    end
+end)
+```

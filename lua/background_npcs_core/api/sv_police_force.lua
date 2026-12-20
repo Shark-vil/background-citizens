@@ -19,7 +19,7 @@ function Combat.CanPoliceUseStunstick(officer, suspect)
     if IsValid(enemy) and enemy.bgn_ranged_attack then return false end
   end
 
-  if suspect.bgn_ranged_attack then return false end
+  if suspect.bgn_evaded_arrest or suspect.bgn_ranged_attack then return false end
   if bgNPC.Modules.Get('wanted'):HasWanted(suspect) or suspect.bgn_has_killed or bgNPC.Statistics.GetSum(suspect) > 0 then return false end
   local harm = officer.police_harm and officer.police_harm[suspect]
   return not harm or (not harm.critical and harm.count <= 5)
@@ -27,6 +27,7 @@ end
 
 function Combat.ResetPoliceThreat(suspect)
   if suspect == nil then return end
+  suspect.bgn_evaded_arrest = nil
   local remembered = suspects[suspect]
   suspects[suspect] = nil
   suspect.bgn_has_killed, suspect.bgn_last_attack, suspect.bgn_wanted_module_impunity, suspect.bgn_ranged_attack = nil, nil, nil, nil
@@ -95,6 +96,7 @@ hook.Add('OnNPCKilled', 'BGN_PoliceThreatReset', Combat.ResetPoliceThreat)
 hook.Add('EntityRemoved', 'BGN_PoliceThreatReset', function(ent) if suspects[ent] or ent.bgn_has_killed or ent.bgn_last_attack or bgNPC.Statistics.GetSum(ent) > 0 then Combat.ResetPoliceThreat(ent) end end)
 hook.Add('BGN_RemoveWantedTarget', 'BGN_PoliceThreatReset', Combat.ResetPoliceThreat)
 hook.Add('BGN_ActorEntityChanged', 'BGN_PoliceThreatRebind', function(_, old, npc)
+  if IsValid(old) then npc.bgn_evaded_arrest = old.bgn_evaded_arrest end
   if suspects[old] then suspects[npc], suspects[old] = true, nil end
   for _, officer in ipairs(Actors.GetAll()) do
     local memory = officer.police_harm
@@ -112,6 +114,7 @@ hook.Add('BGN_ResetAllKillingStatistic', 'BGN_PoliceThreatCleanup', function()
   end
 
   for _, ent in ipairs(ents.GetAll()) do
+    ent.bgn_evaded_arrest = nil
     ent.bgn_has_killed, ent.bgn_last_attack, ent.bgn_ranged_attack = nil, nil, nil
   end
 end)

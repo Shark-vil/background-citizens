@@ -180,6 +180,11 @@ hook.Add('BGN_ActorEntityChanged', 'BGN_WantedRebind', function(_, old, npc)
 end)
 
 hook.Add('PostCleanupMap', 'BGN_WantedModule_ClearWantedListOnCleanupMap', function() ASSET:ClearAll() end)
-hook.Add('PlayerDeath', 'BGN_WantedModule_PlayerDeathRemoveWanted', function(ply) if ASSET:HasWanted(ply) then ASSET:RemoveWanted(ply) end end)
+local function ClearPlayer(ply)
+  if ASSET:HasWanted(ply) then ASSET:RemoveWanted(ply) end
+end
+
+hook.Add('PlayerDeath', 'BGN_WantedModule_PlayerDeathRemoveWanted', ClearPlayer)
+hook.Add('PlayerSilentDeath', 'BGN_WantedModule_PlayerDeathRemoveWanted', ClearPlayer)
 timer.Create('BGN_WantedModule_AutoClearDeathTargets', 1, 0, function() ASSET:ClearDeath() end)
 list.Set('BGN_Modules', 'wanted', ASSET)

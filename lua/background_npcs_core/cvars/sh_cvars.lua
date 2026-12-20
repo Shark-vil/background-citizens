@@ -32,8 +32,6 @@ bgNPC.cvar.bgn_wanted_police_instantly = 1
 bgNPC.cvar.bgn_arrest_mode = 1
 bgNPC.cvar.bgn_arrest_time = 5
 bgNPC.cvar.bgn_arrest_time_limit = 20
-bgNPC.cvar.bgn_arrest_surrender_retry = 0
-bgNPC.cvar.bgn_arrest_surrender_delay = 10
 bgNPC.cvar.bgn_arrest_car_wait = 6
 bgNPC.cvar.bgn_arrest_car_time = 8
 bgNPC.cvar.bgn_police_car_kill_time = 30
@@ -101,6 +99,7 @@ bgNPC.cvar.bgn_module_arc9_weapon_replacement = 0
 bgNPC.cvar.bgn_module_tfa_weapon_replacement = 0
 bgNPC.cvar.bgn_all_models_random = 0
 bgNPC.cvar.bgn_peaceful_mode = 0
+bgNPC.cvar.bgn_module_artagdoll = 0
 bgNPC.cvar.bgn_module_stormfox2 = 0
 bgNPC.cvar.bgn_module_custom_gestures = 0
 bgNPC.cvar.bgn_module_tactical_groups = 1
@@ -137,6 +136,7 @@ bgNPC.CVars.Register('bgn_module_n2money', bgNPC.cvar.bgn_module_n2money, 'Enabl
 bgNPC.CVars.Register('bgn_debug', bgNPC.cvar.bgn_debug, 'Turns on debug mode and prints additional information to the console. 1 - enabled, 0 - disabled.')
 bgNPC.CVars.Register('bgn_dynamic_nodes_save_progress', bgNPC.cvar.bgn_dynamic_nodes_save_progress, 'If enabled, the automatically-generated movement mesh will not be deleted with each new generation, 1 - enabled, 0 - disabled.')
 bgNPC.CVars.Register('bgn_peaceful_mode', bgNPC.cvar.bgn_peaceful_mode, 'Disables any skirmishes between NPCs. They will just walk around so you don\'t feel lonely.. 1 - enabled, 0 - disabled.')
+bgNPC.CVars.Register('bgn_module_artagdoll', bgNPC.cvar.bgn_module_artagdoll, 'Allow medics to rescue moving Artagdoll casualties.')
 bgNPC.CVars.Register('bgn_module_stormfox2', bgNPC.cvar.bgn_module_stormfox2, 'Includes support for the "StormFox2" addon. 1 - enabled, 0 - disabled.')
 bgNPC.CVars.Register('bgn_enable_wanted_mode', bgNPC.cvar.bgn_enable_wanted_mode, 'Enables or disables wanted mode.')
 bgNPC.CVars.Register('bgn_wanted_time', bgNPC.cvar.bgn_wanted_time, 'The time you need to go through to remove the wanted level.')
@@ -162,8 +162,6 @@ bgNPC.CVars.Register('bgn_point_z_limit', bgNPC.cvar.bgn_point_z_limit, 'Height 
 bgNPC.CVars.Register('bgn_arrest_mode', bgNPC.cvar.bgn_arrest_mode, 'Includes a player arrest module. Attention! It won\'t do anything in the sandbox. By default, there is only a DarkRP compatible hook. If you activate this module in an unsupported gamemode, then after the arrest the NPCs will exclude you from the list of targets.')
 bgNPC.CVars.Register('bgn_arrest_time', bgNPC.cvar.bgn_arrest_time, 'Sets the time allotted for your detention.')
 bgNPC.CVars.Register('bgn_arrest_time_limit', bgNPC.cvar.bgn_arrest_time_limit, 'Sets how long the police will ignore you during your arrest. If you refuse to obey after the lapse of time, they will start shooting at you.')
-bgNPC.CVars.Register('bgn_arrest_surrender_retry', bgNPC.cvar.bgn_arrest_surrender_retry, 'Allows police to offer players another chance to surrender during combat.')
-bgNPC.CVars.Register('bgn_arrest_surrender_delay', bgNPC.cvar.bgn_arrest_surrender_delay, 'Minimum seconds between second-chance offers. The player must look at the floor (as during an arrest) and move at walking speed or slower. 0 - disabled.')
 bgNPC.CVars.Register('bgn_arrest_car_wait', bgNPC.cvar.bgn_arrest_car_wait, 'A player standing still in a car with the police at it for this many seconds: they start breaking into the car. 0 - disabled.')
 bgNPC.CVars.Register('bgn_arrest_car_time', bgNPC.cvar.bgn_arrest_car_time, 'Seconds the police take to break into the car; the player still there is then arrested.')
 bgNPC.CVars.Register('bgn_police_car_kill_time', bgNPC.cvar.bgn_police_car_kill_time, 'Seconds the police may fail to kill an actor in a car, counted from their first hit; after that their next hit kills. 0 - disabled.')

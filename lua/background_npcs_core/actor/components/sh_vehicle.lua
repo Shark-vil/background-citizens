@@ -54,6 +54,7 @@ local function CaptureBody(actor)
     if IsValid(weapon) and not weapon.bgn_carried_item then
       saved.weapons[#saved.weapons + 1] = {
         class = weapon:GetClass(),
+        replaces = weapon.bgn_replaces,
         clip1 = weapon:Clip1(),
         clip2 = weapon:Clip2()
       }
@@ -78,9 +79,10 @@ function Actor:EnterVehicle(vehicle, animate)
   end
 
   if not provider:CanUse(self) then return end
+  local body = self:GetNPC()
+  if not IsValid(body) then return end
   local delay = .5
   if animate then
-    local body = self:GetNPC()
     body:SetAngles(Angle(0, (vehicle:GetPos() - body:GetPos()):Angle().y, 0))
     self:WalkToTarget(nil)
   end
@@ -88,13 +90,13 @@ function Actor:EnterVehicle(vehicle, animate)
   -- Each actor owns its pending request; simultaneous passenger requests must not replace each other.
   bgNPC.Util.EntityTimer(vehicle, 'bgn_actor_enter_vehicle_' .. self.uid, delay, 1, function(car)
     if not self:IsAlive() or not self.mechanics.use_vehicle or self:InVehicle() or not provider:CanUse(self) then return end
-    if animate and self:GetNPC():GetPos():DistToSqr(car:GetPos()) > BOARD_MAX_DIST_SQR then return end
+    if not IsValid(body) or self:GetNPC() ~= body then return end
+    if animate and body:GetPos():DistToSqr(car:GetPos()) > BOARD_MAX_DIST_SQR then return end
     if car.bgnHeadingPending then
-      timer.Simple(.1, function() if IsValid(car) and self:IsAlive() then self:EnterVehicle(car) end end)
+      timer.Simple(.1, function() if IsValid(car) and self:IsAlive() and self:GetNPC() == body then self:EnterVehicle(car) end end)
       return
     end
 
-    local npc = self:GetNPC()
     local saved = CaptureBody(self)
     local ok, model
     if not provider:GetDriver() then
@@ -105,7 +107,7 @@ function Actor:EnterVehicle(vehicle, animate)
     end
 
     if not ok or not IsValid(model) then return end
-    bgNPC.Animator.Stop(npc)
+    bgNPC.Animator.Stop(body)
     self.is_animated, self.anim_action, self.next_anim = false, nil, nil
     self.vehicle_body, self.vehicle, self.eternal = saved, provider, true
     self.model, self.skin, self.bodygroups, self.model_scale = saved.model, saved.skin, saved.bodygroups, saved.scale
@@ -115,7 +117,7 @@ function Actor:EnterVehicle(vehicle, animate)
     model:SetNW2Bool('bgn_vehicle_entered', true)
     -- DV already has an anim entity for the occupant. No hidden NPC/NextBot survives boarding.
     bgNPC.Actors.Rebind(self, model)
-    npc:Remove()
+    body:Remove()
     hook.Run('BGN_OnEnterVehicle', self, provider)
   end)
   return delay
@@ -307,6 +309,7 @@ function Actor:ExitVehicle(forced, squeeze)
   for _, weapon in ipairs(saved.weapons) do
     local restored = self.body:GiveWeapon(weapon.class)
     if IsValid(restored) then
+      restored.bgn_replaces = weapon.replaces
       restored:SetClip1(weapon.clip1)
       restored:SetClip2(weapon.clip2)
     end

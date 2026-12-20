@@ -10,7 +10,10 @@ bgNPC.States.Register('idle', 'calm', {
 
     if actor.class == 'npc_metropolice' then
       local suspect = actor:GetNearEnemy()
-      if IsValid(suspect) and not bgNPC.Combat.CanPoliceUseStunstick(actor, suspect) then return end
+      if IsValid(suspect) and not bgNPC.Combat.CanPoliceUseStunstick(actor, suspect) then
+        actor:PrepareWeapon()
+        return
+      end
       actor:GetBody():GiveWeapon('weapon_stunstick')
       actor:PlayStaticSequence('plazathreat' .. math.random(1, 2), true, delay)
     else

@@ -1,4 +1,4 @@
--- Run with tools/dv_lab.py on the temporary single-player bridge.
+-- Run on the server in an isolated session. See docs/systems/testing.md.
 assert(game.GetMap() == 'gm_bigcity_improved')
 local report = { checks = {}, running = true }
 local actors, cars, providers = {}, {}, {}
@@ -71,7 +71,11 @@ local routine = coroutine.create(function()
     util.TraceHull = hull
     Check(ok and result==false and actors[2]:InVehicle(), 'blocked exit keeps occupant seated')
     report.phase='seated'; Save(); Wait(3)
-    for i=3,1,-1 do
+    -- Same-tick boarding timers can choose any driver. Their exit also dismounts passengers.
+    local order = {1, 2, 3}
+    local driver = assert(table.KeyFromValue(actors, provider:GetDriver()))
+    order[driver], order[3] = order[3], driver
+    for _,i in ipairs(order) do
         local a=actors[i]
         Check(a:ExitVehicle(true), 'occupant '..i..' exits to free ground')
         Wait(.1)

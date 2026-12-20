@@ -290,7 +290,7 @@ do
     local npcs_list = nil
     do
       local actorData = bgNPC.cfg.actors[npc_type]
-      npcs_list = list.Get('NPC')
+      npcs_list = list.GetForEdit('NPC')
       for npcClass, actorTypesList in pairs(bgNPC.SpawnMenu.Creator['NPC']) do
         for _, actorType in ipairs(actorTypesList) do
           if actorType == npc_type and table_HasValueBySeq(actorData.class, npcClass) then
@@ -361,6 +361,7 @@ do
     end
 
     local actor = bgNPC.Actor.Create(npc, npc_type)
+    if actor and npc_type == 'medic' then bgNPC.Medics.pending[actor] = true end
     if actor and owner then
       npc:SetCreator(owner)
       hook.Run('PlayerSpawnedNPC', owner, npc)
