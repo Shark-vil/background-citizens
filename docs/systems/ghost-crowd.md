@@ -21,6 +21,7 @@ The ghost crowd is **off by default** (`bgn_ghost_crowd 0`, `bgn_cl_ghost_crowd 
 | `bgn_ghost_crowd_max` (server) | `40` | server mode: the most ghosts at once, shared fairly between the players |
 
 Settings window: **Crowd** (`bgn_menu crowd`) groups both switches and limits.
+The client controls update while the page is open when the server ghost switch changes.
 
 ## Behaviour
 

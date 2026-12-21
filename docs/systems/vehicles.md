@@ -8,7 +8,7 @@ With `bgn_enable_dv_support` enabled, the server module `lua/background_npcs_cor
 
 BGN drivers estimate whether they can reach the next waypoint and clear it before yellow ends. They brake before the approach if time is short. Drivers beyond the stop point or nearer their next waypoint keep going unless traffic blocks them. A red-light violation requires a forward crossing of the DV approach while red. Only a police driver who sees the crossing responds. The violation alone adds no kills or citywide wanted level.
 
-Use a DV taxi sign or board a free taxi to choose a destination. Cycle with the arrows, then confirm with Enter or cancel with Escape. The preview renders a separate view without moving the player or changing server visibility. Distant dynamic objects may be absent. DV handles dispatch and fares. The caller sees the pickup route, then the passenger sees the destination and direction of travel. Disable **Taxi route hologram** in client settings or set `bgn_cl_taxi_route 0` (default `1`).
+Use a DV taxi sign or board a free taxi to choose a destination. Cycle with the arrows, then confirm with Enter or cancel with Escape. The preview renders a separate view without moving the player or changing server visibility. Distant dynamic objects may be absent. DV handles dispatch and fares. The caller sees the pickup route, then the passenger sees the destination and direction of travel. Disable **Taxi route hologram** under **Modules → Decent Vehicle → Client** or set `bgn_cl_taxi_route 0` (default `1`).
 
 The BGN destination menu requires a registered DV taxi with a valid vehicle. If a straight link is too short to cross and merge back, a Glide taxi can stop on its own side within 420 units of the destination when the crossing is clear and level.
 

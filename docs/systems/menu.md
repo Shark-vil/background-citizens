@@ -31,7 +31,7 @@ server still checks the rights.
 Spawnmenu **Options → Background NPCs → Debugging** collects debug overlays, NPC paths, actor WH,
 the state/decision inspector, sight visualization and an actor first-person camera. See [debug controls](testing.md#spawnmenu-debug-page).
 
-**Modules** keeps the server switches and settings gears for admins. Players get a direct link to **Wanted** for their own display and highlight settings. Module pages are searchable. Decent Vehicle settings require `DecentVehicleDestination`.
+**Modules** keeps the server switches and settings gears for admins. Players get a direct link to **Wanted** for their own display and highlight settings, and to **Decent Vehicle** for the taxi route hologram. Module pages are searchable. Decent Vehicle server settings require `DecentVehicleDestination`.
 **Modules → Scenic NPCs (gear)** has a checkbox for each automatically eligible scene (`bgn_scenic_<id>`).
 **Actors** shows the vehicle count of a type with a blue **Decent Vehicle** badge (only while Decent Vehicle is loaded) and **Spawn with carried items** (`bgn_carry_items_<type>`) only for types with a `carry_items`
 config table. Both controls also exist in Classic settings and affect future spawning, including ghost items.

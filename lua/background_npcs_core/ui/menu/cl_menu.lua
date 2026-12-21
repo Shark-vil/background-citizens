@@ -575,8 +575,35 @@ function Menu.Open(page_id)
   frame:SetAlpha(0)
   frame:AlphaTo(255, 0.15)
   Menu.Sound('open')
+  local ghost_crowd = GetConVar('bgn_ghost_crowd')
+  local server_ghosts = ghost_crowd:GetBool()
   frame.Think = function(self)
     UpdateTheme()
+    -- Read the same value as the rows so both local edits and server updates refresh the locks.
+    local ghosts_enabled = ghost_crowd:GetBool()
+    if ghosts_enabled ~= server_ghosts then
+      server_ghosts = ghosts_enabled
+      if not Menu.IsAdmin() then
+        -- Crowd enters or leaves the sidebar when the server takes over.
+        local search_text = self.search:GetText()
+        Menu.Open(Menu.page_id)
+        if IsValid(Menu.frame) then Menu.frame.search:SetText(search_text) end
+        return
+      end
+
+      if self.query or Menu.page_id == 'crowd' then
+        local bar = self.content:GetVBar()
+        local scroll = bar:GetScroll()
+        if self.query then
+          BuildSearch(self, self.query)
+        else
+          BuildPage(self, Menu.pages.crowd)
+        end
+        self.content:InvalidateLayout(true)
+        bar:SetScroll(scroll)
+      end
+    end
+
     -- a row or card changed its height (Menu.ContentChanged): lay the page out again
     if self.relayout and IsValid(self.content) then
       self.relayout = false
@@ -851,6 +878,4 @@ hook.Add('OnScreenSizeChanged', 'BGN_Menu', Reopen)
 cvars.AddChangeCallback('gmod_language', function() timer.Simple(0.2, Reopen) end, 'BGN_Menu')
 cvars.AddChangeCallback('bgn_cl_ui_language', function() timer.Simple(0.2, Reopen) end, 'BGN_Menu')
 cvars.AddChangeCallback('bgn_cl_ui_scale', function() timer.Simple(0.5, Reopen) end, 'BGN_Menu')
-cvars.AddChangeCallback('bgn_ghost_crowd', function()
-  timer.Simple(0.2, Reopen) -- locks the client ghost rows
-end, 'BGN_Menu')
+cvars.RemoveChangeCallback('bgn_ghost_crowd', 'BGN_Menu') -- remove the old refresh on Lua reload

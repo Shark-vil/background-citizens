@@ -251,7 +251,11 @@ Menu.AddPage('behavior', {
     page:Slider('bgn_fight_cooldown', '#bgn.menu.fight_cooldown', 0, 120)
     page:Section('#bgn.menu.section.main')
     page:Toggle('bgn_all_models_random', '#bgn.settings.extension.all_models_random')
-    page:Toggle('bgn_drop_money', '#bgn.settings.extension.drop_money')
+    page:Toggle('bgn_drop_money', '#bgn.settings.extension.drop_money', {
+      badge = 'DarkRP',
+      badge_color = 'danger',
+      locked = engine.ActiveGamemode() ~= 'darkrp'
+    })
     page:Section('#bgn.menu.section.corpses')
     page:Toggle('bgn_corpse_cleanup', '#bgn.menu.corpse_cleanup')
     page:Slider('bgn_corpse_cleanup_time', '#bgn.menu.corpse_cleanup_time', 10, 600)
@@ -449,6 +453,7 @@ local MODULES = {
     icon = 'vehicle.png',
     has_server = function() return istable(DecentVehicleDestination) end,
     server = function(page) page:Slider('bgn_vehicle_spawn_visibility_radius', '#bgn.settings.spawn.vehicle_spawn_visibility_radius', 0, 5000) end,
+    client = function(page) page:Toggle('bgn_cl_taxi_route', '#bgn.taxi.route') end,
   },
   {
     cvar = 'bgn_enable_police_system_support',
@@ -591,7 +596,6 @@ Menu.AddPage('client', {
       decimals = 2
     })
 
-    page:Toggle('bgn_cl_taxi_route', '#bgn.taxi.route')
     page:Toggle('bgn_menu_dark', '#bgn.menu.dark')
     page:Toggle('bgn_menu_sounds', '#bgn.menu.sounds')
     page:Section('#bgn.menu.section.about')
