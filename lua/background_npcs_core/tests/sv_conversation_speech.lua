@@ -196,8 +196,8 @@ bgNPC.Test.Add('conversations.clip_timing', function(check)
     local first, second = Actor(lengths[1]), Actor(lengths[2])
     local conv = Start(first, second)
     conv.script.final = 'test'
-    check(delay == lengths[1] and first.gesture_time == delay and first.spoken[3] == delay and not second.spoken,
-      'the first subtitle, gesture and transition use its clip length')
+    check(delay >= lengths[1] + 0.4 and delay <= lengths[1] + 1 and first.gesture_time == lengths[1] and first.spoken[3] == lengths[1] and not second.spoken,
+      'the first clip finishes before the pause between speakers')
     local previous_finals = finals
     callback()
     check(delay == lengths[2] and second.gesture_time == delay and second.spoken[3] == delay and finals == previous_finals,

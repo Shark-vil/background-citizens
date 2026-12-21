@@ -8,6 +8,7 @@ falling back, officer down, luggage warnings, reporting and writing down a body,
 
 The setting is per player (client only). The server never plays a voice clip: it only tells every client
 who says which line, and each client plays it in its own language, or not at all.
+Conversations pause for a random 0.4–1 second when the speaker changes.
 
 | Cvar (client) | Default | Meaning |
 |---|---|---|
