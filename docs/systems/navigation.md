@@ -130,6 +130,7 @@ Menu: **General → Doors**. `bgNPC.Util.CanActorOpenDoor(door)` checks both, `b
 tells an open door (`prop_door_rotating`, `func_door*`). Engine NPCs get `CAP_OPEN_DOORS` only while doors are
 allowed, NextBots open only the doors allowed; paths route only through doors that are open or may be opened.
 An open door is not "opened" again: the opening animation used to stop actors in the doorway.
+For adjoining, similarly sized rotating leaves, ordinary opening also tries the other leaf; each leaf must be permitted independently. Pair detection uses closed geometry and skips parented or tilted doors.
 On the server, `CanActorOpenDoor` also rejects doors reserved by `hold_door`, including when opening locked
 doors is enabled. GOAP can close and hold an open door when desperate; police can breach that temporary hold.
 See [door shelter and breaching](brains.md#door-shelter-and-breaching).

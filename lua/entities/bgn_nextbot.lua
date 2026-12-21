@@ -696,8 +696,13 @@ function ENT:OpenDoorsAhead()
 
   local door = tr.Entity
   if not bgNPC.Util.CanActorOpenDoor(door) or bgNPC.Util.IsDoorOpen(door) then return end
-  if bgNPC.Util.IsDoorLocked(door) then door:Fire('Unlock') end
-  door:Fire('Open')
+  local partner = bgNPC.Doors.FindPartner(door, ents.FindInSphere(door:GetPos(), 150))
+  for _, leaf in ipairs({door, partner}) do
+    if bgNPC.Util.CanActorOpenDoor(leaf) and not bgNPC.Util.IsDoorOpen(leaf) then
+      if bgNPC.Util.IsDoorLocked(leaf) then leaf:Fire('Unlock') end
+      leaf:Fire('Open')
+    end
+  end
 end
 
 -- A bot teleported into a parked car or a prop stays inside it: only free spots are valid.

@@ -2,6 +2,8 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+Ordinary NPC and NextBot opening now also attempts the adjacent leaf of a double rotating door, subject to each leaf's permissions. See [doors](systems/navigation.md#doors).
+
 With the optional [weapon and shot-sound reactions](systems/brains.md#lethal-weapons), police use firearms against armed enemies they detect themselves. Recognized shots can trigger a response even when they miss.
 
 In aggressive mode, [police](systems/arrest.md#police-weapon-choice-and-witnessed-harm) switch to firearms against players. Client visibility optimization also handles weapons that arrive or change while a dismounted actor is hidden.

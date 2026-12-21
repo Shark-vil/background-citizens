@@ -25,6 +25,32 @@ local function Geometry(door)
 end
 
 Doors.Geometry = Geometry
+
+-- Match adjoining rotating leaves using their closed positions, even if one is already open.
+function Doors.FindPartner(door, entities)
+  local center, normal, size = Doors.Geometry(door)
+  if not center then return end
+  local right = normal:Cross(Vector(0, 0, 1))
+  local width = math.max(size.x, size.y)
+  local best, best_gap
+  for _, other in ipairs(entities) do
+    if other ~= door and IsValid(other) and other:GetClass() == door:GetClass() then
+      local other_center, other_normal, other_size = Doors.Geometry(other)
+      if other_center and math.abs(other_normal:Dot(normal)) > 0.99 then
+        local delta = other_center - center
+        local other_width = math.max(other_size.x, other_size.y)
+        local gap = math.abs(math.abs(delta:Dot(right)) - (width + other_width) / 2)
+        if math.abs(delta:Dot(normal)) < 8 and math.abs(delta.z) < 8
+          and math.abs(size.z - other_size.z) < 8 and math.abs(width - other_width) < 8
+          and gap <= 8 and (not best_gap or gap < best_gap) then
+          best, best_gap = other, gap
+        end
+      end
+    end
+  end
+  return best
+end
+
 local function Floor(actor, pos, door)
   local npc = actor:GetNPC()
   local tr = util.TraceLine({
