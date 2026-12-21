@@ -30,13 +30,13 @@ The addon never starts the engine's NavMesh generation.
 | `bgn_nav_generator_max_nodes` | node limit of the generator (15000) |
 | `bgn_dynamic_nodes 1` | keep generating around players on maps without saved data |
 | `bgn_convert_legacy_nodes [map]` | convert an old route file (`background_npcs/nodes/<map>.dat`) to the new format |
-| `bgn_compile` | pack route, seats and Decent Vehicle waypoints into a Lua file for the Workshop |
-| `bgn_save_map` | save the active movement graph to your duplications |
+| `bgn_compile` | pack BGN nodes, seat positions, Decent Vehicle waypoints and spawn zones for the Workshop |
+| `bgn_save_map` | save the same map data to your duplications |
 
 **Save for the Workshop** (`bgn_compile`) also downloads the route pack to the calling admin's computer:
 `garrysmod/data/background_npcs/compile/bgn_compile_<map>.txt`. A result window shows the path and explains
 how to rename it to `.lua` and put it in the published addon's `lua/autorun/server` folder.
-The pack includes the current graph, including one loaded from a duplication.
+Both formats use the same snapshot of the active BGN graph (including one loaded from a duplication) and the saved seat, DV and spawn zone files. A map with only seats, DV waypoints or zones can also be exported. A Workshop pack installs each included file on the matching map when that file is missing.
 
 The bundled `gm_bigcity_improved` preset tracks its own revision independently of the route file format.
 Fresh installs receive the bundled nodes automatically. On that map, admins with older server files
@@ -57,10 +57,7 @@ Saved point and link counts are checked when loading; a mismatch is reported as 
 Autocomplete for `bgn_convert_legacy_nodes` lists server maps with legacy routes and no new graph yet.
 Without an argument, the command converts the current map.
 
-Select a route in the spawn menu's **Duplications** tab to load it on the server and into the point editor.
-Old SLibrary `BGN_NODES` duplications work without SLibrary. Save the route from the editor to keep it after
-a map restart; loading a duplication does not overwrite the saved route. Saving and loading require admin
-rights, and new duplications can only be loaded on their original map.
+Select a map save in the spawn menu's **Duplications** tab. Its graph opens on the server and in the point editor. Saving from the point editor keeps that graph after a restart. The duplication installs missing seat, DV and spawn zone files. Seats and zones reload immediately. Reload the map to apply imported DV waypoints. Existing files take precedence, including an empty file saved on purpose. Older graph-only and SLibrary `BGN_NODES` duplications still load. Saving and loading require admin rights. New duplications load only on their original map. Use the Workshop export if the data exceeds the duplication size limit.
 
 ## Automatic generation and spawn clearance
 

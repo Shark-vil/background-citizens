@@ -13,7 +13,7 @@ bgNPC.Test.Add('spawner.zone_rules', function(check)
       Write = function(_, data) saved = data end,
       Read = function() return saved end
     },
-    hook = { Add = function(_, _, callback) hit = callback end },
+    hook = { Add = function(event, _, callback) if event == 'PostEntityTakeDamage' then hit = callback end end },
     CurTime = function() return now end,
     IsValid = function(ent) return ent ~= nil end
   }, { __index = _G })

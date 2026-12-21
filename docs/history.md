@@ -1,6 +1,6 @@
 # Version history and documentation baseline
 
-[Spawn Area](systems/menu.md#spawn-area) adds tag filters, colored zones, type exceptions, population targets and combat controls.
+[Spawn Area](systems/menu.md#spawn-area) adds tag filters, colored zones, type exceptions, population targets and combat controls. [Map duplications and Workshop packs](systems/navigation.md#console) now include saved zones alongside BGN nodes, seat positions and DV waypoints.
 
 The local prerelease is **2.7.1-pre.1**.
 

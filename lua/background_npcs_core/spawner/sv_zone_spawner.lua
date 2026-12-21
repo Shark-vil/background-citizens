@@ -11,7 +11,11 @@ local valid_modes = {
   [AREA_MODE_BOOSTED] = true
 }
 
-local file_path = 'background_npcs/spawn_area/' .. game.GetMap() .. '.dat'
+function bgNPC.SpawnAreaPath(map)
+  return 'background_npcs/spawn_area/' .. (map or game.GetMap()) .. '.dat'
+end
+
+local file_path = bgNPC.SpawnAreaPath()
 local function SanitizeAreaActors(actors)
   local sanitized = {}
   if istable(actors) then
@@ -181,6 +185,8 @@ function bgNPC:IsValidSpawnArea(actorType, spawnPosition)
 end
 
 bgNPC:LoadSpawnAreas()
+-- Workshop autorun scripts can install defaults after the core loads.
+hook.Add('InitPostEntity', 'BGN_LoadSpawnAreaDefaults', function() bgNPC:LoadSpawnAreas() end)
 
 -- Give one underfilled zone first choice of the normal spawn or recycling slot.
 -- Uniform sampling keeps the search to one box without starving later entries.

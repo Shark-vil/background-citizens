@@ -206,7 +206,7 @@ DarkRP owns player arrests and money drops when installed as the active gamemode
 
 ## Spawn Area
 
-As an admin, equip **Spawn Area** under **Background NPCs Editor**. Left-click two opposite corners or use `//pos1` and `//pos2` at your feet. Two level floor clicks give the box 128 units of height. Right-click clears the selection. Open **Zone Manager**, enter a unique name, pick a color and add comma-separated tags. Save to store the zone for this map. Select a saved name to edit it. A different name saves a copy.
+As an admin, equip **Spawn Area** under **Background NPCs Editor**. Left-click two opposite corners or use `//pos1` and `//pos2` at your feet. Two level floor clicks give the box 128 units of height. Right-click clears the selection. Open **Zone Manager**, enter a unique name, pick a color and add comma-separated tags. Save to store the zone for this map. [Map duplications and Workshop packs](navigation.md#console) also carry saved zones. Select a saved name to edit it. A different name saves a copy.
 
 Type part of a tag in either list to filter both lists and the colored world outlines and labels. Clear the filter to see everything.
 
