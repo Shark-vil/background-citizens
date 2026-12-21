@@ -695,12 +695,20 @@ function ENT:OpenDoorsAhead()
   })
 
   local door = tr.Entity
-  if not bgNPC.Util.CanActorOpenDoor(door) or bgNPC.Util.IsDoorOpen(door) then return end
+  if not bgNPC.Util.CanActorOpenDoor(door) then return end
+  -- Leave enough clearance for the leaf even when it can only swing towards us.
+  local open = bgNPC.Util.IsDoorOpen(door)
+  if door:GetClass() == 'prop_door_rotating' and (not open or door:GetInternalVariable('m_eDoorState') == 1) then
+    self.sidestep_pos = self:GetPos() - self:GetForward() * (60 * (1 - tr.Fraction))
+    self.sidestep_until = CurTime() + DOOR_CHECK_PERIOD
+    self.loco:ClearStuck()
+  end
+  if open then return end
   local partner = bgNPC.Doors.FindPartner(door, ents.FindInSphere(door:GetPos(), 150))
   for _, leaf in ipairs({door, partner}) do
     if bgNPC.Util.CanActorOpenDoor(leaf) and not bgNPC.Util.IsDoorOpen(leaf) then
       if bgNPC.Util.IsDoorLocked(leaf) then leaf:Fire('Unlock') end
-      leaf:Fire('Open')
+      bgNPC.Doors.OpenFor(leaf, self)
     end
   end
 end
@@ -791,7 +799,7 @@ function ENT:CheckProgress()
   if self.progress_pos and pos:DistToSqr(self.progress_pos) < MIN_PROGRESS_SQR then
     self.stalls = (self.stalls or 0) + 1
     local goal = self.move_goal
-    if self.stalls >= PULL_OUT_STALLS and goal and pos:DistToSqr(goal) > PULL_OUT_GOAL_SQR and self:PullOut() then return end
+    if self.move_navmesh and self.stalls >= PULL_OUT_STALLS and goal and pos:DistToSqr(goal) > PULL_OUT_GOAL_SQR and self:PullOut() then return end
     self.sidestep_pos = pos + self:GetRight() * (math.random(2) == 1 and SIDESTEP_DIST or -SIDESTEP_DIST)
     self.sidestep_until = now + SIDESTEP_TIME
     self.path_dirty = true
@@ -830,7 +838,9 @@ function ENT:RunBehaviour()
         if not path:IsValid() then self.move_goal = nil end
       end
 
-      if not self.move_navmesh then
+      if (self.sidestep_until or 0) > CurTime() then
+        self.loco:Approach(self.sidestep_pos, 1)
+      elseif not self.move_navmesh then
         if self.path_dirty then
           self.path_dirty = false
           path:Invalidate()
@@ -839,8 +849,8 @@ function ENT:RunBehaviour()
         self.loco:Approach(goal, 1)
         self.loco:FaceTowards(goal)
         self:AimWhileMoving()
-      elseif (self.sidestep_until or 0) > CurTime() then
-        self.loco:Approach(self.sidestep_pos, 1)
+        self:CheckProgress()
+        if self.loco:IsStuck() then self.loco:ClearStuck() end
       elseif path:IsValid() then
         -- PathFollower:Update hull-traces the world: every tick for every bot costs most of the frame on maps with
         -- heavy collision (gm_exper_10). Between updates the bot just keeps walking to the current flat segment.

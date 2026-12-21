@@ -1,6 +1,16 @@
 ﻿-- Shared door interaction for both body kinds; GOAP chooses it, FSM states execute it.
 local Doors = bgNPC.Doors or {}
 bgNPC.Doors = Doors
+
+-- Call after permission and lock checks. A swinging leaf can pin its opener.
+function Doors.OpenFor(door, npc)
+  if door:GetClass() == 'prop_door_rotating' then
+    door:Fire('OpenAwayFrom', '!activator', 0, npc, npc)
+  else
+    door:Fire('Open', '', 0, npc, npc)
+  end
+end
+
 Doors.held = Doors.held or {}
 local held = Doors.held
 local RADIUS = 400
@@ -197,11 +207,7 @@ function Doors.Breach(actor, entry)
 
   if not state or not target:HasState('knocked_down') then return false end
   door:Fire('SetSpeed', '900')
-  if door:GetClass() == 'prop_door_rotating' then
-    door:Fire('OpenAwayFrom', '!activator', 0, actor:GetNPC(), actor:GetNPC())
-  else
-    door:Fire('Open', '', 0, actor:GetNPC(), actor:GetNPC())
-  end
+  Doors.OpenFor(door, actor:GetNPC())
 
   timer.Simple(0.4, function() if IsValid(door) then door:Fire('SetSpeed', tostring(speed)) end end)
   return true

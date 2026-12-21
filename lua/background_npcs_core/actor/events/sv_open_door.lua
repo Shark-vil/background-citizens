@@ -11,7 +11,7 @@ local function OpenDoor(actor, door, animate)
   door.bgNPCOpenDoor = true
   local was_locked = bgNPC.Util.IsDoorLocked(door)
   if was_locked then door:Fire('unlock', '', 0) end
-  door:Fire('open', '', 0)
+  bgNPC.Doors.OpenFor(door, actor:GetNPC())
   hook.Run('BGN_PostOpenDoor', actor, door)
   timer.Simple(10, function()
     if IsValid(door) and door.bgNPCOpenDoor and not hook.Run('BGN_PreCloseDoor', door) then

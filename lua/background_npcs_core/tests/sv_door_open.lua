@@ -32,12 +32,13 @@ bgNPC.Test.Add('doors.paired_opening', function(check)
   env.ents = {FindInSphere = function() return entities end}
   load('actor/events/sv_open_door.lua')
   local actor = {animations = 0, HasState = function() return false end}
+  function actor:GetNPC() return self end
   function actor:PlayStaticSequence() self.animations = self.animations + 1 end
 
   check(env.bgNPC.Doors.FindPartner(first, entities) == second, 'adjacent leaf is matched')
   check(env.bgNPC.Doors.FindPartner(first, {first, unrelated}) == nil, 'separate doorway is not matched')
   hooks.BGN_ActorLookAtObject(actor, first, 20)
-  check(first.calls[1] == 'open' and second.calls[1] == 'open', 'both permitted leaves open')
+  check(first.calls[1] == 'OpenAwayFrom' and second.calls[1] == 'OpenAwayFrom', 'both permitted leaves open')
   check(#unrelated.calls == 0 and actor.animations == 1, 'other doors are untouched and animation plays once')
   for _, fn in ipairs(pending) do fn() end
   check(first.calls[2] == 'close' and second.calls[2] == 'close', 'both leaves close independently')
@@ -45,7 +46,7 @@ bgNPC.Test.Add('doors.paired_opening', function(check)
   first.calls, second.calls, pending = {}, {}, {}
   second.locked = true
   hooks.BGN_ActorLookAtObject(actor, first, 20)
-  check(first.calls[1] == 'open' and #second.calls == 0, 'locked partner remains closed')
+  check(first.calls[1] == 'OpenAwayFrom' and #second.calls == 0, 'locked partner remains closed')
   first.bgNPCOpenDoor, first.calls, second.locked, first.denied = false, {}, false, true
   hooks.BGN_ActorLookAtObject(actor, first, 20)
   check(#first.calls == 0 and #second.calls == 0, 'a veto on the first leaf prevents the paired opening')

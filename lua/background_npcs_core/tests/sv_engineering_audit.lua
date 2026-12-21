@@ -331,6 +331,8 @@ bgNPC.Test.Add('audit.recurring_services', function(check)
     EqualStateGroup = function() return true end
   }
 
+  actors[1].WalkDestinationExists = function() return w.walking end
+  actors[1].InVehicle = function() return false end
   w.near = true
   w.Resume(door)
   check(npc.group == COLLISION_GROUP_NPC_SCRIPTED, 'later actor enters doorway collision group')
@@ -338,6 +340,24 @@ bgNPC.Test.Add('audit.recurring_services', function(check)
   w.near = false
   w.Resume(door)
   check(npc.group == COLLISION_GROUP_NPC, 'later pass restores collision group')
+
+  local blocker = {IsAlive = function() return true end}
+  local neighbor = {isBgnActor = true, BGN_ACTOR_OBJECT = blocker, GetPos = function() return Vector(32, 0, 0) end}
+  w.bgNPC.Util.IsDoor = function() return false end
+  w.ents.FindInSphere = function() return {neighbor} end
+  npc.IsBGNNextBot, npc.group = true, COLLISION_GROUP_PLAYER
+  w.walking = true
+  w.Resume(door)
+  w.Resume(door)
+  check(npc.group == COLLISION_GROUP_PLAYER, 'normal approach keeps the NextBot group')
+  w.now = w.now + 2
+  w.Resume(door)
+  w.Resume(door)
+  check(npc.group == COLLISION_GROUP_NPC_SCRIPTED and blocker.pass_until > w.now, 'stalled pair can pass')
+  w.walking, w.now = false, w.now + 3
+  w.Resume(door)
+  w.Resume(door)
+  check(npc.group == COLLISION_GROUP_PLAYER, 'temporary crowd pass expires')
   w.Resume(voice)
   w.now = 100
   w.Resume(voice)
