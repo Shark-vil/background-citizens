@@ -38,6 +38,15 @@ The addon never starts the engine's NavMesh generation.
 how to rename it to `.lua` and put it in the published addon's `lua/autorun/server` folder.
 The pack includes the current graph, including one loaded from a duplication.
 
+The bundled `gm_bigcity_improved` preset tracks its own revision independently of the route file format.
+Fresh installs receive the bundled nodes automatically. On that map, admins with older server files
+see an update prompt. Declining hides the prompt for that admin, server, map and revision.
+**Tools → Node update available** remains available until an admin applies the update.
+Applying it backs up replaced routes to `data/background_npcs/presets/<map>/backups/`. It also backs up
+and clears the saved BGN graph if the bundled BGN nodes changed, so the new nodes can load.
+Reload the map to use the updated routes, taxi stops and traffic lights. When changing a bundled node
+file, increment the revision in its preset script.
+
 Old route files are converted automatically on load, so map packs made for older versions keep working.
 Unversioned routes and versions 1.0–1.2 are supported from `data/citizens_points/` and
 `data/background_npcs/nodes/` (`.dat` or `.json`). Loading leaves the original files intact.

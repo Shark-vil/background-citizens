@@ -616,6 +616,7 @@ Menu.AddPage('tools', {
   order = 1100,
   build = function(page)
     if Menu.IsAdmin() then QuickSettings(page) end
+    Menu.AddPresetUpdate(page)
     page:Section('#bgn.menu.section.server_routes')
     page:Button('#bgn.settings.general.cl_citizens_load_route', 'cl_citizens_load_route', {
       admin = true,
