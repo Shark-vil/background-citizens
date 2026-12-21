@@ -613,8 +613,8 @@ Source: `lua/background_npcs_core/api/sh_points.lua`.
 | Signature |
 |---|
 | `bgNPC.Points.Count()` |
-| `bgNPC.Points.GetAll(link_type)` |
-| `bgNPC.Points.GetInRadius(center, radius, link_type)` |
+| `bgNPC.Points.GetAll(link_type, actor)` |
+| `bgNPC.Points.GetInRadius(center, radius, link_type, actor)` |
 | `bgNPC.Points.GetRandom(center, radius, link_type)` |
 | `bgNPC.Points.GetClosestInRadius(center, radius, link_type)` |
 | `bgNPC.Points.GetDistantInRadius(center, radius, link_type)` |
@@ -631,6 +631,6 @@ Source: `lua/background_npcs_core/api/sh_points.lua`.
 - `Actors.Get`, `GetByUid`, `GetFirst` and nearest lookups can return nil. `GetAll`, type lists and NPC lists expose internal storage: do not mutate them.
 - `Config.GetActor` returns a cached resolved table or nil: copy before editing. After changing `bgNPC.cfg.actors`, call `Config.ClearCache`; existing actors keep their own copies.
 - `States.Register(name, group, callbacks)` registers behavior callbacks in each realm where executed. Execute AI callbacks on the server.
-- `Points` wraps the active navigation provider. Its useful graph/path data is server-side; use the navigation editor's synchronization for client route editing.
+- `Points` queries navigation on the server. An optional actor selects its routing policy for the calls described in [navigation](../systems/navigation.md#api-server). Client route editing uses the editor's synchronization.
 - `Statistics.Get` returns a count for a type, or a table without a type; `GetSum` returns the total. Client data arrives via network events.
 - `Modules.Get(name)` may return nil; availability depends on realm and load stage. A shared accessor does not make a server module available on the client.

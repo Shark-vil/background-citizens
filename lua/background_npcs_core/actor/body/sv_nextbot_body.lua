@@ -1,11 +1,10 @@
 ﻿--[[
 	NextBotBody: drives a bgn_nextbot entity (lua/entities/bgn_nextbot.lua).
-	The bot paths over the NavMesh by itself, so the actor gives it the goal, not node by node
-	(see bgNPC.Nav.BodyPathsItself).
+	The bot follows graph waypoints or plans its own NavMesh route, according to the actor's route.
 
 	Body choice: "bgn_actor_body npc|nextbot". The default is the regular game NPC, like in the old versions: other addons
 	(model replacers, ragdoll and death mods, Bio-Annihilation 2, Followers...) see only real NPCs (IsNPC, OnNPCKilled).
-	NextBot is opt-in and needs a loaded NavMesh and an HL2 class (npc_citizen, npc_metropolice, npc_combine_s).
+	NextBot is opt-in for npc_citizen, npc_metropolice and npc_combine_s.
 	The old value "auto" is the same as "npc".
 --]]
 local Body = bgNPC.Body
@@ -19,7 +18,7 @@ NextBotBody.SUPPORTED_CLASSES = {
 }
 
 local MOVE_AWAY_DISTANCE = 300
-local cvar_body = CreateConVar('bgn_actor_body', 'npc', {FCVAR_ARCHIVE}, 'Background NPCs: actor body (npc - regular game NPCs like the old versions, nextbot - smoother walking, needs a NavMesh; auto = npc)')
+local cvar_body = CreateConVar('bgn_actor_body', 'npc', {FCVAR_ARCHIVE}, 'Background NPCs: actor body (npc - regular game NPCs, nextbot - requires a movement network; auto = npc)')
 function NextBotBody:Init(actor, ent)
   Body.Init(self, actor, ent)
   ent:BGN_ResetHull() -- the spawner may have changed the model after Initialize
@@ -29,8 +28,10 @@ function NextBotBody:IsNextBot()
   return true
 end
 
-function NextBotBody:MoveTo(pos, run)
-  if IsValid(self.ent) then self.ent:BGN_MoveTo(pos, run) end
+function NextBotBody:MoveTo(pos, run, use_navmesh)
+  if not IsValid(self.ent) then return end
+  if use_navmesh == nil then use_navmesh = bgNPC.Nav.BodyPathsItself(self) end
+  self.ent:BGN_MoveTo(pos, run, use_navmesh)
 end
 
 function NextBotBody:StopMoving()
@@ -46,7 +47,7 @@ function NextBotBody:MoveAwayFromEnemy()
   if not IsValid(ent) or not IsValid(enemy) then return end
   local away = (ent:GetPos() - enemy:GetPos()):GetNormalized()
   away.z = 0
-  ent:BGN_MoveTo(ent:GetPos() + away * MOVE_AWAY_DISTANCE, true)
+  self:MoveTo(ent:GetPos() + away * MOVE_AWAY_DISTANCE, true)
 end
 
 function NextBotBody:Cower()
@@ -139,6 +140,6 @@ end
 -- @return string entity class to create for an actor of this NPC class
 function NextBotBody.ResolveClass(npc_class)
   if cvar_body:GetString() ~= 'nextbot' or not NextBotBody.SUPPORTED_CLASSES[npc_class] then return npc_class end
-  if not navmesh.IsLoaded() then return npc_class end
+  if not navmesh.IsLoaded() and (not bgNPC.Nav or bgNPC.Nav.Count() == 0) then return npc_class end
   return NextBotBody.CLASS
 end

@@ -3,7 +3,6 @@ local REPOSITION_PERIOD = 3
 local SLOT_REACHED_SQR = 50 ^ 2
 local SLOT_MOVED_SQR = 64 ^ 2
 local MELEE_STOP_SQR = 50 ^ 2
-local MELEE_ENGINE_DIST_SQR = 700 ^ 2
 local WANTED_FIGHT_DIST_SQR = 300 ^ 2 -- a wanted actor fights only this close (retreat turns to defense at 190)
 local WANTED_RETREAT_HEALTH = 0.5 -- ...and only below this share of max health
 local CAR_CHECK_PERIOD = 2
@@ -18,36 +17,30 @@ local function IsEnemyInVehicle(enemy)
   return enemy_actor ~= nil and enemy_actor:InVehicle()
 end
 
--- A melee fighter has to close in. A NextBot is steered at the enemy on every update; an HL2 NPC chases
--- by its own AI nearby, so only a far one is handled (by the ranged code below).
--- @return boolean true if handled
 local function ChaseMelee(actor, enemy)
   local body = actor:GetBody()
-  local dist_sqr = actor:GetPos():DistToSqr(enemy:GetPos())
-  if not body:IsNextBot() then return dist_sqr <= MELEE_ENGINE_DIST_SQR end
-  if actor:WalkDestinationExists() then actor:StopWalk() end
-  if dist_sqr > MELEE_STOP_SQR then
-    body:MoveTo(enemy:GetPos(), true)
-  elseif body:IsMoving() then
-    body:StopMoving()
+  local pos = enemy:GetPos()
+  if body:IsBusyInCombat() then return end
+  if actor:GetPos():DistToSqr(pos) <= MELEE_STOP_SQR then
+    if actor:WalkDestinationExists() then actor:StopWalk() end
+    return
   end
-  return true
+
+  local goal = actor:GetWalkPos()
+  if not goal or goal:DistToSqr(pos) >= SLOT_MOVED_SQR then actor:WalkToPos(pos, 'run') end
 end
 
--- Squad member (systems/sv_tactical_groups.lua): the body goes straight to the formation slot.
--- The actor walk would stop 150 units short (MOVEMENT_FINISHED_DIST), wider than the formation spacing.
+-- Squad members route to their formation slots as the formation moves.
 local function MoveToSlot(actor, data, slot)
-  local body = actor:GetBody()
-  if actor:WalkDestinationExists() then actor:StopWalk() end
   if actor:GetPos():DistToSqr(slot) <= SLOT_REACHED_SQR then
-    if data.slot then body:StopMoving() end
+    if data.slot then actor:StopWalk() end
     data.slot = nil
     return
   end
 
-  if data.slot and data.slot:DistToSqr(slot) < SLOT_MOVED_SQR and body:IsMoving() then return end
+  if data.slot and data.slot:DistToSqr(slot) < SLOT_MOVED_SQR and actor:WalkDestinationExists() then return end
   data.slot = slot
-  body:MoveTo(slot, true)
+  actor:WalkToPos(slot, 'run')
 end
 
 bgNPC.States.Register('defense', 'danger', {
@@ -160,7 +153,10 @@ bgNPC.States.Register('defense', 'danger', {
     end
 
     data.slot = nil
-    if actor:IsMeleeWeapon() and ChaseMelee(actor, enemy) then return end
+    if actor:IsMeleeWeapon() then
+      ChaseMelee(actor, enemy)
+      return
+    end
     if (data.next_move or 0) > now then return end
     data.next_move = now + REPOSITION_PERIOD
     local npc = actor:GetNPC()

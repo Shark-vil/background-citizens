@@ -4,7 +4,6 @@ local function Leave(actor)
   actor:SetState(actor:HasNoEnemies() and 'none' or actor:GetStateData().spot.resume, nil, true)
 end
 
--- The shared body API handles both NavMesh NextBots and engine NPC schedules.
 local function Reach(actor, pos)
   if actor:GetPos():DistToSqr(pos) <= 32 ^ 2 then
     actor:StopWalk()
@@ -12,12 +11,7 @@ local function Reach(actor, pos)
     return true
   end
 
-  if actor:GetPos():DistToSqr(pos) > 180 ^ 2 then
-    actor:WalkToPos(pos, 'run')
-  else
-    actor:StopWalk()
-    actor:GetBody():MoveTo(pos, true)
-  end
+  actor:WalkToPos(pos, 'run')
 end
 
 bgNPC.States.Register('hold_door', 'danger', {

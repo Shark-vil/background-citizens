@@ -43,18 +43,18 @@ function Points.Count()
 end
 
 -- @return table list of points (for the navmesh: a capped sample around the map origin)
-function Points.GetAll(link_type)
+function Points.GetAll(link_type, actor)
   local nav = Nav()
   if not nav then return {} end
-  return ToPoints(nav.GetAllPoints(link_type))
+  return ToPoints(nav.GetAllPoints(link_type, actor))
 end
 
-function Points.GetInRadius(center, radius, link_type)
+function Points.GetInRadius(center, radius, link_type, actor)
   Assert.Arg(1, center, 'vector', 'bgNPC.Points.GetInRadius')
   Assert.Arg(2, radius, 'number', 'bgNPC.Points.GetInRadius')
   local nav = Nav()
   if not nav then return {} end
-  return ToPoints(nav.GetPointsInRadius(center, radius, link_type))
+  return ToPoints(nav.GetPointsInRadius(center, radius, link_type, nil, actor))
 end
 
 -- @return Vector|nil random point (anywhere when center is nil)
@@ -191,17 +191,27 @@ end
 	@param end_pos vector
 	@param iteration_limit number|nil OUTDATED, ignored
 	@param link_type string|nil walk only over links of this type (graph providers)
-	@param actor table|nil the walking actor; bodies that path by themselves get the goal only
-	@return table list of positions (never empty)
+	@param actor table|nil selects the actor's route policy
+	@return table positions (empty if the actor's selected network cannot route)
+	@return boolean|nil whether a NextBot should use its engine NavMesh path follower
 --]]
 function Points.FindPath(start_pos, end_pos, iteration_limit, link_type, actor)
   Assert.Arg(1, start_pos, 'vector', 'bgNPC.Points.FindPath')
   Assert.Arg(2, end_pos, 'vector', 'bgNPC.Points.FindPath')
   Assert.Arg(4, link_type, 'string|nil', 'bgNPC.Points.FindPath')
-  if start_pos:DistToSqr(end_pos) <= DIRECT_DISTANCE_SQR and not IsWorldBetween(start_pos, end_pos) then return {end_pos} end
   local nav = Nav()
   if not nav then return {end_pos} end
-  if actor and nav.BodyPathsItself(actor.body) then return {end_pos} end
+  if actor then
+    local provider, filter, fallback = nav.GetActorRoute(actor, link_type)
+    if nav.BodyPathsItself(actor.body, provider) then return {end_pos}, true end
+    if provider:Count() > 0 then
+      local path = provider:FindPath(start_pos, end_pos, filter, true)
+      if not path and fallback then path = fallback:FindPath(start_pos, end_pos, nil, true) end
+      return path or {}, false
+    end
+    return GetPrimitivePath(start_pos, end_pos), false
+  end
+  if start_pos:DistToSqr(end_pos) <= DIRECT_DISTANCE_SQR and not IsWorldBetween(start_pos, end_pos) then return {end_pos} end
   local path = nav.FindPath(start_pos, end_pos, link_type)
   if not path and link_type then path = nav.FindPath(start_pos, end_pos, nil) end
   return path or GetPrimitivePath(start_pos, end_pos)

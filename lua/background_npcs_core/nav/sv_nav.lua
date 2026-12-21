@@ -1,14 +1,12 @@
 ﻿--[[
-	Navigation layer. One active provider answers every point / path query of the addon.
+	The active provider serves map queries and the editor. Actor routes can select a different provider.
 
 		navmesh    - the map's NavMesh (maps/<map>.nav), areas are the points
 		nodegraph  - the map's AI nodes (maps/graphs/<map>.ain)
 		custom     - our own node graph (data/background_npcs/graph/<map>.dat), made with the
 		             point editor or the generator; old route files are converted on load
 
-	Choice ("bgn_nav_provider auto"): a saved route file (custom graph or old format) always wins,
-	then navmesh, then nodegraph, then an empty custom graph (fill it with the generator).
-	The engine NavMesh generation is never triggered.
+	Auto prefers the custom graph, then the engine network suited to the actor's body.
 
 	Hooks:
 		BGN_NavProviderChanged(provider)  - after a provider was loaded
@@ -47,12 +45,11 @@ function Provider:GetRandomPoint(center, radius, link_type)
   return point
 end
 
--- @return table|nil list of Vectors from start to goal (excluding start)
+-- @return table|nil waypoints from entry to goal
 function Provider:FindPath(start_pos, goal_pos, link_type)
   return nil
 end
 
--- Can the body walk the whole way to a far point by itself (no waypoints needed)?
 function Provider:GetInfo()
   return {
     provider = self.name,
@@ -73,6 +70,25 @@ function Nav.RegisterProvider(name, cls)
 end
 
 local active = Provider()
+local map_providers = {}
+
+-- Cache alternative map networks, including load failures, until navigation is reloaded.
+local function GetMapProvider(name)
+  if active.name == name then return active end
+  if map_providers[name] ~= nil then return map_providers[name] or nil end
+  local cls = providers[name]
+  map_providers[name] = false
+  if not cls or not cls.IsAvailable() then return nil end
+  local provider = cls()
+  local ok, err = provider:Load()
+  if not ok then
+    bgNPC.Util.Warning('Navigation provider "' .. name .. '" failed: ' .. tostring(err))
+    return nil
+  end
+  map_providers[name] = provider
+  return provider
+end
+
 function Nav.GetProvider()
   return active
 end
@@ -81,14 +97,17 @@ function Nav.GetName()
   return active.name
 end
 
-local AUTO_ORDER = {'navmesh', 'nodegraph', 'custom'}
 -- @return string provider name
 function Nav.Resolve()
   local forced = cvar_provider:GetString()
   if providers[forced] and providers[forced].IsAvailable() then return forced end
   local custom = providers.custom
   if custom and custom.HasSavedRoute() then return 'custom' end
-  for _, name in ipairs(AUTO_ORDER) do
+  local body = GetConVar('bgn_actor_body')
+  local nextbot = body and body:GetString() == 'nextbot'
+  local preferred = nextbot and 'navmesh' or 'nodegraph'
+  local alternate = nextbot and 'nodegraph' or 'navmesh'
+  for _, name in ipairs({preferred, alternate}) do
     local cls = providers[name]
     if cls and cls.IsAvailable() then return name end
   end
@@ -123,6 +142,7 @@ function Nav.Load(name, graph)
   hook.Run('BGN_PreLoadRoutes', game.GetMap()) -- OUTDATED
   if bgNPC.NavGenerator then bgNPC.NavGenerator.Stop() end
   active = provider
+  map_providers = {}
   MsgN('[Background NPCs] Navigation: ' .. active.name .. ' (' .. active:Count() .. ' points)')
   hook.Run('BGN_NavProviderChanged', active)
   hook.Run('BGN_PostLoadRoutes', game.GetMap()) -- OUTDATED
@@ -143,12 +163,14 @@ function Nav.Count()
 end
 
 -- limit: the most points to return (navmesh caps the result, 64 by default)
-function Nav.GetPointsInRadius(center, radius, link_type, limit)
-  return active:GetPointsInRadius(center, radius, link_type, limit)
+function Nav.GetPointsInRadius(center, radius, link_type, limit, actor)
+  local provider = actor and Nav.GetActorRoute(actor) or active
+  return provider:GetPointsInRadius(center, radius, link_type, limit)
 end
 
-function Nav.GetAllPoints(link_type)
-  return active:GetAllPoints(link_type)
+function Nav.GetAllPoints(link_type, actor)
+  local provider = actor and Nav.GetActorRoute(actor) or active
+  return provider:GetAllPoints(link_type)
 end
 
 function Nav.GetRandomPoint(center, radius, link_type)
@@ -159,12 +181,43 @@ function Nav.FindPath(start_pos, goal_pos, link_type)
   return active:FindPath(start_pos, goal_pos, link_type)
 end
 
--- NextBot bodies path over the NavMesh themselves, whatever provider gives the points.
-function Nav.BodyPathsItself(body)
-  return body ~= nil and body:IsNextBot() and navmesh.IsLoaded()
+-- Returns the primary provider, link filter and optional pursuit fallback for this route.
+function Nav.GetActorRoute(actor, link_type)
+  local mode = cvar_provider:GetString()
+  if mode == 'navmesh' or mode == 'nodegraph' then
+    local forced = GetMapProvider(mode)
+    if forced and forced:Count() > 0 then return forced, link_type end
+  end
+
+  local nextbot = actor.body and actor.body:IsNextBot()
+  if active.name == 'custom' and (active:Count() > 0 or mode == 'custom') then
+    local group = actor:GetStateGroupName()
+    if group == 'calm' or group == 'none' then return active, 'walk' end
+    local pursuing = IsValid(actor.walkTarget) or not actor:HasNoEnemies() or IsValid(actor:GetTarget())
+    if pursuing and active:Count() > 0 then
+      if nextbot then
+        local mesh = GetMapProvider('navmesh')
+        if mesh then return mesh end
+      else
+        return active, nil, GetMapProvider('nodegraph')
+      end
+    end
+    return active
+  end
+
+  local preferred = GetMapProvider(nextbot and 'navmesh' or 'nodegraph')
+  if preferred and preferred:Count() > 0 then return preferred, link_type end
+  return active, link_type
 end
 
--- Does the map have a NavMesh (NextBot bodies need it)?
+-- Only a NextBot whose selected route uses the NavMesh delegates planning to PathFollower.
+function Nav.BodyPathsItself(body, provider)
+  if not body or not body:IsNextBot() then return false end
+  provider = provider or (body.actor and Nav.GetActorRoute(body.actor)) or active
+  return provider.name == 'navmesh' and navmesh.IsLoaded()
+end
+
+-- Does the map have a NavMesh?
 function Nav.HasNavMesh()
   return navmesh.IsLoaded()
 end

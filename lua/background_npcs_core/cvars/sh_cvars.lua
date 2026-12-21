@@ -209,7 +209,7 @@ bgNPC.CVars.Register('bgn_all_models_random', bgNPC.cvar.bgn_all_models_random, 
 bgNPC.CVars.Register('bgn_runtime_generator_grid_offset', bgNPC.cvar.bgn_runtime_generator_grid_offset, 'Offset between points for grid generation')
 -- Created by their systems on the server too (same defaults); registered here so the settings window can change them.
 bgNPC.CVars.Register('bgn_brain', bgNPC.cvar.bgn_brain, 'Background NPCs: actor brain type (fsm - the classic one, goap - smarter fights, auto - goap for armed actors)')
-bgNPC.CVars.Register('bgn_actor_body', bgNPC.cvar.bgn_actor_body, 'Background NPCs: actor body (npc - regular game NPCs like the old versions, nextbot - smoother walking, needs a NavMesh; auto = npc)')
+bgNPC.CVars.Register('bgn_actor_body', bgNPC.cvar.bgn_actor_body, 'Background NPCs: actor body (npc - regular game NPCs, nextbot - requires a movement network; auto = npc)')
 bgNPC.CVars.Register('bgn_fight_cooldown', bgNPC.cvar.bgn_fight_cooldown, 'Seconds after a skirmish starts during which actors nearby ignore calls to protect their own against another attacker (new events only; a player or a non-actor NPC/NextBot attacker is never blocked). Default 60, 0 - disabled.')
 bgNPC.CVars.Register('bgn_enemy_share_period', bgNPC.cvar.bgn_enemy_share_period, 'Every N seconds an actor that fights someone tells the teammates around it who see it about the enemy. 0 - disabled.')
 bgNPC.CVars.Register('bgn_nextbot_jump', bgNPC.cvar.bgn_nextbot_jump, 'NextBot actors jump when stuck and when a car hits them. 1 - enabled, 0 - disabled (they unstick by teleport instead).')

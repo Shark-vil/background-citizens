@@ -1,13 +1,19 @@
 # Navigation
 
-Actors move with the help of one **navigation provider**, chosen per map (`bgNPC.Nav`, server only).
+| Movement source | Pedestrian routing on the server |
+|---|---|
+| **Auto** | An available BGN graph takes priority. Without one, NPCs prefer the map's HL2 nodegraph and NextBots prefer its NavMesh. If the preferred network is unavailable, the other map network can supply routes. With neither, the runtime generator can populate a custom graph. |
+| **Custom** | Use the BGN graph from a route file, duplication or runtime generator. |
+| **Navmesh** / **Nodegraph** | Use the selected map network exclusively when available. |
 
-| Provider | Data | Used when |
-|---|---|---|
-| `custom` | own node graph, `data/background_npcs/graph/<map>.dat` | a route file (or an old route file) exists for the map |
-| `navmesh` | the map's NavMesh | the map ships a NavMesh |
-| `nodegraph` | the map's `maps/graphs/<map>.ain` | no NavMesh, but the map has an HL2 node graph |
-| `custom` (empty) | generated at runtime | none of the above |
+With BGN active in **Auto** or **Custom**, calm actors follow red `walk` links. Other state groups
+can traverse all BGN links. While pursuing an enemy or another target, NextBots use NavMesh if available.
+NPCs try the BGN route first and try the map's nodegraph if the BGN graph cannot reach the target.
+Actors can join or leave a graph at a visible waypoint for a destination off the graph. A failed
+calm route has no untyped shortcut. Engine NPCs use their ordinary schedules to reach each waypoint.
+
+The active provider in `bgn_nav_info` is the map source used for point queries and the editor. An
+individual actor can select another provider under the rules above.
 
 The addon never starts the engine's NavMesh generation.
 
@@ -60,8 +66,8 @@ SERVER spawn and recycling clearance use the body's hull against actual solid co
 ## Editing routes
 
 The **Point editor** tool edits the custom graph: create points, link them ("walk" links), remove them,
-then save with the panel button (`cl_citizens_save_route`). The **Path finder** tool shows the path an actor
-would take between two points.
+then save with the panel button (`cl_citizens_save_route`). The **Path finder** tool previews a walking route
+between two points using the active map provider.
 
 ## API (server)
 
@@ -69,12 +75,17 @@ would take between two points.
 bgNPC.Points.Count()
 bgNPC.Points.GetInRadius(center, radius, link_type)   -- point objects with :GetPos()
 bgNPC.Points.GetRandom(center, radius, link_type)
-bgNPC.Points.FindPath(start_pos, end_pos, nil, link_type, actor) -- list of Vector, never empty
+bgNPC.Points.FindPath(start_pos, end_pos, nil, link_type, actor) -- positions, use_navmesh
 bgNPC.Nav.GetProvider()   -- the active provider
 bgNPC.Nav.GetInfo()       -- { provider, points, links, source }
 ```
 
 `bgNPC.NodeGraph` is the graph class behind the custom provider (spatial hash, typed links, A*).
+
+With an actor, `Points.FindPath` returns an empty list if its available network cannot route. The second
+result is true when the NextBot should plan over NavMesh itself. Omit the actor to query the active map
+provider with the compatibility fallback. `Points.GetAll` and `Points.GetInRadius` also accept an optional
+actor as their last argument to sample that actor's provider.
 
 `Points.GetRandom` returns a Vector or nil when there are no suitable points; an empty graph radius query
 does not fall back to another part of the map. NavMesh samples use the loaded list of areas, not a guessed

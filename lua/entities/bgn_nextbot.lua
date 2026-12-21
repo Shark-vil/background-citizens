@@ -1,10 +1,10 @@
 ﻿--[[
-	bgn_nextbot: NextBot actor body for maps with a NavMesh (HL2 human, metropolice and combine models).
+	bgn_nextbot: NextBot actor body for HL2 human, metropolice and combine models.
 	Driven by bgNPC.NextBotBody (actor/body/sv_nextbot_body.lua); has no AI of its own except combat:
 	it shoots or hits the enemy the body gave it.
 
-	Movement: PathFollower on the NavMesh, doors are opened on the way, stuck handling (jump, then teleport
-	to the next path point). Weapons: a real HL2 weapon entity bonemerged to the hand (players can't pick it up),
+	Movement: graph waypoints or NavMesh PathFollower, with door opening on both.
+	NavMesh movement also handles stuck recovery. Weapons: a real HL2 weapon entity bonemerged to the hand,
 	shots are FireBullets from the bot with per-weapon stats.
 --]]
 AddCSLuaFile()
@@ -283,12 +283,15 @@ function ENT:BGN_ResetHull()
   self:SetSolidMask(MASK_NPCSOLID)
 end
 
-function ENT:BGN_MoveTo(pos, run)
+function ENT:BGN_MoveTo(pos, run, use_navmesh)
   self.move_run = run or false
-  if self.move_goal and self.move_goal:DistToSqr(pos) < 100 then return end
+  if self.move_navmesh == use_navmesh and self.move_goal and self.move_goal:DistToSqr(pos) < 100 then return end
   self.move_goal = pos
+  self.move_navmesh = use_navmesh
   self.path_dirty = true
   self.progress_pos = nil -- standing before a new goal is not a lack of progress
+  self.stuck_since, self.sidestep_until = nil, nil
+  self.loco:ClearStuck()
 end
 
 function ENT:BGN_Stop()
@@ -525,7 +528,7 @@ function ENT:StepOutOfLine(enemy)
   dir.z = 0
   dir:Normalize()
   local side = Vector(-dir.y, dir.x, 0) * (math.random(2) == 1 and LOF_STEP_DIST or -LOF_STEP_DIST)
-  self:BGN_MoveTo(self:GetPos() + side, true)
+  self:BGN_MoveTo(self:GetPos() + side, true, self.move_navmesh)
 end
 
 function ENT:Attack(enemy, stats)
@@ -796,14 +799,23 @@ function ENT:RunBehaviour()
     local goal = self.move_goal
     if goal and not IsValid(self:GetParent()) and not self:GetNW2Bool('bgn_vehicle_entered') and not self.sequence_lock then
       self.loco:SetDesiredSpeed(self.move_run and RUN_SPEED or WALK_SPEED)
-      if self.path_dirty or not path:IsValid() or path:GetAge() > REPATH_PERIOD then
+      if self.move_navmesh and (self.path_dirty or not path:IsValid() or path:GetAge() > REPATH_PERIOD) then
         self.path_dirty = false
         path:Compute(self, goal)
         self.next_path_update = 0
         if not path:IsValid() then self.move_goal = nil end
       end
 
-      if (self.sidestep_until or 0) > CurTime() then
+      if not self.move_navmesh then
+        if self.path_dirty then
+          self.path_dirty = false
+          path:Invalidate()
+        end
+        -- Graph providers give us individual segments. A NavMesh path here could cut across the graph.
+        self.loco:Approach(goal, 1)
+        self.loco:FaceTowards(goal)
+        self:AimWhileMoving()
+      elseif (self.sidestep_until or 0) > CurTime() then
         self.loco:Approach(self.sidestep_pos, 1)
       elseif path:IsValid() then
         -- PathFollower:Update hull-traces the world: every tick for every bot costs most of the frame on maps with
@@ -825,13 +837,12 @@ function ENT:RunBehaviour()
           self.stuck_since = nil
         end
 
-        if CurTime() >= next_door_check then
-          next_door_check = CurTime() + DOOR_CHECK_PERIOD
-          self:OpenDoorsAhead()
-        end
-
-        if self:GetPos():DistToSqr(goal) <= GOAL_TOLERANCE * GOAL_TOLERANCE then self.move_goal = nil end
       end
+      if CurTime() >= next_door_check then
+        next_door_check = CurTime() + DOOR_CHECK_PERIOD
+        self:OpenDoorsAhead()
+      end
+      if self:GetPos():DistToSqr(goal) <= GOAL_TOLERANCE ^ 2 then self.move_goal = nil end
     end
 
     coroutine.yield()

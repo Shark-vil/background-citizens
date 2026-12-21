@@ -19,10 +19,10 @@ end
 local function GetNextMovePosition(actor)
   local npc_pos = actor:GetPos()
   local dist = GetRandomFoundPointDistance()
-  local points = bgNPC.Points.GetInRadius(npc_pos, dist, 'walk')
-  if not points or #points == 0 then points = bgNPC.Points.GetAll('walk') end
-  if not points or #points == 0 then points = bgNPC.Points.GetAll() end
-  if not points or #points == 0 then
+  local points = bgNPC.Points.GetInRadius(npc_pos, dist, 'walk', actor)
+  if #points == 0 then points = bgNPC.Points.GetAll('walk', actor) end
+  if #points == 0 then
+    if bgNPC.Nav.GetActorRoute(actor):Count() > 0 then return end
     local dist_x = math.random(250, 1000)
     local dist_y = math.random(250, 1000)
     if Chance(50) then dist_x = -dist_x end

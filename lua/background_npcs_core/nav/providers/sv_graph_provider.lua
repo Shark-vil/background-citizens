@@ -53,7 +53,7 @@ function GraphProvider:GetRandomPoint(center, radius, link_type)
 end
 
 -- The nearest few nodes that can be reached in a straight line from pos.
-local function FindEntryNode(graph, pos, link_type)
+local function FindEntryNode(graph, pos, link_type, constrained)
   local candidates = {}
   graph:ForEachInRadius(pos, START_SEARCH_RADIUS, function(id, _, dist_sqr)
     if link_type == nil or graph:HasLinks(id, link_type) then
@@ -69,14 +69,19 @@ local function FindEntryNode(graph, pos, link_type)
     local id = candidates[i].id
     if not IsWorldBetween(pos, graph:GetPos(id)) then return id end
   end
-  return candidates[1] and candidates[1].id
+  if not constrained then return candidates[1] and candidates[1].id end
 end
 
-function GraphProvider:FindPath(start_pos, goal_pos, link_type)
+-- Actor routes keep every graph waypoint and require visible entry and exit connections.
+function GraphProvider:FindPath(start_pos, goal_pos, link_type, constrained)
   local graph = self.graph
   if graph:Count() == 0 then return nil end
-  local start_id = FindEntryNode(graph, start_pos, link_type)
-  local goal_id = FindEntryNode(graph, goal_pos, link_type)
+  if constrained and link_type then
+    local exact_goal = graph:FindNearest(goal_pos, 1)
+    if exact_goal and not graph:HasLinks(exact_goal, link_type) then return nil end
+  end
+  local start_id = FindEntryNode(graph, start_pos, link_type, constrained)
+  local goal_id = FindEntryNode(graph, goal_pos, link_type, constrained)
   if not start_id or not goal_id then return nil end
   local ids = graph:FindPath(start_id, goal_id, link_type)
   if not ids then return nil end
@@ -85,7 +90,8 @@ function GraphProvider:FindPath(start_pos, goal_pos, link_type)
     path[i] = graph:GetPos(ids[i])
   end
 
-  path[#path + 1] = goal_pos
+  if path[#path] ~= goal_pos then path[#path + 1] = goal_pos end
+  if constrained then return path end
   -- Skip leading nodes the actor can already walk past in a straight line.
   while #path > 1 and not IsWorldBetween(start_pos, path[2]) and start_pos:DistToSqr(path[2]) < 250000 do
     table.remove(path, 1)

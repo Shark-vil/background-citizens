@@ -2,6 +2,9 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+Calm actors follow red walk links on BGN routes. Auto prefers BGN, explicit map sources take
+precedence when selected, and pursuit routing uses the actor's body type. See [navigation](systems/navigation.md).
+
 Witnesses treat player run-overs like weapon attacks. Ordinary NPC collisions draw only a local police response when an officer sees the driver and the victim is clear of wanted status. See [vehicles](systems/vehicles.md).
 
 Glide taxis can cross a straight road at low speed to reach a nearby stop on the opposite side.

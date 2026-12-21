@@ -25,7 +25,6 @@ local MOVEMENT_PERIODS = {
 local LOD_PERIOD = 1
 local ENEMIES_PERIOD = 1
 local TARGETS_PERIOD = 5
-local PATH_REBUILD_PERIOD = 10
 local VEHICLE_PATH_REBUILD_PERIOD = 5
 local cvar_near_radius = CreateConVar('bgn_lod_near_radius', '2500', {FCVAR_ARCHIVE}, 'Background NPCs: actors closer than this to a player get full updates', 0)
 local cvar_dormant_radius = GetConVar('bgn_disable_logic_radius')
@@ -71,18 +70,11 @@ local function SetLOD(actor, lod)
   hook.Run('BGN_ActorLODChanged', actor, lod)
 end
 
-local function RebuildFollowPath(actor, now)
+local function RebuildVehicleFollowPath(actor, now)
   local target = actor.walkTarget
-  if not IsValid(target) or actor.walkUpdatePathDelay > now then return end
-  if actor:InVehicle() then
-    actor:WalkToTarget(target)
-    actor.walkUpdatePathDelay = now + VEHICLE_PATH_REBUILD_PERIOD
-    return
-  end
-
-  local path = bgNPC.Points.FindPath(actor:GetPos(), target:GetPos(), nil, actor.pathType, actor)
-  if #path ~= 0 then actor.walkPath = path end
-  actor.walkUpdatePathDelay = now + PATH_REBUILD_PERIOD
+  if not IsValid(target) or actor.walkUpdatePathDelay > now or not actor:InVehicle() then return end
+  actor:WalkToTarget(target)
+  actor.walkUpdatePathDelay = now + VEHICLE_PATH_REBUILD_PERIOD
 end
 
 local function UpdateActor(actor, now, players)
@@ -114,10 +106,9 @@ local function UpdateActor(actor, now, players)
     actor:RecalculationTargets()
   end
 
-  -- Node arrival radius is 150 units, so a walker covers at most ~50 units between movement updates.
   if not actor.logic_paused and (actor.next_movement or 0) <= now then
     actor.next_movement = now + MOVEMENT_PERIODS[lod]
-    RebuildFollowPath(actor, now)
+    RebuildVehicleFollowPath(actor, now)
     actor:UpdateMovement()
   end
 
