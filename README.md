@@ -23,7 +23,7 @@ Background work uses a shared scheduler with a per-tick budget. Spawning, visibi
 ### **Assignment**
 This addon can rather be considered a base for development. There is basic functionality here, but if you are a developer, you can fairly easily extend the system to suit your conditions and for any gamemode.
 
-## Current code: 2.7.1-pre.1
+## Current code: 2.7.1-pre.2
 
 The repository includes changes after tag 2.3.0: stable vehicle occupants, traffic recovery, gang rosters and pack walking, medic verdicts and corpse handling, policing and spawn fixes. See the [version history](docs/history.md) for release boundaries and the [architecture](docs/architecture.md) for files, loading and subsystem relationships. The current defaults are engine NPC bodies and FSM; NextBot bodies and GOAP are optional. SLibrary is no longer required.
 

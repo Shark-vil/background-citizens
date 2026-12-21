@@ -1,6 +1,6 @@
 # Project architecture
 
-This describes the local changes based on `dev` at `22fce74f` (**2.7.1-pre.1**). The tag of the same name points to `88ffa48c`. See [history](history.md) for release boundaries and the [previous audit](core-audit.md) for transport and lifecycle contracts. Workshop publication is unverified.
+This describes the local changes based on `dev` at `22fce74f` (**2.7.1-pre.2**). The tag of the same name points to `88ffa48c`. See [history](history.md) for release boundaries and the [previous audit](core-audit.md) for transport and lifecycle contracts. Workshop publication is unverified.
 
 ## Runtime boundaries
 

@@ -2,7 +2,7 @@
 
 [Spawn Area](systems/menu.md#spawn-area) saves selected corners with **Create zone** and assigns an available name if the field is empty. The tool also adds tag filters, colored zones, type exceptions, population targets and combat controls. [Map duplications and Workshop packs](systems/navigation.md#console) now include saved zones alongside BGN nodes, seat positions and DV waypoints.
 
-The local prerelease is **2.7.1-pre.1**.
+The local prerelease is **2.7.1-pre.2**.
 
 Medics and bandits use the same spawn danger system. Custom actor types can join or define a group with `spawn_danger`. [Actor config](tutorials/Actor-Config-Settings.md#spawn_danger)
 
