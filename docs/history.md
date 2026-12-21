@@ -2,6 +2,9 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+[Scenic presets](systems/scenic.md) drop the medic's kneeling transition and the cheer that resets the
+actor's step. During a wall search the officer stands closer, and the scene requires both participants.
+
 [Wanted status](systems/wanted.md) and police pursuit now use the player's engine life state so a living player at 0 HP can remain wanted.
 
 Armed [NextBots](systems/brains.md#bodies) can shoot at steep angles. In defense they stop following their route while a high target is visible and within firearm range.
