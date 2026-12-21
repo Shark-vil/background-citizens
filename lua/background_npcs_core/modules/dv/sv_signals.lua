@@ -90,14 +90,7 @@ local function Report(driver)
     if not officer or not officer:HasTeam('police') or officer:GetNPC() == driver then continue end
     if officer:HasEnemy(driver) or not bgNPC.Combat.CanWitness(officer, driver, true) then continue end
     if driver:IsPlayer() and officer:HasTeam(driver) then continue end
-    officer.traffic_offenders = officer.traffic_offenders or {}
-    officer.traffic_offenders[driver] = true
-    officer:AddEnemy(driver)
-    if not officer:HasEnemy(driver) then
-      officer.traffic_offenders[driver] = nil
-    elseif officer:EqualStateGroup('calm') then
-      officer:SetState('defense')
-    end
+    bgNPC.Combat.PursueTrafficOffender(officer, driver)
   end
 end
 

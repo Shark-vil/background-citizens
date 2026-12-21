@@ -12,7 +12,7 @@ end
 
 -- The enemy reaches a teammate: a calm one reacts first, the blocked flag is only fresh for an actor asked just now.
 local function Warn(other, enemy, source_npc)
-  if enemy.bgn_traffic_hit and not other:HasTeam('police') and bgNPC.Combat.IsOrdinaryDriver(enemy) then return end
+  if enemy.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(enemy) then return end
   local asked = other:EqualStateGroup('calm')
   if asked then
     other:RemoveAllTargets()
@@ -34,6 +34,7 @@ local function Share(source)
   for i = 1, source.enemies_count do
     local enemy = source.enemies[i]
     if source.traffic_offenders and source.traffic_offenders[enemy] then continue end
+    if IsValid(enemy) and enemy.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(enemy) then continue end
     -- Police and gangs share known threats even before the enemy attacks again.
     if IsValid(enemy) and enemy:Health() > 0 and not source:HasTeam(enemy) and (gang or source:HasTeam('police') or bgNPC.Combat.IsFighting(enemy)) then enemies[#enemies + 1] = enemy end
   end

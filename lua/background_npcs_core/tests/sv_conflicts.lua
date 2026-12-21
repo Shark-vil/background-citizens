@@ -609,29 +609,45 @@ bgNPC.Test.Add('conflicts.help_sees_caller', function(check)
   ally.state = 'calling_police'
   w.bgNPC.Actor.CallForHelp(source, enemy)
   check(ally.state == 'calling_police' and ally:HasEnemy(enemy), 'help adds threat knowledge without interrupting an active call')
+
+  local officer = w.Actor({residents = true, police = true})
+  enemy.bgn_traffic_hit = true
+  w.bgNPC.Actor.CallForHelp(source, enemy)
+  check(not officer:HasEnemy(enemy), 'a help call cannot report an ordinary collision to an officer')
 end)
 
 bgNPC.Test.Add('conflicts.traffic_witnesses', function(check)
-  local function Incident(kills, wanted, kind)
+  local function Incident(driver_kind, kills, wanted_driver, wanted_victim, kind, expected_police, expected_crowd)
     local w, _, _, suspects = World()
     w.Load('actor/events/sv_damage_reaction.lua')
-    local driver, car = w.Entity('player'), w.Entity('car')
-    driver.kills, suspects[driver], car.IsGlideVehicle = kills, wanted, true
-    local victim = w.Actor({residents = true})
+    local driver = driver_kind == 'player' and w.Entity('player') or w.Actor({bandits = true}, 'seated').npc
+    local car = w.Entity('car')
+    driver.kills, suspects[driver], car.IsGlideVehicle = kills, wanted_driver, true
+    function car:GetDriver() return driver end
+    local victim = w.Actor(wanted_victim and {offenders = true} or {residents = true})
+    suspects[victim.npc] = wanted_victim
     local witness = w.Actor({residents = true})
     local police = w.Actor({police = true, residents = true})
-    w.hook.Run('PostEntityTakeDamage', victim.npc, w.Damage(driver, 10, kind, car), true)
-    check(police:HasEnemy(driver), 'police still witness the incident')
-    local reacted = witness:HasEnemy(driver)
+    local hidden = w.Actor({police = true, residents = true})
+    local blocked = w.Actor({police = true, residents = true})
+    w.bgNPC.Vision.HasLineOfSight = function(observer) return observer ~= hidden.npc end
+    w.hook.Add('BGN_PreDamageToAnotherActor', 'test', function(officer) if officer == blocked then return true end end)
+    local attacker = kind == DMG_BULLET and driver or car
+    w.hook.Run('PostEntityTakeDamage', victim.npc, w.Damage(attacker, 10, kind, car), true)
+    check((police:HasEnemy(driver) == true) == expected_police, 'only a witnessed offense makes the driver a police enemy')
+    check(not hidden:HasEnemy(driver), 'police behind a wall do not acquire the driver')
+    check(not blocked:HasEnemy(driver), 'witness hooks can veto a traffic pursuit')
+    check((witness:HasEnemy(driver) == true) == expected_crowd, 'the crowd follows the driver and incident rules')
     w.hook.Run('EntityFireBullets', driver)
     check(not driver.bgn_traffic_hit, 'gunfire clears the collision flag for shared reports')
-    return reacted
   end
 
-  check(not Incident(3, false, DMG_CRUSH), 'ordinary collision leaves witnesses calm')
-  check(Incident(4, false, DMG_VEHICLE), 'four kills trigger normal reactions')
-  check(Incident(0, true, DMG_CRUSH), 'wanted driver triggers normal reactions')
-  check(Incident(0, false, DMG_BULLET), 'gunfire still triggers normal reactions')
+  Incident('npc', 4, false, false, DMG_CRUSH, true, false)
+  Incident('npc', 5, false, false, DMG_VEHICLE, true, false)
+  Incident('npc', 0, true, false, DMG_CRUSH, true, true)
+  Incident('npc', 0, false, true, DMG_VEHICLE, false, false)
+  Incident('player', 0, false, false, DMG_CRUSH, true, true)
+  Incident('player', 0, false, false, DMG_BULLET, true, true)
 end)
 
 bgNPC.Test.Add('conflicts.damage_witnesses', function(check)

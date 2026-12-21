@@ -21,7 +21,7 @@ Run gameplay changes on SERVER. Many methods are declared in sh_ files for compa
 
 ## Actor
 
-`bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)` resolves a valid siege payload owner from the attacker, falling back to the optional inflictor, then resolves a driven vehicle to its driver. Without a valid owner or vehicle conversion it returns the supplied attacker; an engine `IsVehicle()` entity without a valid driver returns nil. Existing one-argument calls remain valid. Damage handlers pass both entities before team/protection checks. Source: `api/sv_combat.lua`.
+`bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)` resolves a valid siege payload owner from the attacker, falling back to the optional inflictor. It then resolves a BGN vehicle, a native vehicle, or a Glide or simfphys car with `GetDriver()` to its driver. A `GetDriver()` lookup without a valid driver returns nil. Without a valid owner or an applicable vehicle lookup, it returns the supplied attacker. Existing one-argument calls remain valid. Damage handlers pass both entities before team/protection checks. Source: `api/sv_combat.lua`.
 
 ### ShareEnemyMemory
 

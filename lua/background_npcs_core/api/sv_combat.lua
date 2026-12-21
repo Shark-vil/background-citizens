@@ -50,7 +50,20 @@ end
 
 -- Recheck on delayed reports because a killing hit can change the driver's wanted status.
 function Combat.IsOrdinaryDriver(driver)
-  return bgNPC.Statistics.GetSum(driver) < 4 and not Modules.Get('wanted'):HasWanted(driver)
+  return not driver:IsPlayer() and not Modules.Get('wanted'):HasWanted(driver)
+end
+
+-- A witnessed traffic offense can make the driver hostile to this officer alone.
+function Combat.PursueTrafficOffender(officer, driver, reaction)
+  if officer:HasEnemy(driver) then return end
+  officer.traffic_offenders = officer.traffic_offenders or {}
+  officer.traffic_offenders[driver] = true
+  officer:AddEnemy(driver, reaction)
+  if not officer:HasEnemy(driver) then
+    officer.traffic_offenders[driver] = nil
+  elseif officer:EqualStateGroup('calm') then
+    officer:SetState(reaction or 'defense')
+  end
 end
 
 local function RecordKill(victim, attacker, inflictor)
@@ -100,7 +113,7 @@ end)
 
 hook.Add('EntityFireBullets', 'BGN_PoliceLastAttack', function(shooter)
   shooter = Combat.ResolveVehicleAttacker(shooter)
-  if IsValid(shooter) and (shooter:IsPlayer() or shooter:IsNPC() or shooter:IsNextBot()) then
+  if Combat.IsAttacker(shooter) then
     shooter.bgn_last_attack = CurTime()
     shooter.bgn_traffic_hit = nil
   end
@@ -229,7 +242,7 @@ function Combat.ResolveVehicleAttacker(attacker, inflictor)
   local provider = BGN_VEHICLE and IsValid(attacker) and BGN_VEHICLE:GetVehicleProvider(attacker)
   local driver = provider and provider:GetDriver()
   if driver and IsValid(driver:GetNPC()) then return driver:GetNPC() end
-  if IsValid(attacker) and attacker:IsVehicle() then
+  if IsCar(attacker) and attacker.GetDriver then
     attacker = attacker:GetDriver()
     if not IsValid(attacker) then return end
   end

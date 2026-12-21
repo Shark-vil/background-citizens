@@ -66,9 +66,12 @@ local function ConfirmDamage(target, attacker, amount, inflictor, damage)
   if actor and actor:HasState('brawl') and actor:GetStateData().enemy == attacker then return end
   ASSET:RecordDamage(attacker, target)
   if bgNPC.Modes.IsFriend() and (attacker:IsPlayer() or target:IsPlayer()) then return end
-  bgNPC.Modules.Get('player_arrest'):RecordDamage(attacker, target)
   -- Later help calls and police reports must follow the same rule as direct witnesses.
-  attacker.bgn_traffic_hit = damage and bgNPC.Combat.IsTrafficHit(target, damage) or nil
+  local combat = bgNPC.Combat
+  attacker.bgn_traffic_hit = not attacker:IsPlayer() and damage and combat.IsTrafficHit(target, damage) or nil
+  if not attacker.bgn_traffic_hit or not combat.IsOrdinaryDriver(attacker) then
+    bgNPC.Modules.Get('player_arrest'):RecordDamage(attacker, target)
+  end
   hook.Run('BGN_ConfirmedDamage', attacker, target, amount)
 end
 

@@ -43,7 +43,12 @@ hook.Add('BGN_TakeDamageFromNPC', 'BGN_NPCDamageReaction', function(attacker, ta
       if ActorTarget:HasTeam(ActorAttacker) then
         ActorTarget:RemoveEnemy(attacker)
         ActorAttacker:RemoveEnemy(target)
-        -- nil lets the damage through without a reaction
+        -- Witnesses can see the collision even when team protection prevents health damage.
+        local combat = bgNPC.Combat
+        if dmginfo:GetDamage() > 0 and combat.IsTrafficHit(target, dmginfo) and combat.IsOrdinaryDriver(attacker) then
+          combat.ReactToTrafficHit(attacker, target)
+        end
+
         if not cvar_team_damage:GetBool() then return true end
         return
       end

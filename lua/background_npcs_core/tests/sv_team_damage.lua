@@ -232,6 +232,7 @@ local function World()
   w.Load('systems/arrest/sv_arrest.lua')
   w.Load('systems/wanted/sh_wanted_class.lua')
   w.Load('systems/sv_first_attacker_found.lua')
+  w.Load('actor/events/sv_damage_reaction.lua')
   w.Load('actor/events/sv_self_damage.lua')
   w.Load('brain/fsm/states/sv_calling_police.lua')
   w.Load('systems/wanted/sv_wanted_actions.lua')
@@ -589,6 +590,19 @@ bgNPC.Test.Add('teams.ramming_police_on_foot_keeps_the_driver_allied', function(
   end
 
   check(driver:HasTeam('residents') and not driver:HasTeam('offenders') and police:HasNoEnemies(), 'repeated vehicle ramming of an officer never makes the driver hostile')
+end)
+
+bgNPC.Test.Add('teams.traffic_witness_enforces_friendly_impact_locally', function(check)
+  local w = World()
+  local driver, victim, witness = w.Actor({'residents'}), w.Actor({'residents'}), w.Actor({'residents'})
+  local officer, hidden = w.Actor({'residents', 'police'}), w.Actor({'residents', 'police'})
+  w.bgNPC.Vision.HasLineOfSight = function(observer) return observer ~= hidden.npc end
+  local car = w.Car(driver)
+  local blocked = w.hook.Run('EntityTakeDamage', victim.npc, w.Damage(car, DMG_VEHICLE, car))
+  check(blocked == true and victim:HasNoEnemies(), 'team protection still prevents damage and retaliation')
+  check(officer:HasEnemy(driver.npc) and officer.traffic_offenders[driver.npc], 'the officer can pursue an allied driver after witnessing the impact')
+  check(hidden:HasNoEnemies() and witness:HasNoEnemies(), 'obstructed officers and civilian witnesses stay out of the incident')
+  check(driver:HasTeam('residents') and not w.modules.wanted:HasWanted(driver.npc), 'the pursuit remains local to the officer')
 end)
 
 bgNPC.Test.Add('teams.friendly_police_hits_do_not_execute_a_seated_citizen', function(check)

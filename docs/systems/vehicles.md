@@ -34,7 +34,9 @@ After 30 seconds blocked near the same waypoint, even a queued driver can attemp
 
 For player-driven and DV vehicles, the server checks NextBot impacts against the swept vehicle bounds. Below 150 units/s an embedded BGN NextBot uses the same grounded clearance checks as a passenger leaving the car. If both sides are blocked it retries after half a second.
 
-When a vehicle hits an NPC or NextBot, police can still investigate. Other witnesses stay calm unless the driver is wanted or has at least four recorded kills. This also applies to reports from nearby actors and to witnesses who only saw the death. The victim keeps its own damage reaction.
+When a player runs over an NPC or NextBot who never attacked them, witnesses react as they would to weapon damage, including a fatal hit. The ordinary self-defense rules still apply.
+
+When an NPC driver hits an NPC or NextBot and neither is wanted, only nearby police who have a clear line of sight to the driver respond as witnesses. They can pursue the driver locally even when team protection prevents damage. An NPC driver who is clear of wanted status and hits a wanted NPC does not start a new traffic pursuit. Wanted NPC drivers use the standard witness reactions. Victims keep their own damage reactions.
 
 Actors inside a Rhino take no damage while its chassis has health. Damage to the tank itself still applies.
 

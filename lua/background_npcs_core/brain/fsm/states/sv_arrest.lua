@@ -30,6 +30,7 @@ end)
 
 hook.Add('BGN_ConfirmedDamage', 'BGN_PlayerArrest', function(attacker, target)
   if not GetConVar('bgn_arrest_mode'):GetBool() then return end
+  if attacker.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(attacker) then return end
   if WantedModule:HasWanted(attacker) then return end
   local TargetActor = bgNPC.Actors.Get(target)
   local AttackerActor = bgNPC.Actors.Get(attacker)

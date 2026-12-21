@@ -40,7 +40,7 @@ bgNPC.Test.Add('traffic.signal_clearance_and_witness', function(check)
       DVCars = {provider},
       Vision = {CarOf = function() return car end},
       Modes = {IsPeaceful = function() return false end, IsFriend = function() return false end},
-      Combat = {CanWitness = function() return visible end}
+      Combat = {}
     },
     DecentVehicleDestination = {Waypoints = {from, line, exit}, TrafficLights = {phase}},
     hook = {Add = function() end},
@@ -50,6 +50,8 @@ bgNPC.Test.Add('traffic.signal_clearance_and_witness', function(check)
     GetConVar = function() return {GetBool = function() return true end} end,
     CurTime = function() return now end
   }, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/api/sv_combat.lua')), env)()
+  env.bgNPC.Combat.CanWitness = function() return visible end
   setfenv(assert(CompileFile('background_npcs_core/modules/dv/sv_signals.lua')), env)()
   env.bgNPC.VehicleSignals.Attach(ai)
   check(not ai:AtTrafficLight(), 'enough yellow time to clear the junction')

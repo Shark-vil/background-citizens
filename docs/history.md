@@ -2,6 +2,8 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+Witnesses treat player run-overs like weapon attacks. Ordinary NPC collisions draw only a local police response when an officer sees the driver and the victim is clear of wanted status. See [vehicles](systems/vehicles.md).
+
 Glide taxis can cross a straight road at low speed to reach a nearby stop on the opposite side.
 
 Summoned Glide taxis can recover from a prolonged stall by advancing to a clear, hidden point on their route.
