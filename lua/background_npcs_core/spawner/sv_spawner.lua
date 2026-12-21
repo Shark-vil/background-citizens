@@ -26,17 +26,58 @@ local BODY_POINTS = {
 -- Covered only when the ray stops at least this far short of the point: a hit right at it
 -- (a curb, a railing, the floor edge) still leaves the body in sight.
 local SPAWN_COVER_SQR = 40 ^ 2
--- Is the point behind cover from the player's eyes. The player's own car is ignored: from the driver's seat
--- every ray hit the car body and every spot in front of the windshield counted as hidden.
-function bgNPC.IsPointHiddenFrom(ply, point)
-  local car = ply:GetVehicle()
+-- Seats, bodywork and other moving entities cannot provide reliable cover.
+local function IgnoreEntities()
+  return false
+end
+
+local function HasCover(eye, point, filter, world_margin_sqr)
   local tr = util.TraceLine({
-    start = ply:EyePos(),
+    start = eye,
     endpos = point,
     mask = MASK_VISIBLE,
-    filter = {ply, car, IsValid(car) and car:GetParent() or nil}
+    filter = filter
   })
-  return tr.Hit and not tr.StartSolid and tr.HitPos:DistToSqr(point) > SPAWN_COVER_SQR
+  if world_margin_sqr and not tr.HitWorld then return false end
+  return tr.Hit and not tr.StartSolid and tr.HitPos:DistToSqr(point) > (world_margin_sqr or SPAWN_COVER_SQR)
+end
+
+-- A corner that clears before the next camera reports is not reliable cover.
+-- Distant traffic also needs a world hit with a larger margin.
+function bgNPC.IsPointHiddenFrom(ply, point, world_margin_sqr)
+  local eye = bgNPC.SpawnView(ply)
+  if not ply:InVehicle() then return HasCover(eye, point, ply, world_margin_sqr) end
+  if not HasCover(eye, point, IgnoreEntities, world_margin_sqr) then return false end
+  -- A chase camera can still be behind a corner the driver's seat has passed.
+  local seat_eye = ply:EyePos()
+  if seat_eye:DistToSqr(eye) > 40 ^ 2 and not HasCover(seat_eye, point, IgnoreEntities, world_margin_sqr) then return false end
+  local velocity = bgNPC.DrivingVelocity(ply)
+  if velocity then
+    return HasCover(eye + velocity * 0.25, point, IgnoreEntities, world_margin_sqr)
+  end
+  return true
+end
+
+local function BodyIsHidden(ply, pos)
+  for _, offset in ipairs(BODY_POINTS) do
+    if not bgNPC.IsPointHiddenFrom(ply, pos + offset) then return false end
+  end
+  if ply:InVehicle() then
+    -- A centre line behind a building edge can leave a shoulder in plain sight.
+    local chest = pos + BODY_POINTS[2]
+    local delta = chest - bgNPC.SpawnView(ply)
+    local side = Vector(-delta.y, delta.x, 0):GetNormalized() * 18
+    if not bgNPC.IsPointHiddenFrom(ply, chest + side) then return false end
+    if not bgNPC.IsPointHiddenFrom(ply, chest - side) then return false end
+  end
+  return true
+end
+
+-- Recheck the old body too when recycling after an asynchronous search.
+function bgNPC.CanSeeSpawnActor(ply, npc)
+  if not ply:InVehicle() then return bgNPC.Util.CanSeeEntity(ply, npc, true) end
+  local pos = npc:GetPos()
+  return bgNPC.InSpawnView(ply, pos) and not BodyIsHidden(ply, pos)
 end
 
 local function IsNotBlockSpawnPosition(node_position, all_players, target_entity)
@@ -54,66 +95,79 @@ local function IsNotBlockSpawnPosition(node_position, all_players, target_entity
     local ply_pos = ply:GetPos()
     local distance = node_position:DistToSqr(ply_pos)
     if distance <= block_radius_sqr then return false end
-    if IsValid(target_entity) and bgNPC.Util.CanSeeEntity(ply, target_entity, true) then return false end
-    local in_view = bgNPC.Vision.PlayerCanSeePos(ply, node_position)
+    if IsValid(target_entity) and bgNPC.CanSeeSpawnActor(ply, target_entity) then return false end
+    local in_view = bgNPC.InSpawnView(ply, node_position)
     -- Offscreen spots outside the block radius must stay available, as in 1.x.
     if in_view then
       if cvar_no_visibility_trace:GetBool() or not util.IsInWorld(node_position) then return false end
-      -- the body, not the floor point: a trace to a point on the floor stops on the floor just short of it,
-      -- and that counted as "hidden behind something" - actors appeared right in front of the player
-      for b = 1, #BODY_POINTS do
-        if not bgNPC.IsPointHiddenFrom(ply, node_position + BODY_POINTS[b]) then return false end
-      end
+      if not BodyIsHidden(ply, node_position) then return false end
     end
   end
   return true
 end
 
-local function FindFrontSpawnPosition(points, all_players, target_entity)
+local function FindFrontSpawnPosition(points, all_players, target_entity, driver, accept)
   -- without the cover trace every in-view point is rejected, so the front search can't succeed
-  if cvar_no_visibility_trace:GetBool() or not Chance(50) then return end
+  if cvar_no_visibility_trace:GetBool() then return end
+  local velocity = driver and bgNPC.SpawnTravelVelocity(driver)
+  local direction = velocity and velocity:GetNormalized()
+  if not direction and not Chance(50) then return end
   local checked = {}
   for i = 1, math.min(#points, 32) do
     local pos = points[i]:GetPos()
-    local in_view = false
-    for p = 1, #all_players do
-      if bgNPC.Vision.PlayerCanSeePos(all_players[p], pos) then
-        in_view = true
-        break
+    local preferred = false
+    if direction then
+      -- Prefer the next block along the route, even when the driver looks sideways.
+      preferred = direction:Dot((pos - driver:GetPos()):GetNormalized()) > 0.7
+    else
+      for p = 1, #all_players do
+        if bgNPC.InSpawnView(all_players[p], pos) then
+          preferred = true
+          break
+        end
       end
     end
 
-    if in_view then
+    if preferred then
       checked[i] = true
-      if not bgNPC.Util.IsVectorInWater(pos) and IsNotBlockSpawnPosition(pos, all_players, target_entity) then return pos end
+      if not bgNPC.Util.IsVectorInWater(pos) and IsNotBlockSpawnPosition(pos, all_players, target_entity)
+        and (not accept or accept(pos)) then return pos end
     end
   end
   return nil, checked
 end
 
-local function FindSpawnLocationProcess(all_players, settings)
+local function FindSpawnLocationProcess(all_players, settings, driver)
   spawn_radius = cvar_bgn_spawn_radius:GetFloat()
   block_radius = cvar_bgn_spawn_block_radius:GetFloat()
   local desired_position = settings.position
   local teleport_radius = settings.radius or spawn_radius
   local target_entity = settings.target
+  local accept = settings.accept
   local points = bgNPC.Points.GetInRadius(desired_position, teleport_radius, 'walk')
   local points_count = #points
   local nodePosition
   local checked
   if points_count ~= 0 then
     points = table_shuffle(points)
-    nodePosition, checked = FindFrontSpawnPosition(points, all_players, target_entity)
+    nodePosition, checked = FindFrontSpawnPosition(points, all_players, target_entity, driver, accept)
     if nodePosition then return nodePosition end
   elseif bgNPC.Points.Count() == 0 then
-    spawn_radius = math.Clamp(spawn_radius, 0, 1500)
-    block_radius = math.Clamp(block_radius, 0, 600)
-    local dist_x = math.random(block_radius, spawn_radius)
-    local dist_y = math.random(block_radius, spawn_radius)
-    local dist_z = math.random(0, 100)
-    if Chance(50) then dist_x = -dist_x end
-    if Chance(50) then dist_y = -dist_y end
-    local new_pos = Vector(desired_position.x + dist_x, desired_position.y + dist_y, desired_position.z + dist_z)
+    local new_pos
+    if settings.bounds then
+      -- Without walk nodes, trace down inside the requested room.
+      local low, high = settings.bounds.startPoint, settings.bounds.endPoint
+      new_pos = Vector(math.Rand(low.x, high.x), math.Rand(low.y, high.y), high.z - 50)
+    else
+      spawn_radius = math.Clamp(spawn_radius, 0, 1500)
+      block_radius = math.Clamp(block_radius, 0, 600)
+      local dist_x = math.random(block_radius, spawn_radius)
+      local dist_y = math.random(block_radius, spawn_radius)
+      local dist_z = math.random(0, 100)
+      if Chance(50) then dist_x = -dist_x end
+      if Chance(50) then dist_y = -dist_y end
+      new_pos = Vector(desired_position.x + dist_x, desired_position.y + dist_y, desired_position.z + dist_z)
+    end
     local tr = util.TraceLine({
       start = new_pos + vector_0_0_50,
       endpos = new_pos - vector_0_0_1000,
@@ -126,7 +180,8 @@ local function FindSpawnLocationProcess(all_players, settings)
     if bgNPC.Util.IsVectorInWater(new_pos) then return end
     if not IsNotBlockSpawnPosition(new_pos, all_players, target_entity) then return end
     -- debugoverlay_Sphere(new_pos, 10, 2, clr_good_spawn_pos)
-    return new_pos
+    if not accept or accept(new_pos) then return new_pos end
+    return
   end
 
   for i = 1, points_count do
@@ -144,7 +199,7 @@ local function FindSpawnLocationProcess(all_players, settings)
       continue
     end
 
-    if nodePosition then
+    if not accept or accept(nodePosition) then
       -- debugoverlay_Sphere(nodePosition, 10, 1, clr_good_spawn_pos)
       return nodePosition
     end
@@ -192,19 +247,16 @@ function bgNPC:FindSpawnPosition(settings, is_async)
   settings = settings or {}
   local all_players = player.GetHumans()
   local desired_position = settings.position
+  local driver
   if not desired_position then
-    -- Per-zone actor concentration ("more police at the police station") is
-    -- handled by the dedicated zone-boost spawner (sv_zone_spawner.lua), which
-    -- targets specific actor types instead of blindly pulling every spawn
-    -- toward whichever area happens to be nearby.
     if #all_players == 0 then return end
-    local ply = table_RandomBySeq(all_players)
-    desired_position = ply:GetPos()
+    driver = table_RandomBySeq(all_players)
+    desired_position = driver:GetPos()
   end
 
   settings.position = desired_position
   if not settings.position then return end
-  local nodePosition = FindSpawnLocationProcess(all_players, settings)
+  local nodePosition = FindSpawnLocationProcess(all_players, settings, driver)
   if nodePosition and isvector(nodePosition) then return nodePosition end
 end
 
@@ -219,6 +271,8 @@ do
   function bgNPC:SpawnActor(npc_type, desiredPosition, enableSpawnEffect, require_hidden, owner)
     if player.GetCount() == 0 then return end
     if npc_type == 'medic' and owner == nil and not bgNPC.Medics.CanSpawn() then return end
+    -- All automatic sources share the gate, including medics and crowd conversions.
+    if owner == nil and not self:IsValidSpawnArea(npc_type, desiredPosition) then return end
     if bgNPC.Util.IsVectorInWater(desiredPosition) then return end
     local npc_data = bgNPC.Config.GetActor(npc_type)
     local is_many_classes = false
@@ -290,7 +344,7 @@ do
     local npcs_list = nil
     do
       local actorData = bgNPC.cfg.actors[npc_type]
-      npcs_list = list.Get('NPC')
+      npcs_list = list.GetForEdit('NPC')
       for npcClass, actorTypesList in pairs(bgNPC.SpawnMenu.Creator['NPC']) do
         for _, actorType in ipairs(actorTypesList) do
           if actorType == npc_type and table_HasValueBySeq(actorData.class, npcClass) then
@@ -361,6 +415,7 @@ do
     end
 
     local actor = bgNPC.Actor.Create(npc, npc_type)
+    if actor and npc_type == 'medic' then bgNPC.Medics.pending[actor] = true end
     if actor and owner then
       npc:SetCreator(owner)
       hook.Run('PlayerSpawnedNPC', owner, npc)

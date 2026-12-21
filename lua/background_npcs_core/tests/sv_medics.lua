@@ -8,7 +8,9 @@ local function World()
   w.IsValid = function(ent) return istable(ent) and ent.valid == true end
   w.GetConVar = function()
     return {
-      GetInt = function() return 0 end
+      GetBool = function() return w.enabled end,
+      GetInt = function() return 0 end,
+      GetFloat = function() return 0 end
     }
   end
 
@@ -16,8 +18,9 @@ local function World()
     Add = function(event, id, fn) hooks[event .. ':' .. id] = fn end
   }
 
+  w.hooks = hooks
   w.timer = {
-    Create = function() end
+    Create = function(_, _, _, fn) w.dispatch = fn end
   }
 
   w.Actor = function(teams)
@@ -178,6 +181,7 @@ bgNPC.Test.Add('medics.automatic_spawns_share_limit', function(check)
     end
   end
 
+  w.bgNPC.IsValidSpawnArea = function() return true end
   setfenv(assert(CompileFile('background_npcs_core/spawner/sv_spawner.lua')), w)()
   local function CanReachSpawn(kind, owner)
     reached_spawn_hook = false
@@ -186,8 +190,17 @@ bgNPC.Test.Add('medics.automatic_spawns_share_limit', function(check)
   end
 
   check(CanReachSpawn('medic'), 'the final free slot can be used')
+  local pending = w.Actor({medics = true})
+  w.bgNPC.Actors.GetByUid = function() return count == 4 and pending or nil end
+  w.bgNPC.Medics.pending[pending] = true
+  check(not CanReachSpawn('medic'), 'another dispatch in the same tick sees the pending partner')
+  pending.npc.valid = false
+  check(CanReachSpawn('medic'), 'removal before initialization releases the reservation')
+  pending.npc.valid = true
+  w.bgNPC.Medics.pending[pending] = true
   count = 4
   check(not CanReachSpawn('medic'), 'a partner or scene cannot spawn at the limit, even without NPC bodies in the list')
+  check(not w.bgNPC.Medics.pending[pending], 'registration consumes the reservation')
   check(CanReachSpawn('medic', {}), 'manual spawn still goes through its existing checks')
   check(CanReachSpawn('citizen'), 'other actor types keep their existing spawn rules')
   local ragdoll = {valid = true, Remove = function(self) self.removed = true end}
@@ -197,4 +210,76 @@ bgNPC.Test.Add('medics.automatic_spawns_share_limit', function(check)
   check(not CanReachSpawn('medic'), 'zero slots disables automatic spawn')
   enabled, limit = false, 4
   check(not CanReachSpawn('medic'), 'disabled medics do not spawn through scenes')
+end)
+
+bgNPC.Test.Add('medics.artagdoll_lifetime', function(check)
+  local w = World()
+  local wanted, blocked, spawned = false, false, false
+  local rag = {valid = true}
+  local body = {health = {currentHP = 100}, controller = {valid = true}}
+  local ply = {valid = true}
+  function rag:GetPos() return Vector(10, 0, 0) end
+  function rag:GetPhysicsObjectCount() return 2 end
+  function rag:GetPhysicsObjectNum(i)
+    return {valid = true, GetVelocity = function() return Vector() end}
+  end
+  function rag:Remove() self.valid = false end
+  function ply:GetRagdollEntity() return rag end
+  function ply:Alive() return spawned end
+  function ply:Spawn() spawned = true end
+  function ply:SetPos(pos) self.pos = pos end
+  function ply:GetHull() return Vector(), Vector(16, 16, 72) end
+  function ply:EmitSound() end
+  w.ActiveRagdoll = {Get = function() return body end}
+  w.util = {TraceHull = function() return {Hit = blocked} end}
+  w.bgNPC.Modules = {Get = function() return {
+    HasWanted = function() return wanted end, HasTarget = function() return false end
+  } end}
+  local calls = w.bgNPC.Medics.calls
+  local function Death()
+    w.hooks['DoPlayerDeath:BGN_Medics_Player'](ply)
+    w.hooks['PlayerDeath:BGN_Medics_Player'](ply)
+    return calls[1]
+  end
+  check(not Death(), 'disabled by default')
+  w.enabled, wanted = true, true
+  check(not Death(), 'capture wanted before death clears it')
+  wanted = false
+  local call = Death()
+  body.health.dead = true
+  local revive = w.bgNPC.Medics.Revive
+  check(not revive(call), 'a dead ragdoll cannot be revived')
+  body.health.dead, blocked = false, true
+  check(not revive(call) and rag.valid, 'a blocked spawn leaves the original intact')
+  blocked, spawned = false, true
+  check(not revive(call) and rag.valid, 'respect an independent respawn')
+  spawned = false
+  check(revive(call) and spawned and ply.pos and not rag.valid, 'a stationary living player casualty can be revived')
+end)
+
+bgNPC.Test.Add('medics.artagdoll_npc_verdict', function(check)
+  local w = World()
+  local victim = w.Actor({residents = true})
+  w.Actor({residents = true})
+  victim.npc.bgn_last_damage_point_blank = true
+  function victim.npc:SetShouldServerRagdoll() end
+  local calls = w.bgNPC.Medics.calls
+  check(w.Kill(victim) and calls[1].hopeless, 'ordinary point-blank deaths keep their verdict')
+
+  local body = {health = {currentHP = 100}, controller = {valid = true}}
+  local rag = {valid = true, GetPos = function() return Vector(10, 0, 0) end}
+  w.enabled = true
+  w.ActiveRagdoll = {Get = function() return body end}
+  check(w.Kill(victim) and not calls[1].hopeless, 'the ordinary verdict does not apply to Artagdoll')
+  w.hooks['CreateEntityRagdoll:BGN_Medics_Ragdoll'](victim.npc, rag)
+  local call = calls[1]
+  call.time = call.time - 1
+  w.bgNPC.Actors.GetByType = function() return {} end
+  w.bgNPC.Actors.Count = function() return 0 end
+  w.bgNPC.Config.GetTypeLimit = function() return 0 end
+  w.dispatch()
+  check(not call.closed and call.pos == rag:GetPos(), 'a living ragdoll stays eligible and the call follows it')
+  body.health.currentHP = 0
+  w.dispatch()
+  check(call.closed, 'bleeding out closes the call')
 end)

@@ -54,6 +54,7 @@ local function CaptureBody(actor)
     if IsValid(weapon) and not weapon.bgn_carried_item then
       saved.weapons[#saved.weapons + 1] = {
         class = weapon:GetClass(),
+        replaces = weapon.bgn_replaces,
         clip1 = weapon:Clip1(),
         clip2 = weapon:Clip2()
       }
@@ -69,7 +70,8 @@ function Actor:EnterVehicle(vehicle, animate)
   Assert.Arg(1, vehicle, 'entity', 'ACTOR:EnterVehicle')
   Assert.Arg(2, animate, 'boolean|nil', 'ACTOR:EnterVehicle')
   if not self.mechanics.use_vehicle or not DecentVehicleDestination then return end
-  if not IsValid(vehicle) or not vehicle:IsVehicle() or self:InVehicle() then return end
+  if not IsValid(vehicle) or self:InVehicle() then return end
+  if not vehicle:IsVehicle() and not (vehicle.LVS and vehicle.isBgnVehicle) then return end
   local provider = BGN_VEHICLE:GetVehicleProvider(vehicle)
   if not provider then
     provider = BGN_VEHICLE:Instance(vehicle, ResolveVehicleGroup(self), self:GetType())
@@ -78,23 +80,28 @@ function Actor:EnterVehicle(vehicle, animate)
   end
 
   if not provider:CanUse(self) then return end
+  local body = self:GetNPC()
+  if not IsValid(body) then return end
   local delay = .5
   if animate then
-    local body = self:GetNPC()
     body:SetAngles(Angle(0, (vehicle:GetPos() - body:GetPos()):Angle().y, 0))
     self:WalkToTarget(nil)
   end
 
   -- Each actor owns its pending request; simultaneous passenger requests must not replace each other.
+  local replacement = provider.replacement == self
   bgNPC.Util.EntityTimer(vehicle, 'bgn_actor_enter_vehicle_' .. self.uid, delay, 1, function(car)
     if not self:IsAlive() or not self.mechanics.use_vehicle or self:InVehicle() or not provider:CanUse(self) then return end
-    if animate and self:GetNPC():GetPos():DistToSqr(car:GetPos()) > BOARD_MAX_DIST_SQR then return end
+    if not IsValid(body) or self:GetNPC() ~= body then return end
+    if animate and body:GetPos():DistToSqr(car:GetPos()) > BOARD_MAX_DIST_SQR then return end
     if car.bgnHeadingPending then
-      timer.Simple(.1, function() if IsValid(car) and self:IsAlive() then self:EnterVehicle(car) end end)
+      timer.Simple(.1, function() if IsValid(car) and self:IsAlive() and self:GetNPC() == body then self:EnterVehicle(car) end end)
       return
     end
 
-    local npc = self:GetNPC()
+    if replacement then
+      if provider.replacement ~= self or not provider:CanReplaceDriver(self) then return end
+    end
     local saved = CaptureBody(self)
     local ok, model
     if not provider:GetDriver() then
@@ -105,7 +112,7 @@ function Actor:EnterVehicle(vehicle, animate)
     end
 
     if not ok or not IsValid(model) then return end
-    bgNPC.Animator.Stop(npc)
+    bgNPC.Animator.Stop(body)
     self.is_animated, self.anim_action, self.next_anim = false, nil, nil
     self.vehicle_body, self.vehicle, self.eternal = saved, provider, true
     self.model, self.skin, self.bodygroups, self.model_scale = saved.model, saved.skin, saved.bodygroups, saved.scale
@@ -115,7 +122,7 @@ function Actor:EnterVehicle(vehicle, animate)
     model:SetNW2Bool('bgn_vehicle_entered', true)
     -- DV already has an anim entity for the occupant. No hidden NPC/NextBot survives boarding.
     bgNPC.Actors.Rebind(self, model)
-    npc:Remove()
+    body:Remove()
     hook.Run('BGN_OnEnterVehicle', self, provider)
   end)
   return delay
@@ -136,7 +143,7 @@ local function IsExitOccupied(pos, saved, model)
 end
 
 -- squeeze: other actors (the officers at the door) do not block the exit, only the world and props do
-local function FindVehicleExitPos(vehicle, saved, model, squeeze)
+function Actor.Helpers.FindVehicleExitPos(vehicle, saved, model, squeeze)
   -- EntityRemoved evacuates a living character after its DV model has already gone.
   model = IsValid(model) and model or nil
   local mins, maxs = vehicle:GetModelBounds()
@@ -241,8 +248,13 @@ function Actor:ShouldExitVehicle()
   local max_health = vehicle:GetMaxHealth()
   local health = vehicle.GetCurHealth and vehicle:GetCurHealth() or vehicle:Health()
   if max_health > 0 and health <= max_health * 0.2 then return true end
+  local vehicle_pos = vehicle:GetPos()
   for _, enemy in ipairs(self.enemies) do
-    if IsValid(enemy) and enemy:Health() > 0 and enemy:GetPos():DistToSqr(vehicle:GetPos()) <= 800 ^ 2 and not DrivesAway(enemy) then return true end
+    if IsValid(enemy) and enemy:Health() > 0 then
+      -- A car can reach the street below a rooftop enemy without closing the vertical gap.
+      local offset = enemy:GetPos() - vehicle_pos
+      if offset:Length2DSqr() <= 800 ^ 2 and not DrivesAway(enemy) then return true end
+    end
   end
 
   if self:HasState('arrest') then
@@ -265,7 +277,7 @@ function Actor:ExitVehicle(forced, squeeze)
   if not forced and not self:ShouldExitVehicle() then return false end
   local old = self:GetNPC()
   saved.health = self:Health()
-  local pos = FindVehicleExitPos(provider:GetVehicle(), saved, old, squeeze)
+  local pos = Actor.Helpers.FindVehicleExitPos(provider:GetVehicle(), saved, old, squeeze)
   if not pos then -- Keep the seat when every exit is obstructed.
     return false
   end
@@ -307,6 +319,7 @@ function Actor:ExitVehicle(forced, squeeze)
   for _, weapon in ipairs(saved.weapons) do
     local restored = self.body:GiveWeapon(weapon.class)
     if IsValid(restored) then
+      restored.bgn_replaces = weapon.replaces
       restored:SetClip1(weapon.clip1)
       restored:SetClip2(weapon.clip2)
     end
@@ -378,7 +391,7 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
       local car = self:GetVehicle()
       ragdoll:SetKeyValue('spawnflags', '4100') -- Debris, retired by the engine's ragdoll limit.
       ragdoll:SetModel(saved.model)
-      ragdoll:SetPos(IsValid(car) and (FindVehicleExitPos(car, saved, self.npc) or car:GetPos()) or self:GetPos())
+      ragdoll:SetPos(IsValid(car) and (Actor.Helpers.FindVehicleExitPos(car, saved, self.npc) or car:GetPos()) or self:GetPos())
       ragdoll:SetAngles(Angle(0, self:GetAngles().y, 0))
       ragdoll:SetSkin(saved.skin)
       ragdoll:SetModelScale(saved.scale, 0)

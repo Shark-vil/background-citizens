@@ -1,8 +1,8 @@
 # Scenic scenes
 
 Staged scenes that appear on the map by themselves: a food line, a cop knocking on a door, a couple on a couch,
-someone sitting on a chair, an arrest at a wall. 28 scene definitions, 23 enabled for automatic spawning;
-all data is in `config/states/sh_scenic.lua`.
+someone sitting on a chair, a wall search. The 26 presets in `config/states/sh_scenic.lua` include 21
+that spawn automatically.
 The actors are ordinary actors (`bgNPC:SpawnActor`), so they work with an NPC body and with a NextBot body.
 
 | Cvar (server) | Default | Meaning |
@@ -24,7 +24,7 @@ Each automatic scene has its own checkbox on the Spawn page (also in Classic set
 
 ## Scene debugger Tool
 
-Open **Q → Tools → Background NPCs → Scene debugger** (administrators only). The panel lists all 28 scene
+Open **Q → Tools → Background NPCs → Scene debugger** (administrators only). The panel lists all scene
 IDs, including five manual-only previews, plus a **GOAP: hold, breach, recover** test.
 
 | Control | Action |
@@ -68,7 +68,8 @@ distance/visibility/lifetime cleanup, even after leaving their pose. R, Undo, ex
 
 ## Actors
 
-Members play a looped sequence in the `scenic_npc` state (calm group). Calm states do not pull them out; a
+Members play a repeatable pose or gesture in the `scenic_npc` state (calm group). The scene restores playback
+if the engine freezes an HL2 NPC's animation when disabling its AI. Calm states do not pull them out; a
 reaction to danger (shot, hit, wanted) does, then they are normal actors again. Conversations skip them.
 Door scenes (`door_knock`, `door_brace`, `entrance_block`) also end for each participant when the linked door
 starts opening or is removed. The server stops the animation and returns the actor to normal AI; the actor
@@ -81,11 +82,13 @@ Offline door placement/lifecycle checks: `python tools/test_scenic.py` (requires
 
 ## Adding a scene
 
-Add an entry to `bgNPC.cfg.scenic`; the fields are described at the top of `sh_scenic.lua`. A model that lacks
-a sequence plays the next one of the list; a scene whose sequences no model has is skipped.
+Add an entry to `bgNPC.cfg.scenic`. The fields are described at the top of `sh_scenic.lua`. Use a pose or
+gesture that returns to its starting stance. Check the last frame against the first on the models you
+support and leave out transitions such as standing up or stepping away. If a sequence is missing, the
+scene tries another supported sequence from the list.
 Models, skins and bodygroups come from ordinary actor spawning, including actor config and model hooks.
 Scenes do not override models (`members.models` is ignored); participants without a supported sequence are
-skipped instead of being given a different model. An `atomic = true` scene (the couch pair) is cancelled
+skipped instead of being given a different model. An `atomic = true` scene is cancelled
 as a whole if either participant lacks a usable pose. Set `weight = 0` to keep a scene manual-only.
 
 Not ported: scenes with custom sounds, rappel, APC, binoculars and characters of the original addon.
@@ -99,6 +102,10 @@ This conservative check can reject a real room with an open doorway/window; it a
 
 `ground_sit` creates one citizen with a supported pose selected from a list. Plain standing scenes (`plaza`, `tired`) were
 removed: their poses (`plazastand*`, `idle_subtle`, `d2_coast03_postbattle_idle02`) now belong to the `idle` state. The raised-arm tired pose is `tired_wall`, facing its support.
+
+`arrest_wall` places the officer and citizen 46 units apart at their model origins so the stock frisk
+reaches the citizen's back. Both models must support their respective sequences for the pair to appear.
+
 `ledge_sitting` needs a flat lip at least 32 units wide, 28 units of support behind it, clear standing room,
 and a 24–56 unit drop in front. Short downward traces also require support directly below the pelvis
 and 10 units to either side; the actor faces the lower surface. Thin rails, ordinary stair steps and deep falls are rejected.

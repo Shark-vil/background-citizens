@@ -126,6 +126,10 @@ local function World()
     return ent
   end
 
+  local sight = w.bgNPC.Vision.HasLineOfSight
+  w.Load('core/sh_util.lua')
+  w.Load('api/sh_vision.lua')
+  w.bgNPC.Vision.HasLineOfSight = sight
   w.Load('actor/components/sh_enemies.lua')
   function w.Actor()
     local a = setmetatable({
@@ -172,6 +176,10 @@ local function World()
 
     function a:HasTeam(other)
       return not isstring(other) and other ~= nil and other.npc ~= nil
+    end
+
+    function a:GetVehicle()
+      return self.car
     end
 
     function a:InVehicle()
@@ -269,6 +277,32 @@ local function World()
   w.callbacks = callbacks
   return w
 end
+
+bgNPC.Test.Add('pursuit.seated_actor', function(check)
+  local w = World()
+  local shooter, driver, car = w.Actor(), w.Actor(), w.Entity()
+  function car:GetParent()
+    return NULL
+  end
+
+  local dispositions = {}
+  function shooter.body:SetDisposition(ent, disposition)
+    dispositions[ent] = disposition
+  end
+
+  driver.car = car
+  shooter:AddEnemy(driver.npc)
+  shooter:EnemiesRecalculate()
+  check(shooter:GetEnemy() == driver.npc, 'planner retains the occupant')
+  check(shooter.body.enemy == car and dispositions[car] == D_HT, 'body targets the car')
+  driver.car = nil
+  shooter:EnemiesRecalculate()
+  check(shooter.body.enemy == driver.npc and dispositions[car] == D_NU, 'exit releases the car')
+  driver.car = car
+  shooter:EnemiesRecalculate()
+  shooter:RemoveEnemy(driver.npc)
+  check(not w.IsValid(shooter.body.enemy) and dispositions[car] == D_NU, 'forgetting the driver releases the car')
+end)
 
 bgNPC.Test.Add('pursuit.stable_target_and_perception', function(check)
   local w = World()
@@ -389,6 +423,14 @@ bgNPC.Test.Add('pursuit.wanted_target_is_known', function(check)
   other.visible = false
   actor:AddEnemy(other)
   check(not actor.enemy_last_position[other], 'an unseen non-wanted enemy has no known position')
+
+  w.hook.Add = function(event, _, fn) w.callbacks[event] = fn end
+  w.Load('actor/events/sv_enemy_events.lua')
+  actor.walkTarget, actor.combat_enemy = other, other
+  actor.body:SetEnemy(other)
+  w.callbacks.BGN_RespawnActor(actor)
+  check(not actor:HasEnemy(other) and actor.walkTarget == NULL and actor.body:GetEnemy() == NULL, 'teleport clears ordinary movement and combat targets')
+  check(actor:GetEnemy() == target and actor.enemy_last_position[target] == target.pos, 'teleport preserves the wanted pursuit and its memory')
 end)
 
 bgNPC.Test.Add('pursuit.npc_memory_does_not_extend_search', function(check)
@@ -495,6 +537,7 @@ end)
 bgNPC.Test.Add('pursuit.equipment_uses_selected_enemy', function(check)
   local w = World()
   w.Load('api/sv_combat.lua')
+  w.bgNPC.cfg = {melee_weapons = {'weapon_stunstick', 'weapon_crowbar'}}
   local actor, near, selected = w.Actor(), w.Entity(50), w.Entity(500)
   actor.class = 'npc_metropolice'
   function actor:IsNPC()

@@ -29,6 +29,9 @@ end
 
 local function Call_BGN_OnKilledActor(actor, npc, attacker)
   actor.OnNPCKilled = true
+  -- The removal hook can detach the crew before other death listeners run.
+  local provider = actor.vehicle or actor.last_vehicle
+  if provider and provider.lastDriverUID == actor.uid then provider.driverDiedAt = CurTime() end
   bgNPC.Util.Log(tostring(attacker) .. ' killed ' .. actor:GetName(), 'OnNPCKilled')
   bgNPC.Statistics.AddKill(attacker, actor)
   hook.Run('BGN_OnKilledActor', actor, attacker)
@@ -82,6 +85,7 @@ hook.Add('EntityTakeDamage', 'BGN_OnKilledActorByRemoved', function(target, dmgi
   local attacker = bgNPC.Combat.ResolveVehicleAttacker(dmginfo:GetAttacker(), dmginfo:GetInflictor())
   if not IsValid(attacker) or attacker == target then return end
   actor._onKilledActorLastDamageAttacker = attacker
+  actor.last_damage_was_traffic = bgNPC.Combat.IsTrafficHit(target, dmginfo)
 end)
 
 hook.Add('PreCleanupMap', 'BGN_OnKilledActorLock', function(npc) EntityRemovedLock = true end)

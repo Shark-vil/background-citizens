@@ -1,5 +1,31 @@
 ﻿--
+local Combat = bgNPC.Combat
+
+-- Nearby officers must see the driver themselves. A wanted victim already has a separate pursuit.
+function Combat.ReactToTrafficHit(driver, victim)
+  if bgNPC.Modes.IsPeaceful() or Combat.IsIgnored(victim) or bgNPC.Modules.Get('wanted'):HasWanted(victim) then return end
+  for _, officer in ipairs(bgNPC.Actors.GetInRadius(driver:GetPos(), 2500)) do
+    local npc = officer:GetNPC()
+    if npc ~= driver and npc ~= victim and officer:IsAlive() and officer:HasTeam('police') and not officer:HasEnemy(driver)
+      and bgNPC.Vision.HasLineOfSight(npc, driver, 'witness') then
+      officer:SetReaction('defense')
+      if not hook.Run('BGN_PreDamageToAnotherActor', officer, driver, victim, 'defense') then
+        local reaction = officer:GetLastReaction()
+        if reaction ~= 'ignore' and reaction ~= 'none' then
+          Combat.PursueTrafficOffender(officer, driver, reaction)
+          if officer:HasEnemy(driver) then hook.Run('BGN_PostDamageToAnotherActor', officer, driver, victim, reaction) end
+        end
+      end
+    end
+  end
+end
+
 hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', function(hit_attacker, hit_target)
+  if hit_attacker.bgn_traffic_hit and Combat.IsOrdinaryDriver(hit_attacker) then
+    Combat.ReactToTrafficHit(hit_attacker, hit_target)
+    return
+  end
+
   local actors = bgNPC.Actors.GetInRadius(hit_attacker:GetPos(), 2500)
   for i = 1, #actors do
     local actor = actors[i]

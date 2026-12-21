@@ -1,10 +1,10 @@
 ﻿--[[
-	bgn_nextbot: NextBot actor body for maps with a NavMesh (HL2 human, metropolice and combine models).
+	bgn_nextbot: NextBot actor body for HL2 human, metropolice and combine models.
 	Driven by bgNPC.NextBotBody (actor/body/sv_nextbot_body.lua); has no AI of its own except combat:
 	it shoots or hits the enemy the body gave it.
 
-	Movement: PathFollower on the NavMesh, doors are opened on the way, stuck handling (jump, then teleport
-	to the next path point). Weapons: a real HL2 weapon entity bonemerged to the hand (players can't pick it up),
+	Movement: graph waypoints or NavMesh PathFollower, with door opening on both.
+	NavMesh movement also handles stuck recovery. Weapons: a real HL2 weapon entity bonemerged to the hand,
 	shots are FireBullets from the bot with per-weapon stats.
 --]]
 AddCSLuaFile()
@@ -283,12 +283,15 @@ function ENT:BGN_ResetHull()
   self:SetSolidMask(MASK_NPCSOLID)
 end
 
-function ENT:BGN_MoveTo(pos, run)
+function ENT:BGN_MoveTo(pos, run, use_navmesh)
   self.move_run = run or false
-  if self.move_goal and self.move_goal:DistToSqr(pos) < 100 then return end
+  if self.move_navmesh == use_navmesh and self.move_goal and self.move_goal:DistToSqr(pos) < 100 then return end
   self.move_goal = pos
+  self.move_navmesh = use_navmesh
   self.path_dirty = true
   self.progress_pos = nil -- standing before a new goal is not a lack of progress
+  self.stuck_since, self.sidestep_until = nil, nil
+  self.loco:ClearStuck()
 end
 
 function ENT:BGN_Stop()
@@ -525,7 +528,7 @@ function ENT:StepOutOfLine(enemy)
   dir.z = 0
   dir:Normalize()
   local side = Vector(-dir.y, dir.x, 0) * (math.random(2) == 1 and LOF_STEP_DIST or -LOF_STEP_DIST)
-  self:BGN_MoveTo(self:GetPos() + side, true)
+  self:BGN_MoveTo(self:GetPos() + side, true, self.move_navmesh)
 end
 
 function ENT:Attack(enemy, stats)
@@ -604,6 +607,26 @@ function ENT:AimWhileMoving()
   self:SetAngles(Angle(0, math.ApproachAngle(ang.y, yaw, AIM_TURN_RATE * FrameTime()), 0))
 end
 
+-- Firearms aim in 3D from the muzzle, while the upright body can only turn in yaw.
+function ENT:IsFacingForAttack(pos, melee)
+  local offset = pos - self:GetPos()
+  if not melee then
+    offset.z = 0
+    if offset:Length2DSqr() == 0 then return true end
+  end
+  return self:GetForward():Dot(offset:GetNormalized()) >= 0.7
+end
+
+-- Reuses the combat LOS check for this target. Defense calls this with a valid enemy.
+function ENT:CanFireFromBelow(enemy)
+  local stats = self.weapon_stats
+  if not self.enemy_visible or self.enemy ~= enemy or self.aim_target ~= enemy then return false end
+  if self.alert ~= 'combat' or not stats or stats.melee or stats.carry or not IsValid(self.weapon) then return false end
+
+  local offset = enemy:GetPos() - self:GetPos()
+  return offset.z > 0 and offset.z ^ 2 > offset:Length2DSqr() and offset:LengthSqr() <= stats.range ^ 2
+end
+
 function ENT:UpdateCombat()
   local enemy = self.enemy
   local stats = self.weapon_stats
@@ -630,8 +653,7 @@ function ENT:UpdateCombat()
   end
 
   if CurTime() < self.next_fire or not self.enemy_visible then return end
-  local to_enemy = (enemy:GetPos() - self:GetPos()):GetNormalized()
-  if self:GetForward():Dot(to_enemy) < 0.7 then return end
+  if not self:IsFacingForAttack(enemy:GetPos(), stats.melee) then return end
   if not stats.melee and self:FriendInLineOfFire(enemy) then
     self:StepOutOfLine(enemy)
     return
@@ -673,9 +695,22 @@ function ENT:OpenDoorsAhead()
   })
 
   local door = tr.Entity
-  if not bgNPC.Util.CanActorOpenDoor(door) or bgNPC.Util.IsDoorOpen(door) then return end
-  if bgNPC.Util.IsDoorLocked(door) then door:Fire('Unlock') end
-  door:Fire('Open')
+  if not bgNPC.Util.CanActorOpenDoor(door) then return end
+  -- Leave enough clearance for the leaf even when it can only swing towards us.
+  local open = bgNPC.Util.IsDoorOpen(door)
+  if door:GetClass() == 'prop_door_rotating' and (not open or door:GetInternalVariable('m_eDoorState') == 1) then
+    self.sidestep_pos = self:GetPos() - self:GetForward() * (60 * (1 - tr.Fraction))
+    self.sidestep_until = CurTime() + DOOR_CHECK_PERIOD
+    self.loco:ClearStuck()
+  end
+  if open then return end
+  local partner = bgNPC.Doors.FindPartner(door, ents.FindInSphere(door:GetPos(), 150))
+  for _, leaf in ipairs({door, partner}) do
+    if bgNPC.Util.CanActorOpenDoor(leaf) and not bgNPC.Util.IsDoorOpen(leaf) then
+      if bgNPC.Util.IsDoorLocked(leaf) then leaf:Fire('Unlock') end
+      bgNPC.Doors.OpenFor(leaf, self)
+    end
+  end
 end
 
 -- A bot teleported into a parked car or a prop stays inside it: only free spots are valid.
@@ -764,7 +799,7 @@ function ENT:CheckProgress()
   if self.progress_pos and pos:DistToSqr(self.progress_pos) < MIN_PROGRESS_SQR then
     self.stalls = (self.stalls or 0) + 1
     local goal = self.move_goal
-    if self.stalls >= PULL_OUT_STALLS and goal and pos:DistToSqr(goal) > PULL_OUT_GOAL_SQR and self:PullOut() then return end
+    if self.move_navmesh and self.stalls >= PULL_OUT_STALLS and goal and pos:DistToSqr(goal) > PULL_OUT_GOAL_SQR and self:PullOut() then return end
     self.sidestep_pos = pos + self:GetRight() * (math.random(2) == 1 and SIDESTEP_DIST or -SIDESTEP_DIST)
     self.sidestep_until = now + SIDESTEP_TIME
     self.path_dirty = true
@@ -796,7 +831,7 @@ function ENT:RunBehaviour()
     local goal = self.move_goal
     if goal and not IsValid(self:GetParent()) and not self:GetNW2Bool('bgn_vehicle_entered') and not self.sequence_lock then
       self.loco:SetDesiredSpeed(self.move_run and RUN_SPEED or WALK_SPEED)
-      if self.path_dirty or not path:IsValid() or path:GetAge() > REPATH_PERIOD then
+      if self.move_navmesh and (self.path_dirty or not path:IsValid() or path:GetAge() > REPATH_PERIOD) then
         self.path_dirty = false
         path:Compute(self, goal)
         self.next_path_update = 0
@@ -805,6 +840,17 @@ function ENT:RunBehaviour()
 
       if (self.sidestep_until or 0) > CurTime() then
         self.loco:Approach(self.sidestep_pos, 1)
+      elseif not self.move_navmesh then
+        if self.path_dirty then
+          self.path_dirty = false
+          path:Invalidate()
+        end
+        -- Graph providers give us individual segments. A NavMesh path here could cut across the graph.
+        self.loco:Approach(goal, 1)
+        self.loco:FaceTowards(goal)
+        self:AimWhileMoving()
+        self:CheckProgress()
+        if self.loco:IsStuck() then self.loco:ClearStuck() end
       elseif path:IsValid() then
         -- PathFollower:Update hull-traces the world: every tick for every bot costs most of the frame on maps with
         -- heavy collision (gm_exper_10). Between updates the bot just keeps walking to the current flat segment.
@@ -825,13 +871,12 @@ function ENT:RunBehaviour()
           self.stuck_since = nil
         end
 
-        if CurTime() >= next_door_check then
-          next_door_check = CurTime() + DOOR_CHECK_PERIOD
-          self:OpenDoorsAhead()
-        end
-
-        if self:GetPos():DistToSqr(goal) <= GOAL_TOLERANCE * GOAL_TOLERANCE then self.move_goal = nil end
       end
+      if CurTime() >= next_door_check then
+        next_door_check = CurTime() + DOOR_CHECK_PERIOD
+        self:OpenDoorsAhead()
+      end
+      if self:GetPos():DistToSqr(goal) <= GOAL_TOLERANCE ^ 2 then self.move_goal = nil end
     end
 
     coroutine.yield()

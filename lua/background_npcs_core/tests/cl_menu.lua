@@ -23,3 +23,38 @@ bgNPC.Test.Add('menu.hide_server_rows', function(check)
   probe:Remove()
   Menu.as_player = was
 end)
+
+bgNPC.Test.Add('menu.player_pages', function(check)
+  local was = Menu.as_player
+  Menu.as_player = true
+  local pages = Menu.pages
+  local crowd = tobool(pages.crowd.available())
+  local server = pages.general.available()
+  local arrest = pages.module_arrest.available()
+  local wanted = pages.module_wanted.available()
+  Menu.as_player = was
+
+  check(not server and not arrest, 'server pages and module links are hidden from players')
+  check(wanted, 'players can reach their own wanted settings')
+  check(crowd == (not GetConVar('bgn_ghost_crowd'):GetBool()), 'show Crowd only for local ghosts')
+end)
+
+bgNPC.Test.Add('menu.wanted_tracking_distance', function(check)
+  local probe = vgui.Create('DPanel')
+  probe:SetVisible(false)
+  local page = Menu.NewBuilder(probe)
+  local cvar = 'bgn_spawn_radius_visibility'
+  local row = page:Slider(cvar, 'tracking distance', 0, 2500, {
+    decimals = 1,
+    cvar_scale = 2
+  })
+  local displayed
+  for _, child in ipairs(row.control:GetChildren()) do
+    if child:GetName() == 'DTextEntry' then
+      child:Think()
+      displayed = tonumber(child:GetText())
+    end
+  end
+  probe:Remove()
+  check(displayed == math.Round(GetConVar(cvar):GetFloat() / 2, 1), 'show the effective wanted NPC tracking distance')
+end)

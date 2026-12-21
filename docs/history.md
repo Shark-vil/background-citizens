@@ -1,6 +1,44 @@
 # Version history and documentation baseline
 
-The local prerelease is **2.7.1-pre.1**.
+[Spawn Area](systems/menu.md#spawn-area) saves selected corners with **Create zone** and assigns an available name if the field is empty. The tool also adds tag filters, colored zones, type exceptions, population targets and combat controls. [Map duplications and Workshop packs](systems/navigation.md#console) now include saved zones alongside BGN nodes, seat positions and DV waypoints.
+
+The local prerelease is **2.7.1-pre.2**.
+
+Medics and bandits use the same spawn danger system. Custom actor types can join or define a group with `spawn_danger`. [Actor config](tutorials/Actor-Config-Settings.md#spawn_danger)
+
+Ordinary NPC and NextBot opening now also attempts the adjacent leaf of a double rotating door, subject to each leaf's permissions. See [doors](systems/navigation.md#doors).
+
+With the optional [weapon and shot-sound reactions](systems/brains.md#lethal-weapons), police use firearms against armed enemies they detect themselves. Recognized shots can trigger a response even when they miss.
+
+In aggressive mode, [police](systems/arrest.md#police-weapon-choice-and-witnessed-harm) switch to firearms against players. Client visibility optimization also handles weapons that arrive or change while a dismounted actor is hidden.
+
+[Scenic presets](systems/scenic.md) drop the medic's kneeling transition and the cheer that resets the
+actor's step. During a wall search the officer stands closer, and the scene requires both participants.
+
+[Wanted status](systems/wanted.md) and police pursuit now use the player's engine life state so a living player at 0 HP can remain wanted.
+
+Armed [NextBots](systems/brains.md#bodies) can shoot at steep angles. In defense they stop following their route while a high target is visible and within firearm range.
+
+Calm actors follow red walk links on BGN routes. Auto prefers BGN, explicit map sources take
+precedence when selected, and pursuit routing uses the actor's body type. See [navigation](systems/navigation.md).
+
+Witnesses treat player run-overs like weapon attacks. Ordinary NPC collisions draw only a local police response when an officer sees the driver and the victim is clear of wanted status. See [vehicles](systems/vehicles.md).
+
+Glide taxis can cross a straight road at low speed to reach a nearby stop on the opposite side.
+
+Summoned Glide taxis can recover from a prolonged stall by advancing to a clear, hidden point on their route.
+
+Teleported actors now forget ordinary enemies and retain wanted targets.
+
+Police detection or active pursuit now resets the 15-second [wanted NPC](systems/wanted.md) cleanup timer. The default detection radius changed from 2500 to 1500 units.
+
+A single bullet hit on a [vehicle](systems/vehicles.md) now damages at most one occupant.
+
+Medics use [Artagdoll health](systems/medics.md) to treat stationary living casualties and skip the ordinary hopeless-death verdict for Artagdoll NPCs.
+
+Local changes after `22fce74f` separate [driver reservation and service access](systems/vehicles.md), recheck PVS sends after suspension and avoid copying full spawn registries. [Optional integrations](systems/menu.md) respect weather and weapon settings. ULX accepts string zero for clearing wanted status and ignores expired entries. Publication is unverified.
+
+Local follow-up changes restore visible DV occupants, count pending medics and add [Artagdoll support](systems/medics.md). [One repeat arrest per wanted record](systems/arrest.md#second-chance) replaces the 2.6.0 retry switch and delay. DarkRP now has precedence for player arrests and money drops.
 
 The working tree applies the [medic population limit](systems/medics.md) to automatic spawns from dispatch, scenes and revivals, including medics in vehicles.
 

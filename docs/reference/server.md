@@ -1,12 +1,27 @@
 # Server API
 
+After `custom_modules/postload`, `bgNPC.Combat.IsSafeWeapon(weapon)` takes a weapon entity or `NULL`. It returns true for empty hands or a class listed in `bgn_arrest_safe_weapons`. [Repeat arrest](../systems/arrest.md#second-chance) checks the entire inventory. [Medics](../systems/medics.md) verify patient bodies on the server.
+
+After postload, `bgNPC.Combat.CanEquipWeapon(class)` checks the [addon weapon rules](../systems/menu.md) used for pickups, grants and replacements. Pass a class string. Check registration separately for custom content. Native classes can lack a SWEP table.
+
+```lua
+-- SERVER after postload, with TFA Rust packs mounted.
+for _, class in ipairs({'rust_mp5', 'rust_beancan', 'rust_combat_knife'}) do
+  if weapons.GetStored(class) then print(class, bgNPC.Combat.CanEquipWeapon(class)) end
+end
+```
+
+`BGN_PostSelectWeapon(actor, npc, weapon_class)` also runs when `Give` auto-selects the weapon. The argument is the requested class. Read `npc:GetActiveWeapon()` after `bgNPC.Combat.EquipActor` returns to observe any [addon replacement](../systems/menu.md).
+
+After `custom_modules/postload`, `bgNPC.Config.GetPopulationLimit(actor_type)` returns the current integer cap for a type such as `'citizen'`, including [weather](../systems/menu.md). The [spawn hook](../examples.md) can still refuse a position. Track a boarded actor by UID and handle `BGN_ActorEntityChanged(actor, old, new)` before `BGN_OnEnterVehicle(actor, provider)`. See [vehicle access](../systems/vehicles.md).
+
 Run gameplay changes on SERVER. Many methods are declared in sh_ files for compatibility but depend on a server body, brain, provider or gameplay module.
 
 `bgNPC.Actor.New(...)` is the unchecked class constructor; extensions should use `bgNPC.Actor.Create(...)`. `actor:StopStaticSequence()` is an alias of `ResetSequence()`.
 
 ## Actor
 
-`bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)` resolves a valid siege payload owner from the attacker, falling back to the optional inflictor, then resolves a driven vehicle to its driver. Without a valid owner or vehicle conversion it returns the supplied attacker; an engine `IsVehicle()` entity without a valid driver returns nil. Existing one-argument calls remain valid. Damage handlers pass both entities before team/protection checks. Source: `api/sv_combat.lua`.
+`bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)` resolves a valid siege payload owner from the attacker, falling back to the optional inflictor. It then resolves a BGN vehicle, a native vehicle, or a Glide or simfphys car with `GetDriver()` to its driver. A `GetDriver()` lookup without a valid driver returns nil. Without a valid owner or an applicable vehicle lookup, it returns the supplied attacker. Existing one-argument calls remain valid. Damage handlers pass both entities before team/protection checks. Source: `api/sv_combat.lua`.
 
 ### ShareEnemyMemory
 
@@ -784,3 +799,17 @@ Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 `bgNPC.Combat.CanWitness(actor, attacker, check_view)` checks a living observer, a valid attacker, distance up to 2500 and LOS to the attacker; actor attackers also require FOV. `check_view = true` requires FOV for any attacker. It returns a visibility boolean and may return the LOS hit entity as its second value. `BGN_ConfirmedDamage(attacker, target, amount)` fires on SERVER after positive actual damage, including seated health, after recording the initiator and evaluating existing-arrest harm limits; initial arrest and witnesses run from this notification. Consensual brawls and ignored attackers are excluded; friend mode keeps its existing player-side reaction override instead of dispatching this notification for player conflicts. `BGN_PostReactionTakeDamage` remains a pre-application reaction hook and does not prove actual damage. See [conflicts](../systems/wanted.md#conflict-memory-and-witnesses).
 
 `bgNPC.Combat.IsAttackingEnemy(actor, target, attacker)` returns a SERVER boolean: the target is already that observer's enemy, while observer and attacker have no enemy-list hostility or `D_HT` in either direction. It reads configured actor relationships, body dispositions (including NextBots) and available entity `Disposition` methods. Invalid entities and direct hits on the observer return false; missing optional methods do not imply hatred. `ResolveEnemy` returns nil for this exception before selection by initiator, team or wanted status; the observer stays out of that hit. The predicate does not change teams, enemy lists or conflict memory.
+
+## Spawn Area
+
+`bgNPC:SetSpawnArea(name, first, last, actors, options)`
+
+Stores a map zone on the server and returns it, or `nil` for invalid names or corners. Use two `Vector` corners. Example for a police station
+
+```lua
+bgNPC:SetSpawnArea('Station', Vector(0, 0, 0), Vector(512, 512, 128), {
+  police = { mode = 'boosted', count = 2 }
+}, { restricted = true, combat = 'pause', color = Color(40, 130, 255), tags = 'police, downtown' })
+```
+
+Modes `default`, `allowed`, `blocked`, `boosted` (Maintain). Omitting `options` uses `restricted = false`, `combat = 'continue'`, blue and empty tags. Other combat values are `pause` and `stop`. [Zone rules](../systems/menu.md#spawn-area).

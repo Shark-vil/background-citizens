@@ -68,3 +68,27 @@ concommand.Add('mytown_inspect', function(ply)
     print(actor:GetType(), npc:GetPos())
 end)
 ```
+
+## Watch a driver change bodies
+
+In your addon's `lua/background_npcs_core/custom_modules/postload/sv_fleet.lua`, log a stable identity across boarding and exit. On a server with [DV vehicles](systems/vehicles.md), the same UID should appear with different entities.
+
+```lua
+hook.Add('BGN_ActorEntityChanged', 'TownFleet.Body', function(actor, old, new)
+    -- The old entity can already be NULL.
+    if not IsValid(new) then return end
+    print(actor.uid, old, new:GetClass())
+end)
+```
+
+## Veto one spawn
+
+In the same SERVER file, keep citizens out of a 256-unit sphere around the map origin. Return nil elsewhere so the weather and other handlers can still run. A refused `bgNPC:SpawnActor` returns nil.
+
+```lua
+hook.Add('BGN_OnValidSpawnActor', 'TownFleet.KeepClear', function(kind, data, class, pos)
+    if kind == 'citizen' and pos:DistToSqr(vector_origin) <= 256 * 256 then
+        return true -- Cancel before entity creation.
+    end
+end)
+```

@@ -61,9 +61,7 @@ end
 
 -- Where the player will be in a moment: a car that spawns on the road ahead lands on the hood.
 local function PlayerAheadPoints(ply)
-  local car = ply:GetVehicle()
-  if IsValid(car) and IsValid(car:GetParent()) then car = car:GetParent() end
-  local shift = (IsValid(car) and car or ply):GetVelocity() * 1.5
+  local shift = (bgNPC.SpawnVehicleVelocity(ply) or ply:GetVelocity()) * 1.5
   if shift:LengthSqr() > 1500 ^ 2 then shift = shift:GetNormalized() * 1500 end
   local pos = ply:GetPos()
   return pos + shift * .5, pos + shift
@@ -84,7 +82,7 @@ end
 local function HullHiddenFrom(ply, base)
   for _, offset in ipairs(HULL_OFFSETS) do
     local point = base + offset
-    if bgNPC.Util.IsInView(ply, point) and not bgNPC.IsPointHiddenFrom(ply, point) then return false end
+    if bgNPC.InSpawnView(ply, point) and not bgNPC.IsPointHiddenFrom(ply, point) then return false end
   end
   return true
 end
@@ -103,37 +101,19 @@ local function FindSpawnLocation(center, radius)
   for i = 1, #points do
     local point = points[i]
     spawn_position = point.Target
+    local base = spawn_position + Vector(0, 30, 0)
     for k = 1, #all_players do
       local ply = all_players[k]
-      local vehicle = ply:GetVehicle()
       local distance = spawn_position:DistToSqr(ply:GetPos())
       local mid, ahead = PlayerAheadPoints(ply)
       if distance <= block_radius or spawn_position:DistToSqr(mid) <= block_radius or spawn_position:DistToSqr(ahead) <= block_radius then goto skip end
-      if bgNPC.Util.IsInView(ply, spawn_position) then
-        -- close to the player the whole car must be behind cover, not just its centre
-        if distance <= visibility_radius then
-          if not HullHiddenFrom(ply, spawn_position + Vector(0, 30, 0)) then goto skip end
-        else
-          local tr = util.TraceLine({
-            start = ply:EyePos(),
-            endpos = spawn_position,
-            filter = function(ent)
-              if IsValid(ent) and ent ~= ply then
-                if IsValid(vehicle) then
-                  if ent ~= vehicle and ent ~= vehicle:GetParent() then return false end
-                else
-                  return true
-                end
-              end
-            end
-          })
-
-          if not tr.Hit then
-            goto skip
-          elseif tr.Entity:GetClass() ~= 'worldspawn' or spawn_position:DistToSqr(tr.HitPos) <= 250000 then
-            goto skip
-          end
-        end
+      if distance <= visibility_radius then
+        -- A corner may be on screen even when the centre is outside the view.
+        if not HullHiddenFrom(ply, base) then goto skip end
+      elseif bgNPC.InSpawnView(ply, base) then
+        local roof = base + Vector(0, 0, 100)
+        if not bgNPC.IsPointHiddenFrom(ply, roof, 500 ^ 2) then goto skip end
+        if ply:InVehicle() and not HullHiddenFrom(ply, base) then goto skip end
       end
     end
 
@@ -152,6 +132,7 @@ local function FindSpawnLocation(center, radius)
         end
       end
 
+      spawn_position = base
       break
     end
 
@@ -160,8 +141,6 @@ local function FindSpawnLocation(center, radius)
   end
 
   if not spawn_position or not spawn_angle then return end
-  spawn_position = spawn_position + Vector(0, 30, 0)
-  spawn_angle = spawn_angle
   return {
     pos = spawn_position,
     ang = Angle(0, spawn_angle.y, 0)
@@ -192,17 +171,7 @@ function bgNPC:EnterActorInExistVehicle(actor, bypass)
       local vehicle = vehicle_provider:GetVehicle()
       local driver = vehicle_provider:GetDriver()
       if not driver or not driver:HasTeam(vehicle_provider.type) then continue end
-      -- Поместить в расширение метатаблицы авто библиотеки slib
-      local all_seats_are_taken = true
-      for _, ent in ipairs(vehicle:GetChildren()) do
-        if ent:GetClass() == 'prop_vehicle_prisoner_pod' and not IsValid(ent:GetDriver()) then
-          all_seats_are_taken = false
-          break
-        end
-      end
-
-      if all_seats_are_taken then break end
-      ---  -----------------------------------------------------
+      if not vehicle_provider:FindPassengerSeat() then continue end
       local vehiclePosition = vehicle:GetPos()
       local isVisible = false
       for k = 1, #all_players do
@@ -214,25 +183,9 @@ function bgNPC:EnterActorInExistVehicle(actor, bypass)
           break
         end
 
-        if IsValid(ply) and bgNPC.Util.IsInView(ply, vehiclePosition, 70) then
-          local tr = util.TraceLine({
-            start = ply:EyePos(),
-            endpos = vehiclePosition,
-            filter = function(ent)
-              if IsValid(ent) and ent ~= ply then
-                if IsValid(vehicle) then
-                  if ent ~= vehicle and ent ~= vehicle:GetParent() then return false end
-                else
-                  return true
-                end
-              end
-            end
-          })
-
-          if tr.Hit and (tr.Entity == vehicle or tr.Entity == vehicle:GetParent()) then
-            isVisible = true
-            break
-          end
+        if not HullHiddenFrom(ply, vehiclePosition) then
+          isVisible = true
+          break
         end
       end
 
@@ -251,13 +204,18 @@ function bgNPC.Util.IsGlideCar(class)
   return Glide ~= nil and scripted_ents.IsBasedOn(class, 'base_glide_car')
 end
 
+local function IsLVSRoadCar(class)
+  return LVS ~= nil and scripted_ents.IsBasedOn(class, 'lvs_base_wheeldrive')
+end
+
 function bgNPC.Util.VehicleClassExists(class)
-  return list.Get('Vehicles')[class] ~= nil or (simfphys ~= nil and list.Get('simfphys_vehicles')[class] ~= nil) or bgNPC.Util.IsGlideCar(class)
+  return list.GetForEdit('Vehicles')[class] ~= nil or (simfphys ~= nil and list.GetForEdit('simfphys_vehicles')[class] ~= nil)
+    or bgNPC.Util.IsGlideCar(class) or IsLVSRoadCar(class)
 end
 
 function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, offset_ang)
-  local simfphys_list = list.Get('simfphys_vehicles')
-  local vehicles_list = list.Get('Vehicles')
+  local simfphys_list = list.GetForEdit('simfphys_vehicles')
+  local vehicles_list = list.GetForEdit('Vehicles')
   spawn_pos = spawn_pos or Vector(0, 0, 0)
   spawn_ang = spawn_ang or Angle(0, 0, 0)
   offset_pos = offset_pos or Vector(0, 0, 0)
@@ -275,9 +233,10 @@ function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, off
     end
     return vehicle
   elseif vehicles_list[vehicle_class] then
-    local vehicle_data = vehicles_list[vehicle_class]
+    -- VehicleTable escapes to third-party code. Copy only the selected definition.
+    local vehicle_data = table.Copy(vehicles_list[vehicle_class])
     local vehicle = ents.Create(vehicle_data.Class)
-    bgNPC.Assert.True(IsValid(vehicle), 'Vehicle creation failed')
+    if not IsValid(vehicle) then return end
     vehicle.isBgnVehicle = true
     vehicle:SetModel(vehicle_data.Model)
     if vehicle_data.KeyValues then
@@ -293,7 +252,7 @@ function bgNPC:SpawnVehicle(vehicle_class, spawn_pos, spawn_ang, offset_pos, off
     vehicle:Spawn()
     vehicle:Activate()
     return vehicle
-  elseif bgNPC.Util.IsGlideCar(vehicle_class) then
+  elseif bgNPC.Util.IsGlideCar(vehicle_class) or IsLVSRoadCar(vehicle_class) then
     local vehicle = ents.Create(vehicle_class)
     if not IsValid(vehicle) then return end
     vehicle.isBgnVehicle = true
@@ -399,21 +358,20 @@ function bgNPC:SpawnVehicleWithActor(actor, bypass, near)
   local original_color = car:GetColor()
   car:SetColor(ColorAlpha(original_color, 0))
   bgNPC.Util.EntityTimer(car, 'spawn_dv_ai', .1, 1, function(ent)
-    if not IsValid(npc) then
-      ent:Remove()
-      return
-    end
-
     car:SetColor(ColorAlpha(original_color, 255))
-    npc:SetPos(ent:GetPos())
-    actor:EnterVehicle(ent)
-    if actor_type == 'tank_driver' then
-      bgNPC.Util.EntityTimer(ent, 'tank_boarded', 1, 1, function(tank)
-        if vehicle_provider:GetDriver() == actor then return end
-        tank:Remove()
-        actor:Remove()
-      end)
-    end
+    vehicle_provider.awaiting_driver = true
+    if IsValid(npc) and actor:GetNPC() == npc then actor:EnterVehicle(ent) end
+
+    -- Allow simfphys heading alignment and a boarding retry. Never reap a car after a real exit.
+    bgNPC.Util.EntityTimer(ent, 'bgn_first_driver', 3, 1, function(vehicle)
+      if not vehicle_provider.awaiting_driver or IsValid(vehicle:GetDriver()) or IsValid(vehicle.DecentVehicle) then return end
+      for _, ply in ipairs(player.GetAll()) do
+        local pod = ply:GetVehicle()
+        if IsValid(pod) and pod:GetParent() == vehicle then return end
+      end
+      vehicle:Remove()
+      if actor_type == 'tank_driver' and actor:GetNPC() == npc then actor:Remove() end
+    end)
   end)
   return true
 end

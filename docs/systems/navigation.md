@@ -1,13 +1,19 @@
 # Navigation
 
-Actors move with the help of one **navigation provider**, chosen per map (`bgNPC.Nav`, server only).
+| Movement source | Pedestrian routing on the server |
+|---|---|
+| **Auto** | An available BGN graph takes priority. Without one, NPCs prefer the map's HL2 nodegraph and NextBots prefer its NavMesh. If the preferred network is unavailable, the other map network can supply routes. With neither, the runtime generator can populate a custom graph. |
+| **Custom** | Use the BGN graph from a route file, duplication or runtime generator. |
+| **Navmesh** / **Nodegraph** | Use the selected map network exclusively when available. |
 
-| Provider | Data | Used when |
-|---|---|---|
-| `custom` | own node graph, `data/background_npcs/graph/<map>.dat` | a route file (or an old route file) exists for the map |
-| `navmesh` | the map's NavMesh | the map ships a NavMesh |
-| `nodegraph` | the map's `maps/graphs/<map>.ain` | no NavMesh, but the map has an HL2 node graph |
-| `custom` (empty) | generated at runtime | none of the above |
+With BGN active in **Auto** or **Custom**, calm actors follow red `walk` links. Other state groups
+can traverse all BGN links. While pursuing an enemy or another target, NextBots use NavMesh if available.
+NPCs try the BGN route first and try the map's nodegraph if the BGN graph cannot reach the target.
+Actors can join or leave a graph at a visible waypoint for a destination off the graph. A failed
+calm route has no untyped shortcut. Engine NPCs use their ordinary schedules to reach each waypoint.
+
+The active provider in `bgn_nav_info` is the map source used for point queries and the editor. An
+individual actor can select another provider under the rules above.
 
 The addon never starts the engine's NavMesh generation.
 
@@ -24,13 +30,22 @@ The addon never starts the engine's NavMesh generation.
 | `bgn_nav_generator_max_nodes` | node limit of the generator (15000) |
 | `bgn_dynamic_nodes 1` | keep generating around players on maps without saved data |
 | `bgn_convert_legacy_nodes [map]` | convert an old route file (`background_npcs/nodes/<map>.dat`) to the new format |
-| `bgn_compile` | pack route, seats and Decent Vehicle waypoints into a Lua file for the Workshop |
-| `bgn_save_map` | save the active movement graph to your duplications |
+| `bgn_compile` | pack BGN nodes, seat positions, Decent Vehicle waypoints and spawn zones for the Workshop |
+| `bgn_save_map` | save the same map data to your duplications |
 
 **Save for the Workshop** (`bgn_compile`) also downloads the route pack to the calling admin's computer:
 `garrysmod/data/background_npcs/compile/bgn_compile_<map>.txt`. A result window shows the path and explains
 how to rename it to `.lua` and put it in the published addon's `lua/autorun/server` folder.
-The pack includes the current graph, including one loaded from a duplication.
+Both formats use the same snapshot of the active BGN graph (including one loaded from a duplication) and the saved seat, DV and spawn zone files. A map with only seats, DV waypoints or zones can also be exported. A Workshop pack installs each included file on the matching map when that file is missing.
+
+The bundled `gm_bigcity_improved` preset tracks its own revision independently of the route file format.
+Fresh installs receive the bundled nodes automatically. On that map, admins with older server files
+see an update prompt. Declining hides the prompt for that admin, server, map and revision.
+**Tools → Node update available** remains available until an admin applies the update.
+Applying it backs up replaced routes to `data/background_npcs/presets/<map>/backups/`. It also backs up
+and clears the saved BGN graph if the bundled BGN nodes changed, so the new nodes can load.
+Reload the map to use the updated routes, taxi stops and traffic lights. When changing a bundled node
+file, increment the revision in its preset script.
 
 Old route files are converted automatically on load, so map packs made for older versions keep working.
 Unversioned routes and versions 1.0–1.2 are supported from `data/citizens_points/` and
@@ -42,10 +57,7 @@ Saved point and link counts are checked when loading; a mismatch is reported as 
 Autocomplete for `bgn_convert_legacy_nodes` lists server maps with legacy routes and no new graph yet.
 Without an argument, the command converts the current map.
 
-Select a route in the spawn menu's **Duplications** tab to load it on the server and into the point editor.
-Old SLibrary `BGN_NODES` duplications work without SLibrary. Save the route from the editor to keep it after
-a map restart; loading a duplication does not overwrite the saved route. Saving and loading require admin
-rights, and new duplications can only be loaded on their original map.
+Select a map save in the spawn menu's **Duplications** tab. Its graph opens on the server and in the point editor. Saving from the point editor keeps that graph after a restart. The duplication installs missing seat, DV and spawn zone files. Seats and zones reload immediately. Reload the map to apply imported DV waypoints. Existing files take precedence, including an empty file saved on purpose. Older graph-only and SLibrary `BGN_NODES` duplications still load. Saving and loading require admin rights. New duplications load only on their original map. Use the Workshop export if the data exceeds the duplication size limit.
 
 ## Automatic generation and spawn clearance
 
@@ -60,8 +72,8 @@ SERVER spawn and recycling clearance use the body's hull against actual solid co
 ## Editing routes
 
 The **Point editor** tool edits the custom graph: create points, link them ("walk" links), remove them,
-then save with the panel button (`cl_citizens_save_route`). The **Path finder** tool shows the path an actor
-would take between two points.
+then save with the panel button (`cl_citizens_save_route`). The **Path finder** tool previews a walking route
+between two points using the active map provider.
 
 ## API (server)
 
@@ -69,12 +81,17 @@ would take between two points.
 bgNPC.Points.Count()
 bgNPC.Points.GetInRadius(center, radius, link_type)   -- point objects with :GetPos()
 bgNPC.Points.GetRandom(center, radius, link_type)
-bgNPC.Points.FindPath(start_pos, end_pos, nil, link_type, actor) -- list of Vector, never empty
+bgNPC.Points.FindPath(start_pos, end_pos, nil, link_type, actor) -- positions, use_navmesh
 bgNPC.Nav.GetProvider()   -- the active provider
 bgNPC.Nav.GetInfo()       -- { provider, points, links, source }
 ```
 
 `bgNPC.NodeGraph` is the graph class behind the custom provider (spatial hash, typed links, A*).
+
+With an actor, `Points.FindPath` returns an empty list if its available network cannot route. The second
+result is true when the NextBot should plan over NavMesh itself. Omit the actor to query the active map
+provider with the compatibility fallback. `Points.GetAll` and `Points.GetInRadius` also accept an optional
+actor as their last argument to sample that actor's provider.
 
 `Points.GetRandom` returns a Vector or nil when there are no suitable points; an empty graph radius query
 does not fall back to another part of the map. NavMesh samples use the loaded list of areas, not a guessed
@@ -97,7 +114,7 @@ ignore traffic rules: siren on, no stopping at red lights or giving way. The rou
 the DV waypoints taken in both directions, with jumps to waypoints within 600 units in sight (lane changes,
 the opposite side of the road). When the target is in plain sight the car drives straight at it.
 Paths are refreshed every 3 s, every 1 s within 1000 units of the target.
-While an actor sits in a police car or an ambulance, players can't get in (locked sound).
+See [driver and passenger access](vehicles.md).
 
 ## Doors
 
@@ -110,6 +127,11 @@ Menu: **General → Doors**. `bgNPC.Util.CanActorOpenDoor(door)` checks both, `b
 tells an open door (`prop_door_rotating`, `func_door*`). Engine NPCs get `CAP_OPEN_DOORS` only while doors are
 allowed, NextBots open only the doors allowed; paths route only through doors that are open or may be opened.
 An open door is not "opened" again: the opening animation used to stop actors in the doorway.
+Rotating prop doors are asked to swing away from the opener. NextBots briefly back up to leave room for the swing and can sidestep on graph routes as well as NavMesh routes.
+
+Away from doors, a walking actor that moves at most 16 units in 1.5 seconds can temporarily pass through nearby actors within 55 units. Both bodies use the doorway collision group for two seconds, renewed while blocked. Their original groups return when the pass expires outside the doorway.
+
+For adjoining, similarly sized rotating leaves, ordinary opening also tries the other leaf; each leaf must be permitted independently. Pair detection uses closed geometry and skips parented or tilted doors.
 On the server, `CanActorOpenDoor` also rejects doors reserved by `hold_door`, including when opening locked
 doors is enabled. GOAP can close and hold an open door when desperate; police can breach that temporary hold.
 See [door shelter and breaching](brains.md#door-shelter-and-breaching).
@@ -117,3 +139,7 @@ See [door shelter and breaching](brains.md#door-shelter-and-breaching).
 Doorways: an actor within 90 units of a door doesn't collide with other actors
 (`COLLISION_GROUP_NPC_SCRIPTED`, `actor/events/sv_door_pass.lua`), so a crowd going both ways passes instead of
 jamming. Players and props still collide; sitting or riding actors keep their group.
+
+## Nodegraph Editor Expansion
+
+The SERVER provider reads version 37 binary graphs. In an isolated map copy, install the editor's exported graph as `maps/graphs/<map>.ain` and select `bgn_nav_provider nodegraph`, then `bgn_nav_reload` and `bgn_nav_info`. Check the point count. Only ground nodes with human walk links form walking paths. Use the point editor to save a custom route. Keep the original map graph backed up.

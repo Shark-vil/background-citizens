@@ -2,7 +2,9 @@
 local Assert = bgNPC.Assert
 --
 local MOVEMENT_FINISHED_DIST_SQR = 150 ^ 2
+local WAYPOINT_REACHED_DIST_SQR = 30 ^ 2
 local MOVEMENT_UPDATE_PERIOD = .5
+local FOLLOW_PATH_REBUILD_PERIOD = 10
 -- ---------------------------------------------------------------------------
 -- Schedules
 -- ---------------------------------------------------------------------------
@@ -40,12 +42,14 @@ function Actor:SetWalkType(move_type)
 end
 
 function Actor:StopWalk()
-  if self.walkPos or IsValid(self.walkTarget) or self.dvDetour then self:ClearSchedule() end
+  if self.walkPos or IsValid(self.walkTarget) or self.walkProvider or self.dvDetour then self:ClearSchedule() end
   self.walkTarget = NULL
   self.walkPath = {}
   self.walkPos = nil
   self.walkUpdatePathDelay = 0
   self.pathType = nil
+  self.walkProvider, self.walkGraph, self.walkLinkFilter, self.walkFallback = nil, nil, nil, nil
+  self.walkUsesNavMesh = nil
   self.isChase = false
   self.dvDetour, self.dvAvoidActive = nil, nil
   self:SetWalkType()
@@ -57,6 +61,17 @@ end
 
 local function FinishWalk(actor, pos, move_type)
   return hook.Run('BGN_ActorFinishedWalk', actor, pos, move_type or 'walk')
+end
+
+local function RebuildWalkPath(actor, pos, provider, filter, fallback)
+  local path, use_navmesh = bgNPC.Points.FindPath(actor:GetPos(), pos, nil, actor.pathType, actor)
+  actor.walkPath = path
+  actor.walkUsesNavMesh = use_navmesh
+  actor.walkProvider, actor.walkLinkFilter, actor.walkFallback = provider, filter, fallback
+  actor.walkGraph = provider:Count() > 0 and provider.graph or nil
+  actor.walkUpdatePathDelay = CurTime() + FOLLOW_PATH_REBUILD_PERIOD
+  actor.waitUpdateMovementDelay = 0
+  if #path == 0 and actor.body:IsMoving() and not actor.body:IsBusyInCombat() then actor.body:StopMoving() end
 end
 
 -- Starts following an entity. The path is rebuilt periodically by the movement service.
@@ -78,7 +93,7 @@ function Actor:WalkToTarget(target, move_type, path_type)
   end
 
   self:SetWalkType(move_type)
-  if self.walkTarget == target then return end
+  if self.walkTarget == target and self.pathType == path_type then return end
   self.pathType = path_type
   self.walkUpdatePathDelay = 0
   self.walkPos = nil
@@ -104,39 +119,48 @@ function Actor:WalkToPos(pos, move_type, path_type)
 
   local npc = self.npc
   if not IsValid(npc) or not self.body then return end
-  if self.walkPos == pos then return end
+  if self.walkPos == pos and self.pathType == path_type then
+    self:SetWalkType(move_type)
+    return
+  end
   local pre_set_result = hook.Run('BGN_PreSetWalkPos', self, pos, move_type, path_type)
   if pre_set_result == false then return end
   if isvector(pre_set_result) then pos = pre_set_result end
-  if npc:GetPos():DistToSqr(pos) <= MOVEMENT_FINISHED_DIST_SQR then
+  local in_vehicle = self:InVehicle()
+  local finish_distance = in_vehicle and MOVEMENT_FINISHED_DIST_SQR or WAYPOINT_REACHED_DIST_SQR
+  if npc:GetPos():DistToSqr(pos) <= finish_distance then
     FinishWalk(self, pos, move_type)
     return
   end
 
-  local walk_path = {}
-  if not self:InVehicle() then
+  if not in_vehicle then
     if not self.body:IsThinkEnabled() then return end
-    walk_path = bgNPC.Points.FindPath(npc:GetPos(), pos, nil, path_type, self)
-    if #walk_path == 0 then return end
+    self.walkTarget = NULL
+    self.walkPos = pos
     self.pathType = path_type
     self:SetWalkType(move_type)
-  else
-    local decentvehicle = self:GetVehicleAI()
-    if not IsValid(decentvehicle) then
-      bgNPC.Util.Log('Trying to build a path for a vehicle that doesn\'t exist', 'ACTOR:WalkToPos')
-      return
-    end
-
-    local route = DecentVehicleDestination.GetRouteVector(decentvehicle:GetPos(), pos)
-    if not route then return end
-    decentvehicle.WaypointList = route
-    decentvehicle.Waypoint = nil
-    decentvehicle.NextWaypoint = nil
-    for i = 1, #route do
-      walk_path[i] = route[i].Target
-    end
+    RebuildWalkPath(self, pos, bgNPC.Nav.GetActorRoute(self, path_type))
+    hook.Run('BGN_ActorSetWalkPath', self, self.walkPath, pos)
+    return
   end
 
+  local decentvehicle = self:GetVehicleAI()
+  if not IsValid(decentvehicle) then
+    bgNPC.Util.Log('Trying to build a path for a vehicle that doesn\'t exist', 'ACTOR:WalkToPos')
+    return
+  end
+
+  -- A wandering driver's next walk must not replace the passenger's route.
+  if decentvehicle.IsDVTaxiDriver and (decentvehicle.Coming or decentvehicle.Transporting) then return end
+  local route = DecentVehicleDestination.GetRouteVector(decentvehicle:GetPos(), pos)
+  if not route then return end
+  decentvehicle.WaypointList = route
+  decentvehicle.Waypoint = nil
+  decentvehicle.NextWaypoint = nil
+  local walk_path = {}
+  for i = 1, #route do
+    walk_path[i] = route[i].Target
+  end
   if not self.isChase then self.walkTarget = NULL end
   self.walkPos = pos
   self.walkPath = walk_path
@@ -192,53 +216,65 @@ end
 function Actor:UpdateMovement()
   if not self.mechanics.movement_controller then return end
   if self.is_animated or not self:IsAlive() then return end
-  local goal = IsValid(self.walkTarget) and self.walkTarget:GetPos() or self.walkPos
-  for _, point in ipairs(self.walkPath) do
-    if self.npc:GetPos():DistToSqr(point) > MOVEMENT_FINISHED_DIST_SQR then
-      goal = point
-      break
+  local walk_target = self.walkTarget
+  local has_target = IsValid(walk_target)
+  local walk_pos = has_target and walk_target:GetPos() or self.walkPos
+  local in_vehicle = self:InVehicle()
+  local body = self.body
+  local npc_pos = self.npc:GetPos()
+  if not in_vehicle and body then
+    if walk_pos then
+      local provider, filter, fallback = bgNPC.Nav.GetActorRoute(self, self.pathType)
+      local graph = provider:Count() > 0 and provider.graph or nil
+      -- A source switch or runtime graph replacement invalidates fixed destinations too.
+      if provider ~= self.walkProvider or graph ~= self.walkGraph or filter ~= self.walkLinkFilter or fallback ~= self.walkFallback
+          or (has_target and self.walkUpdatePathDelay <= CurTime()) then
+        RebuildWalkPath(self, walk_pos, provider, filter, fallback)
+      end
+    elseif self.walkProvider or #self.walkPath > 0 then
+      self:StopWalk()
+    end
+  end
+
+  local goal = in_vehicle and walk_pos or nil
+  if has_target and self.walkUsesNavMesh then goal = walk_pos end
+  if not goal then
+    for _, point in ipairs(self.walkPath) do
+      if npc_pos:DistToSqr(point) > WAYPOINT_REACHED_DIST_SQR then
+        goal = point
+        break
+      end
     end
   end
 
   local avoiding = self:AvoidDVVehicle(goal)
-  if self.dvAvoidActive and not avoiding and self.body and not self:InVehicle() and not self:IsAnimationPlayed() and self:IsSequenceFinished() and not self.body:IsBusyInCombat() then self.body:StopMoving() end
+  if self.dvAvoidActive and not avoiding and body and not in_vehicle and not self:IsAnimationPlayed() and self:IsSequenceFinished() and not body:IsBusyInCombat() then body:StopMoving() end
   self.dvAvoidActive = avoiding
   if avoiding then return end
-  local walk_target = self.walkTarget
-  local has_target = IsValid(walk_target)
-  local walk_pos = has_target and walk_target:GetPos() or self.walkPos
   if not walk_pos or self:IsAnimationPlayed() then return end
-  if self:InVehicle() then
+  if in_vehicle then
     UpdateVehicleMovement(self, walk_pos)
     return
   end
 
-  local npc = self.npc
-  local body = self.body
   if not body then return end
-  local npc_pos = npc:GetPos()
   local walk_path = self.walkPath
-  local next_position
-  local reached_node = false
-  if #walk_path ~= 0 then
-    next_position = walk_path[1]
-    if npc_pos:DistToSqr(next_position) <= MOVEMENT_FINISHED_DIST_SQR then
-      table.remove(walk_path, 1)
-      if #walk_path == 0 and not has_target then
-        if not FinishWalk(self, next_position, self.walkType) then self:WalkToPos(nil) end
-        return
-      end
-
-      next_position = walk_path[1]
-      reached_node = true
+  local next_position = walk_path[1]
+  if has_target and self.walkUsesNavMesh then next_position = walk_pos end
+  if not next_position then return end
+  local reached_node = npc_pos:DistToSqr(next_position) <= WAYPOINT_REACHED_DIST_SQR
+  if reached_node then
+    table.remove(walk_path, 1)
+    if #walk_path == 0 and not has_target then
+      if not FinishWalk(self, next_position, self.walkType) then self:StopWalk() end
+      return
     end
+    next_position = walk_path[1]
   end
 
-  if has_target then
-    -- Close enough to the followed entity, there is no need to push into it.
-    if npc_pos:DistToSqr(walk_pos) <= MOVEMENT_FINISHED_DIST_SQR then return end
-    -- No path to the target (yet) - let the engine navigate straight to it.
-    next_position = next_position or walk_pos
+  if has_target and #walk_path <= 1 and npc_pos:DistToSqr(walk_pos) <= MOVEMENT_FINISHED_DIST_SQR then
+    if body:IsMoving() and not body:IsBusyInCombat() then body:StopMoving() end
+    return
   end
 
   if not reached_node then
@@ -249,7 +285,7 @@ function Actor:UpdateMovement()
 
   if body:IsBusyInCombat() or not next_position then return end
   if not self:IsSequenceFinished() then return end
-  body:MoveTo(next_position, self.walkType == SCHED_FORCED_GO_RUN)
+  body:MoveTo(next_position, self.walkType == SCHED_FORCED_GO_RUN, self.walkUsesNavMesh)
 end
 
 -- ---------------------------------------------------------------------------

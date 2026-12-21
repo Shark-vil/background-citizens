@@ -479,8 +479,8 @@ local function IsUnwatched(pos)
   for _, ply in ipairs(player.GetHumans()) do
     if pos:DistToSqr(ply:GetPos()) <= block_sqr then return false end
     -- looking that way and the line is clear of the world: a wall hides the scene
-    if bgNPC.Vision.PlayerCanSeePos(ply, target) and util.TraceLine({
-      start = ply:EyePos(),
+    if bgNPC.InSpawnView(ply, target) and util.TraceLine({
+      start = bgNPC.SpawnView(ply),
       endpos = target,
       mask = MASK_SOLID_BRUSHONLY
     }).Fraction == 1 then

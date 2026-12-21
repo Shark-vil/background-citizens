@@ -1,5 +1,7 @@
 # Общий API
 
+`bgNPC.Config.GetTypeLimit(actor_type)` читает настройку ConVar и возвращает 0 при её отсутствии. [Сервер](server.md) отдельно применяет правила населения. `bgNPC.Config.GetActor(actor_type)` возвращает кешированную таблицу или nil. Перед правкой сделайте копию. Наследование заполняет поля nil и сохраняет явное false.
+
 Загружается в обоих окружениях. На клиенте доступны полученные данные, а не авторитетная симуляция. Проверяйте наличие актора и валидность его сущности.
 
 ## Actor
@@ -611,8 +613,8 @@
 | Сигнатура |
 |---|
 | `bgNPC.Points.Count()` |
-| `bgNPC.Points.GetAll(link_type)` |
-| `bgNPC.Points.GetInRadius(center, radius, link_type)` |
+| `bgNPC.Points.GetAll(link_type, actor)` |
+| `bgNPC.Points.GetInRadius(center, radius, link_type, actor)` |
 | `bgNPC.Points.GetRandom(center, radius, link_type)` |
 | `bgNPC.Points.GetClosestInRadius(center, radius, link_type)` |
 | `bgNPC.Points.GetDistantInRadius(center, radius, link_type)` |
@@ -629,6 +631,6 @@
 - `Actors.Get`, `GetByUid`, `GetFirst` и поиск ближайшего могут вернуть nil. Общие списки и списки типов/NPC — внутренние: не изменяйте их.
 - `Config.GetActor` возвращает кешированную таблицу либо nil; перед правкой копируйте. После изменения `bgNPC.cfg.actors` вызывайте `Config.ClearCache`. Существующие акторы хранят свои копии.
 - `States.Register(name, group, callbacks)` регистрирует callbacks в том окружении, где выполнен вызов; игровой ИИ выполняйте на сервере.
-- `Points` — фасад активного провайдера. Полезный граф/пути принадлежат серверу; для редактора на клиенте есть собственная синхронизация.
+- `Points` запрашивает навигационные данные на сервере. Необязательный актёр задаёт правила маршрута в вызовах, описанных в разделе [навигации](../systems/navigation.md). Клиентский редактор получает данные через собственную синхронизацию.
 - `Statistics.Get` возвращает число по типу либо таблицу без типа; `GetSum` — сумму. Клиент получает сетевые события.
 - `Modules.Get(name)` может вернуть nil в зависимости от окружения/стадии загрузки. Общий accessor не делает серверный модуль доступным клиенту.

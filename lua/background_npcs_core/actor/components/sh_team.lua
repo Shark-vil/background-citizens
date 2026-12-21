@@ -48,6 +48,8 @@ function Actor:HasTeam(value)
   if isstring(value) then return bgNPC.Table.HasValue(own_team, value) end
   if isentity(value) then
     if not IsValid(value) then return false end
+    -- A witnessed violation suspends the patrol's civilian alliance for this pursuit only.
+    if self.traffic_offenders and self.traffic_offenders[value] then return false end
     if value:IsPlayer() then return bgNPC.Table.HasValue(own_team, 'player') or bgNPC.Modules.Get('team_parent'):HasParent(value, self) end
     value = bgNPC.Actors.Get(value)
     if not value then return false end

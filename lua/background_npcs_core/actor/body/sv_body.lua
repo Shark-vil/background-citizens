@@ -39,8 +39,8 @@ function Body:IsDead()
 end
 
 -- Movement -------------------------------------------------------------
--- Walks (or runs) to a point in a straight line, the actor's path is fed node by node.
-function Body:MoveTo(pos, run)
+-- Moves to one waypoint, or delegates the full route to a NextBot on NavMesh.
+function Body:MoveTo(pos, run, use_navmesh)
 end
 
 function Body:StopMoving()

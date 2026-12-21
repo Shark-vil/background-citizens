@@ -2,7 +2,6 @@
 local asset = bgNPC.Modules.Get('wanted')
 local enable_wanted_mode = GetConVar('bgn_enable_wanted_mode'):GetBool()
 local enable_wanted_police_instantly = GetConVar('bgn_wanted_police_instantly'):GetBool()
-local enable_arrest_mode = GetConVar('bgn_arrest_mode'):GetBool()
 local impunity_limit = GetConVar('bgn_wanted_impunity_limit'):GetInt()
 local impunity_limit_reduction_period = GetConVar('bgn_wanted_impunity_reduction_period'):GetFloat()
 local impunity_last_reduction_period = 0
@@ -10,7 +9,7 @@ local impunity_last_reduction_period = 0
 local cvar_detection_radius = GetConVar('bgn_wanted_detection_radius')
 local cvar_level_up_period = GetConVar('bgn_wanted_level_up_period')
 local cvar_radius_visibility = GetConVar('bgn_spawn_radius_visibility')
--- A wanted actor out of every player's view zone for this long is dropped from the wanted list.
+-- Police contact or a player watching the suspect restarts the unseen grace period.
 local UNSEEN_RESET_TIME = 15
 -- The view zone: the player's field of view within half of bgn_spawn_radius_visibility; obstacles don't matter.
 local function InPlayerViewZone(ent)
@@ -23,9 +22,9 @@ local function InPlayerViewZone(ent)
 end
 
 -- @return boolean true if the actor was dropped from the wanted list
-local function DropIfUnseen(WantedClass, enemy)
+local function DropIfUnseen(WantedClass, enemy, police_tracking)
   if enemy:IsPlayer() then return false end
-  if InPlayerViewZone(enemy) then
+  if police_tracking or InPlayerViewZone(enemy) then
     WantedClass.unseen_since = nil
     return false
   end
@@ -64,11 +63,6 @@ cvars.AddChangeCallback('bgn_wanted_police_instantly', function(_, _, newValue)
   enable_wanted_police_instantly = tonumber(newValue) == 1
   bgNPC.Util.Log('New value for "enable_wanted_police_instantly" - ' .. tostring(enable_wanted_police_instantly), 'Wanted Module')
 end, 'bgn_wanted_module_cvar_bgn_wanted_police_instantly')
-
-cvars.AddChangeCallback('bgn_arrest_mode', function(_, _, newValue)
-  enable_arrest_mode = tonumber(newValue) == 1
-  bgNPC.Util.Log('New value for "enable_arrest_mode" - ' .. tostring(enable_arrest_mode), 'Wanted Module')
-end, 'bgn_wanted_module_cvar_bgn_arrest_mode')
 
 cvars.AddChangeCallback('bgn_wanted_impunity_limit', function(_, _, newValue)
   impunity_limit = tonumber(newValue)
@@ -132,7 +126,17 @@ hook.Add('BGN_AddWantedTarget', 'BGN_AddWantedTargetFromResidents', function(tar
     if IsValid(actor:GetNPC()) and actor:HasTeam('police') then
       actor:AddEnemy(target)
       if bgNPC.DebugInspector then bgNPC.DebugInspector.Emit(actor, 'wanted', target, nil, nil, actor:HasEnemy(target)) end
-      if actor:HasEnemy(target) and (actor:HasState('idle') or actor:HasState('walk')) then actor:SetState(actor:GetReactionForProtect(target)) end
+      if actor:HasEnemy(target) then
+        -- End the idle animation before replacing its baton.
+        if (actor:HasState('idle') or actor:HasState('walk')) and not actor:IsStateLock() and not actor:GetData().disable_states then
+          actor:SetState('defense', nil, true)
+        end
+        -- An existing enemy can become wanted without a second AddEnemy.
+        if actor:IsMeleeWeapon() then
+          actor:FoldWeapon()
+          actor:PrepareWeapon()
+        end
+      end
     end
   end
 end)
@@ -171,21 +175,15 @@ local function UpdateWantedAndSetReaction(actor, enemy)
   -- a wanted player given a second chance to give up (sv_surrender.lua): don't turn the arrest into a fight
   local arrest = bgNPC.Modules.Get('player_arrest')
   if arrest:IsProtected(enemy) or (actor:HasState('arrest') and arrest:CanArrest(enemy)) then return end
-  local reaction
-  -- Also re-evaluate for actors stuck in "fear" (e.g. were unarmed when they first
-  -- reacted): "fear" belongs to the "danger" group too, so without this they would
-  -- never be pushed back towards "defense"/"arrest" again for the rest of the chase.
+  -- Fear belongs to danger but still needs to be reconsidered once armed.
   if not actor:EqualStateGroup('danger') or actor:HasState('fear') then
-    reaction = actor:GetReactionForProtect(enemy)
-    if reaction == 'arrest' and not enable_arrest_mode then reaction = 'defense' end
+    local reaction = actor:GetReactionForProtect(enemy)
+    -- Only the arrest module can start a surrender for an already wanted suspect.
+    if reaction == 'arrest' then reaction = 'defense' end
     actor:SetState(reaction)
   end
 
-  if reaction == 'arrest' then
-    actor:AddTarget(enemy)
-  else
-    actor:AddEnemy(enemy)
-  end
+  actor:AddEnemy(enemy)
 end
 
 timer.Create('BGN_Timer_ResetPlayersImpunityLimit', 1, 0, function()
@@ -222,7 +220,8 @@ timer.Create('BGN_Timer_CheckingTheWantesStatusOfTargets', 1, 0, function()
     local WantedClass = wanted_list[i]
     local enemy = WantedClass.target
     local is_update = false
-    if IsValid(enemy) and not DropIfUnseen(WantedClass, enemy) then
+    local police_tracking = false
+    if IsValid(enemy) then
       local wait_time = WantedClass.time_reset - CurTime()
       if wait_time < 0 then wait_time = 0 end
       WantedClass:UpdateWaitTime(wait_time)
@@ -230,16 +229,22 @@ timer.Create('BGN_Timer_CheckingTheWantesStatusOfTargets', 1, 0, function()
         local npc = actor:IsAlive() and actor:GetNPC()
         if IsValid(npc) then
           local dist = npc:GetPos():DistToSqr(enemy:GetPos())
-          if dist <= min_distance_detect then
-            UpdateWantedAndSetReaction(actor, enemy)
-            is_update = true
-          elseif dist <= ray_distance_detect and bgNPC.Vision.HasLineOfSight(npc, enemy, 'wanted') then
+          local detected = dist <= min_distance_detect or
+            (dist <= ray_distance_detect and bgNPC.Vision.HasLineOfSight(npc, enemy, 'wanted'))
+          if detected then
             UpdateWantedAndSetReaction(actor, enemy)
             is_update = true
           end
+
+          -- All officers learn about wanted targets. Only the selected enemy counts during a chase.
+          if not police_tracking and not enemy:IsPlayer() and actor:HasTeam('police') then
+            police_tracking = detected or (actor.combat_enemy == enemy and actor:HasState('defense'))
+          end
         end
       end
+    end
 
+    if IsValid(enemy) and not DropIfUnseen(WantedClass, enemy, police_tracking) then
       -- seen by the hunters: the timer stays full
       if is_update then WantedClass:UpdateWanted() end
       -- a wanted actor (not a player) escalates on its own

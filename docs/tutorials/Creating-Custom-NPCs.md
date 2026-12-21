@@ -25,4 +25,4 @@ bgNPC.cfg:SetActor('mytown_guard', {
 
 `SetActor(id, data)` registers a complete configuration. `class` is mandatory. This example uses a fixed `limit` without percentage `fullness`. If you add `inherit`, missing fields are copied from the parent, including its `fullness`: account for that when choosing limits. See [actor options](Actor-Config-Settings.md).
 
-Restart the game after creating the addon directory. Reload the map after Lua edits. Find the new type in the menu and check that it is enabled with a nonzero limit. NextBot behaviour needs a NavMesh; see [bodies and brains](../systems/brains.md).
+Restart the game after creating the addon directory. Reload the map after Lua edits. Find the new type in the menu and check that it is enabled with a nonzero limit. NextBots need an available movement network. See [bodies and brains](../systems/brains.md).

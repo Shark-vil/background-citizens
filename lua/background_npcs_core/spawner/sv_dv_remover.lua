@@ -8,10 +8,10 @@ local function PlayerCanSeeVehicle(ply, vehicle, points)
 
   local viewer = ply:GetViewEntity()
   if not IsValid(viewer) then viewer = ply end
-  local eye = viewer:EyePos()
+  local eye = ply:InVehicle() and bgNPC.SpawnView(ply) or viewer:EyePos()
   points[#points] = vehicle:NearestPoint(eye)
   for _, point in ipairs(points) do
-    if bgNPC.Vision.PlayerCanSeePos(ply, point) then return true end
+    if bgNPC.InSpawnView(ply, point) then return true end
     local tr = util.TraceLine({
       start = eye,
       endpos = point,
@@ -71,6 +71,28 @@ local function VehicleIsHidden(vehicle, players)
   return true
 end
 
+-- The dispatch owns its progress anchor. Small movements within a jam do not
+-- reset it, while a legal wait starts a fresh observation window.
+local function UpdateTaxiRelocation(ai, vehicle, players, now, spawn_radius)
+  local trip = ai.bgnTaxiTrip
+  if not ai.Coming or not trip or not trip.pickup or not IsValid(trip.sign) then return end
+  local pos = vehicle:GetPos()
+  local waiting = ai.WaitForCaller or now < ai.WaitUntilNext or (ai.Preference.StopAtTL and ai:AtTrafficLight())
+  if not trip.stallAnchor or waiting or pos:DistToSqr(trip.stallAnchor) > 96 ^ 2 then
+    trip.stallAnchor, trip.stallSince = pos, now
+  end
+  if waiting or now < (trip.nextRelocationCheck or 0) then return end
+
+  local stalled = now - trip.stallSince >= 25 and vehicle:GetVelocity():LengthSqr() < 25 ^ 2
+  local far = not trip.checked and pos:DistToSqr(ai.Caller:GetPos()) > spawn_radius
+  trip.checked = true
+  if not stalled and not far then return end
+  trip.nextRelocationCheck = now + 5
+  if VehicleIsHidden(vehicle, players) and bgNPC.AdvanceHiddenTaxi(ai, players, stalled) then
+    trip.stallAnchor, trip.stallSince = vehicle:GetPos(), now
+  end
+end
+
 hook.Add('PostCleanupMap', 'BGN_CleanDvCarsCache', function() bgNPC.DVCars = {} end)
 hook.Add('BGN_DvCarRemoved', 'BGN_DVCars_OnRemoved', function(vehicle_provider) vehicle_provider:RemoveActors() end)
 timer.Create('BGN_Timer_DVCars_Remover', 1, 0, function()
@@ -91,6 +113,12 @@ timer.Create('BGN_Timer_DVCars_Remover', 1, 0, function()
     else
       local driver = vehicle_provider:GetDriver()
       if not driver and vehicle_provider:IsValidAI() then vehicle_provider:GetVehicleAI():Remove() end
+      local ai = vehicle_provider:GetVehicleAI()
+      if driver and IsValid(ai) and ai.IsDVTaxiDriver and IsValid(ai.Caller) and (ai.Coming or ai.Transporting) then
+        vehicle_provider.cleanupMovedAt = now
+        UpdateTaxiRelocation(ai, vehicle, players, now, bgn_spawn_radius)
+        continue
+      end
       local isRemove = true
       local vehicle_position = vehicle:GetPos()
       local abandoned = CanCleanAbandonedVehicle(vehicle_provider, vehicle, now, cleanup_time)
@@ -98,7 +126,7 @@ timer.Create('BGN_Timer_DVCars_Remover', 1, 0, function()
         if IsValid(ply) then
           local player_position = ply:GetPos()
           local dist = vehicle_position:DistToSqr(player_position)
-          if dist < bgn_spawn_radius or bgNPC.Vision.PlayerCanSeePos(ply, vehicle_position) then
+          if dist < bgn_spawn_radius or bgNPC.InSpawnView(ply, vehicle_position) then
             isRemove = false
             break
           end

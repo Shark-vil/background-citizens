@@ -101,7 +101,10 @@ if SERVER then
 
   Net.Receive('bgn_nav_debug_path', function(ply, start_pos, end_pos)
     if not isvector(start_pos) or not isvector(end_pos) then return end
-    Net.Send('bgn_nav_debug_path', ply, bgNPC.Points.FindPath(start_pos, end_pos, nil, 'walk'))
+    local provider = bgNPC.Nav.GetProvider()
+    local path = provider:FindPath(start_pos, end_pos, 'walk', true)
+    if provider:Count() == 0 then path = bgNPC.Points.FindPath(start_pos, end_pos, nil, 'walk') end
+    Net.Send('bgn_nav_debug_path', ply, path or {})
   end, {
     admin = true
   })

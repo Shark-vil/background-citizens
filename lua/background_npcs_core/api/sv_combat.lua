@@ -6,15 +6,21 @@ local Combat = bgNPC.Combat
 --
 local FirstAttackerModule, WantedModule
 local POLICE_ATTACK_WINDOW = 10
+function Combat.IsSafeWeapon(weapon)
+  if not IsValid(weapon) then return true end
+  local class = weapon:GetClass()
+  for safe in GetConVar('bgn_arrest_safe_weapons'):GetString():gmatch('[^,%s]+') do
+    if class == safe then return true end
+  end
+  return false
+end
+
 local function HasRangedWeapon(enemy)
   local weapon = enemy.GetActiveWeapon and enemy:GetActiveWeapon()
   if not IsValid(weapon) or weapon.bgn_carried_item then return false end
   local class = weapon:GetClass()
   if bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, class) then return false end
-  for safe in GetConVar('bgn_arrest_safe_weapons'):GetString():gmatch('[^,%s]+') do
-    if class == safe then return false end
-  end
-  return true
+  return not Combat.IsSafeWeapon(weapon)
 end
 
 -- A player in a vehicle, or an actor seated in a car (a baton cannot reach it)
@@ -30,17 +36,51 @@ function Combat.CanPoliceShoot(enemy)
   return (HasRangedWeapon(enemy) or enemy.bgn_has_killed or bgNPC.Statistics.GetSum(enemy) >= 1) and enemy.bgn_last_attack ~= nil and CurTime() - enemy.bgn_last_attack < POLICE_ATTACK_WINDOW and not Modules.Get('player_arrest'):IsProtected(enemy)
 end
 
+-- A car can be the inflictor even when Source credits its driver directly.
+local function IsCar(ent)
+  return IsValid(ent) and (ent:IsVehicle() or ent.IsGlideVehicle or ent.IsSimfphyscar)
+end
+
+function Combat.IsTrafficHit(target, damage)
+  if not target:IsNPC() and not target:IsNextBot() then return false end
+  if damage:IsDamageType(DMG_VEHICLE) then return true end
+  if not damage:IsDamageType(DMG_CRUSH) then return false end
+  return IsCar(damage:GetAttacker()) or IsCar(damage:GetInflictor())
+end
+
+-- Recheck on delayed reports because a killing hit can change the driver's wanted status.
+function Combat.IsOrdinaryDriver(driver)
+  return not driver:IsPlayer() and not Modules.Get('wanted'):HasWanted(driver)
+end
+
+-- A witnessed traffic offense can make the driver hostile to this officer alone.
+function Combat.PursueTrafficOffender(officer, driver, reaction)
+  if officer:HasEnemy(driver) then return end
+  officer.traffic_offenders = officer.traffic_offenders or {}
+  officer.traffic_offenders[driver] = true
+  officer:AddEnemy(driver, reaction)
+  if not officer:HasEnemy(driver) then
+    officer.traffic_offenders[driver] = nil
+  elseif officer:EqualStateGroup('calm') then
+    officer:SetState(reaction or 'defense')
+  end
+end
+
 local function RecordKill(victim, attacker, inflictor)
   attacker = Combat.ResolveVehicleAttacker(attacker, inflictor)
   -- Wanted statistics reset on escalation; that must not erase the first kill for weapon selection.
-  if IsValid(attacker) and attacker ~= victim then attacker.bgn_has_killed = true end
+  if not IsValid(attacker) or attacker == victim then return end
+  attacker.bgn_has_killed = true
+  if attacker:IsPlayer() then attacker.bgn_last_kill = CurTime() end
 end
 
 hook.Add('OnNPCKilled', 'BGN_PoliceLethalThreat', RecordKill)
 hook.Add('BGN_OnKilledActor', 'BGN_PoliceLethalThreat', function(actor, attacker) RecordKill(actor:GetNPC(), attacker) end)
 hook.Add('PlayerDeath', 'BGN_PoliceLethalThreat', function(victim, inflictor, attacker)
+  victim.bgn_last_kill = nil
   victim.bgn_has_killed = nil
   victim.bgn_last_attack = nil
+  victim.bgn_traffic_hit = nil
   RecordKill(victim, attacker, inflictor)
 end)
 
@@ -73,7 +113,10 @@ end)
 
 hook.Add('EntityFireBullets', 'BGN_PoliceLastAttack', function(shooter)
   shooter = Combat.ResolveVehicleAttacker(shooter)
-  if IsValid(shooter) and (shooter:IsPlayer() or shooter:IsNPC() or shooter:IsNextBot()) then shooter.bgn_last_attack = CurTime() end
+  if Combat.IsAttacker(shooter) then
+    shooter.bgn_last_attack = CurTime()
+    shooter.bgn_traffic_hit = nil
+  end
 end)
 
 local function GetFirstAttackerModule()
@@ -107,14 +150,17 @@ local function EquipWeapon(actor, npc, weapon_class)
     if not IsValid(weapon) then return false end
   end
 
-  local active_weapon = npc:GetActiveWeapon()
-  if active_weapon == weapon then return true end
-  if hook.Run('BGN_PreSelectWeapon', actor, npc, weapon_class) then return false end
-  npc:SelectWeapon(weapon_class)
+  -- Give can already have selected the first gun. Both paths need the post-selection hook.
+  if npc:GetActiveWeapon() ~= weapon then
+    if hook.Run('BGN_PreSelectWeapon', actor, npc, weapon_class) then return false end
+    npc:SelectWeapon(weapon_class)
+  end
   hook.Run('BGN_PostSelectWeapon', actor, npc, weapon_class)
   -- A police actor with the stunstick (idle state) and the pistol shows both in its hands: keep only the selected one.
   -- By team, not by NPC class: the config may give the police another class.
   if actor:HasTeam('police') and npc.GetWeapons then
+    local selected = npc:GetActiveWeapon()
+    if IsValid(selected) and selected.bgn_replaces == weapon_class then weapon = selected end
     for _, other in ipairs(npc:GetWeapons()) do
       if other ~= weapon then other:Remove() end
     end
@@ -137,21 +183,28 @@ function Combat.EquipActor(actor, weapon_class, switching)
   if cvar_disable_weapon and cvar_disable_weapon:GetBool() then return end
   local npc = actor:GetNPC()
   local active_weapon = npc:GetActiveWeapon()
-  if not weapon_class and actor.class == 'npc_metropolice' and actor:HasTeam('police') then
-    local enemy = actor:GetEnemy()
-    if not IsValid(enemy) and actor.GetFirstTarget then enemy = actor:GetFirstTarget() end
-    if IsValid(enemy) then
-      local data = actor:GetStateData()
-      data.police_firearm = not Combat.CanPoliceUseStunstick(actor, enemy) or IsInVehicle(enemy)
-      weapon_class = data.police_firearm and actor:GetActorWeapon() or 'weapon_stunstick'
-      if not weapon_class or weapon_class == 'weapon_stunstick' then weapon_class = data.police_firearm and 'weapon_pistol' or 'weapon_stunstick' end
-      switching = true
+  if actor:HasTeam('police') then
+    local suspect = actor:GetEnemy()
+    if actor.GetFirstTarget and (not IsValid(suspect) or actor:HasState('arrest')) then suspect = actor:GetFirstTarget() end
+    if IsValid(suspect) then
+      local firearm = not Combat.CanPoliceUseStunstick(actor, suspect) or IsInVehicle(suspect)
+      if not weapon_class and actor.class == 'npc_metropolice' then
+        actor:GetStateData().police_firearm = firearm
+        weapon_class = firearm and actor:GetActorWeapon() or 'weapon_stunstick'
+        switching = true
+      end
+      if firearm then
+        local selected = weapon_class or (IsValid(active_weapon) and active_weapon:GetClass()) or actor:GetActorWeapon()
+        if not selected or bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, selected) then
+          weapon_class, switching = 'weapon_pistol', true
+        end
+      end
     end
   end
 
   if weapon_class then
     if IsValid(active_weapon) then
-      local is_same = active_weapon:GetClass() == weapon_class
+      local is_same = active_weapon:GetClass() == weapon_class or active_weapon.bgn_replaces == weapon_class
       if is_same or not switching then return end
     end
   else
@@ -189,7 +242,7 @@ function Combat.ResolveVehicleAttacker(attacker, inflictor)
   local provider = BGN_VEHICLE and IsValid(attacker) and BGN_VEHICLE:GetVehicleProvider(attacker)
   local driver = provider and provider:GetDriver()
   if driver and IsValid(driver:GetNPC()) then return driver:GetNPC() end
-  if IsValid(attacker) and attacker:IsVehicle() then
+  if IsCar(attacker) and attacker.GetDriver then
     attacker = attacker:GetDriver()
     if not IsValid(attacker) then return end
   end

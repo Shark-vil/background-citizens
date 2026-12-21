@@ -18,7 +18,7 @@
 		        (forward, right, up), ring = radius of a loose cluster
 		members one actor each:
 		          type    actor type of the config (any body: an NPC and a NextBot play the same sequences)
-		          seq     sequence or list; one supported sequence is picked at random and looped
+		          seq     repeatable pose or gesture (or list); a supported sequence is picked at random and looped
 		          pos     Vector(forward, right, up) from the scene spot, yaw - turn from the spot angle
 		          seq_offsets local Vector per lowercase sequence name, applied after floor placement
 		          weapon  weapon equipped for the pose
@@ -42,7 +42,7 @@ bgNPC.cfg.scenic = {
     members = {
       {
         type = 'citizen',
-        seq = {'cheer1', 'cheer2'}
+        seq = 'cheer2'
       }
     },
   },
@@ -113,7 +113,7 @@ bgNPC.cfg.scenic = {
       },
       {
         type = 'medic',
-        seq = {'d1_town05_Jacobs_Heal', 'd1_town05_Jacobs_Heal_Entry'},
+        seq = 'd1_town05_Jacobs_Heal',
         pos = V(0, -28),
         yaw = 90
       },
@@ -240,19 +240,21 @@ bgNPC.cfg.scenic = {
     weight = 7,
     gap = 24,
     ttl = 420,
+    atomic = true,
     members = {
       {
         type = 'citizen',
         seq = 'spreadwallidle',
         yaw = 180,
         seq_offsets = {
-          spreadwallidle = V(28)
+          spreadwallidle = V(23)
         }
       },
       {
         type = 'police',
-        seq = {'spreadwall', 'busyidle2'},
-        pos = V(41),
+        seq = 'spreadwall',
+        -- A 46-unit gap between origins lets the stock frisk reach the citizen's back.
+        pos = V(23),
         yaw = 180
       },
     },

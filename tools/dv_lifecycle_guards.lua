@@ -17,6 +17,8 @@ local routine=coroutine.create(function()
     a.data.start_random_state,a.data.start_state,a.data.at_random=false,nil,false
     a.mechanics.movement_controller,a.mechanics.enemies_controller,a.mechanics.targets_controller=false,false,false
     a.eternal=true; Wait(.1); a.start_think=false
+    -- Resident wanted records expire on the independent death cleanup timer.
+    a:SetTeam({'bandits'})
     npc.bgn_has_killed,npc.bgn_last_attack=true,CurTime()
     local wanted=bgNPC.Modules.Get('wanted')
     local record=wanted:AddWanted(npc,90); record:SetLevel(3)

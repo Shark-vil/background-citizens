@@ -5,7 +5,6 @@
 	State data: { call = <medic call> }.
 --]]
 local REACH_DIST_SQR = 80 ^ 2
-local STRAIGHT_DIST_SQR = 300 ^ 2 -- closer than this the body walks straight (the actor walk stops 150 short)
 local MOVE_PERIOD = 1.5
 local CAR_REACH_DIST_SQR = 200 ^ 2
 local REVIVE_TIME = 6
@@ -26,19 +25,11 @@ local function PickSequence(actor)
   end
 end
 
--- The actor walk follows nav points and stops 150 units short of the goal; bodies off the points
--- (grass, squares) or that close are reached by the body going straight.
 local function MoveTo(actor, data, pos, run)
   local now = CurTime()
   if (data.next_move or 0) > now then return end
   data.next_move = now + MOVE_PERIOD
-  if actor:GetPos():DistToSqr(pos) > STRAIGHT_DIST_SQR then
-    actor:WalkToPos(pos, run and 'run' or 'walk')
-    if #actor.walkPath ~= 0 then return end
-  end
-
-  if actor:WalkDestinationExists() then actor:StopWalk() end
-  actor:GetBody():MoveTo(pos, run)
+  actor:WalkToPos(pos, run and 'run' or 'walk')
 end
 
 bgNPC.MoveToPoint = MoveTo -- also the police at a body (sv_police_inspect_body.lua)
@@ -89,12 +80,17 @@ bgNPC.States.Register('medic_revive', 'calm', {
     end
 
     local spot = is_medic and call.pos or call.pos + PARTNER_OFFSET
-    if not data.revive_end then
-      if actor:GetPos():DistToSqr(spot) > REACH_DIST_SQR then
-        MoveTo(actor, data, spot, true)
-        return
+    if (not data.revive_end or call.artagdoll) and actor:GetPos():DistToSqr(spot) > REACH_DIST_SQR then
+      -- A moving patient can crawl out of reach during treatment.
+      if data.revive_end then
+        actor:StopStaticSequence()
+        data.revive_end = nil
       end
+      MoveTo(actor, data, spot, true)
+      return
+    end
 
+    if not data.revive_end then
       actor:StopWalk()
       actor:GetBody():StopMoving()
       local npc = actor:GetNPC()
@@ -120,8 +116,7 @@ bgNPC.States.Register('medic_revive', 'calm', {
       if call.hopeless then
         call.verdict = true
         actor:SayReplic('medic_cannot_save', math.random(#bgNPC.cfg.replics.medic_cannot_save))
-      else
-        bgNPC.Medics.Revive(call)
+      elseif bgNPC.Medics.Revive(call) then
         Voice(actor, math.random(2) == 1 and 'ok01' or 'ok02')
       end
     end

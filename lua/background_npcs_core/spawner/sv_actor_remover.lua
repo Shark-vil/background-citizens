@@ -46,7 +46,7 @@ local function UpdateLastSeen(actor, players)
   local now = CurTime()
   actor.__last_player_interaction = actor.__last_player_interaction or now
   for _, ply in ipairs(players) do
-    if IsValid(ply) and bgNPC.Util.CanSeeEntity(ply, actor:GetNPC(), true) then
+    if IsValid(ply) and bgNPC.CanSeeSpawnActor(ply, actor:GetNPC()) then
       actor.__last_player_interaction = now
       return true
     end
@@ -71,10 +71,27 @@ timer.Create('BGN_Actors_LastSeen', 0.5, 0, function()
   end
 end)
 
+local spawn_radius = GetConVar('bgn_spawn_radius')
+
+-- A fast player can cross several neighbourhoods during the normal unseen delay.
+-- Reuse distant pedestrians only after every player has left their spawn radius.
+local function LeftBehind(npc, players)
+  local pos = npc:GetPos()
+  local radius_sqr = spawn_radius:GetFloat() ^ 2
+  local moving_fast = false
+  for _, ply in ipairs(players) do
+    if pos:DistToSqr(ply:GetPos()) <= radius_sqr then return false end
+    if not moving_fast and bgNPC.SpawnTravelVelocity(ply) then moving_fast = true end
+  end
+  return moving_fast
+end
+
 local function CanRecycle(actor, players)
   if bgNPC.Combat.IsInCombatRadius(actor) then return false end
   if UpdateLastSeen(actor, players) then return false end
-  return CurTime() - actor.__last_player_interaction >= math.max(0, cvar_unseen_time:GetFloat())
+  local unseen = CurTime() - actor.__last_player_interaction
+  if unseen >= math.max(0, cvar_unseen_time:GetFloat()) then return true end
+  return unseen >= 2 and LeftBehind(actor:GetNPC(), players)
 end
 
 local function run_remover_process_async(yield, wait, actors, actors_count)
@@ -82,8 +99,6 @@ local function run_remover_process_async(yield, wait, actors, actors_count)
   bgn_actors_teleporter = GetConVar('bgn_actors_teleporter'):GetBool()
   max_teleporter = GetConVar('bgn_actors_max_teleports'):GetInt()
   current_teleport = 0
-  player_list = player.GetHumans()
-  player_count = #player_list
   for i = 1, actors_count do
     yield()
     player_list = player.GetHumans()
@@ -100,7 +115,7 @@ local function run_remover_process_async(yield, wait, actors, actors_count)
       if hook.Run('BGN_PreRemoveNPC', npc) then continue end
       local over_limit = false
       if not actor.mechanics.ignore_limit then
-        local max_limit = bgNPC.Config.GetTypeLimit(npc_type)
+        local max_limit = bgNPC.Config.GetPopulationLimit(npc_type)
         over_limit = max_limit == 0 or bgNPC.Actors.Count(npc_type) > max_limit
       end
 
@@ -115,7 +130,7 @@ local function run_remover_process_async(yield, wait, actors, actors_count)
           if max_teleporter == current_teleport then break end
           current_teleport = current_teleport + 1
           if not FindExistCarAndEnterThis(actor) then
-            local nodePosition = bgNPC:FindSpawnPositionAsync({
+            local nodePosition = bgNPC:FindZoneSpawnPosition(npc_type, npc) or bgNPC:FindSpawnPositionAsync({
               position = desiredPosition,
               target = npc
             })

@@ -2,26 +2,20 @@
 
 ## Core engineering audit regressions
 
-`python tools/test_core_audit.py` runs 21 isolated LuaJIT/lupa tests from
-`tests/sv_engineering_audit.lua`; SERVER `bgn_selftest` loads the same file on demand without live entities.
-The cases cover scheduler mutations, recurring services, mechanics, UID/snapshot reloads, client retirement,
-malformed/chunked network input, navigation, GOAP, appearance and gamemode spawn permission/accounting,
-regeneration, spawnmenu IO, string UID LOD and client seat downloads. Follow-up cases cover forced exit,
-blocked exits and lethal damage without the DV visual, plus wanted observers awaiting a replacement entity.
-Recheck cases cover missing bodies in regeneration, voices, relationships and scan budget yields.
-All 21 fail against the starting `dev`
-with `--baseline` and pass after these changes. This models engine calls; it is not a native game result.
-See [audit decisions and remaining limits](../core-audit.md).
+Install Python with `lupa`, then run `python tools/test_core_audit.py` and `python tools/test_regressions.py` from the repository root. The first runs 23 isolated cases from `lua/background_npcs_core/tests/sv_engineering_audit.lua`, including [previous audit](../core-audit.md) contracts, rebind during a send burst, weather and mixed weapon bases. The runner's `--baseline` refers to historical `cde2f701`.
+
+For native tests load a clean Sandbox map with the checkout as the only BGN installation. Run `bgn_selftest` as superadmin or server console and `bgn_selftest_cl` in the client console. Both print totals. For an optional SERVER fixture, copy just the named file into the test installation's `garrysmod/lua/` and run e.g. `lua_openscript dv_stage1.lua` in single-player. Use `lua_openscript_cl` for CLIENT fixtures. Read map and port checks first. Remove your copy afterwards.
+
+For [vehicle access](vehicles.md), use a fresh civilian, taxi, police car and ambulance with `decentvehicle_lock` at 0 and 1. Try E, direct pods, switching, a full car and a manual lock. Remove the controller and retry the driver seat. Compare with a standalone DV.
 
 For interactive scenic and GOAP door checks, use the admin [Scene debugger Tool](scenic.md#scene-debugger-tool).
 `tools/scenic_tool.lua` exercises the real server Tool, native Undo, chair cleanup, model diagnostics and the
-one-cycle door test on both NPC and NextBot bodies through a temporary single-player bridge. Use an isolated
+one-cycle door test on both NPC and NextBot bodies. Use an isolated
 `gm_bigcity_improved` lab with a NavMesh. Report: `data/bgn_scenic_tool_lab/tool.json`.
 Keep actor-remover and scenic maintenance tasks running: the cleanup cases verify that owned tests survive
 while an ordinary control actor is removed with `bgn_enable 0`; the fixture restores that setting afterwards.
 
-`tools/door_hold.lua` is an opt-in fixture for an isolated single-player `gm_bigcity_improved` session through
-a temporary Lua bridge, not an addon autorun. It tests actual GOAP holding/breaching with all four NPC/NextBot
+`tools/door_hold.lua` is an opt-in fixture for an isolated single-player `gm_bigcity_improved` session. It tests actual GOAP holding/breaching with all four NPC/NextBot
 body pairings and four door headings, physical knockback, stable actor/entity/health, restored door settings,
 blocked stand-up, forced-state rejection, holder/ragdoll removal and damage/death while down.
 Report: `data/bgn_door_lab/doors.json`.
@@ -32,7 +26,7 @@ close and distant approach, BigCity custom bench seats, scenic chairs/benches an
 and female rigs. It checks direct pelvis support, facing the drop, stable placement and physics/seat restoration
 on exit. Run only in an isolated SP lab on port 27025; report: `data/bgn_seat_lab/seating.json`.
 
-Additional opt-in fixtures through the same temporary SP bridge:
+Additional opt-in fixtures:
 
 | Fixture | Native checks | Report under `data/bgn_scenic_overhaul_lab/` |
 |---|---|---|
@@ -224,8 +218,7 @@ metropolice/combine operators with NPC and NextBot bodies, including a player ta
 exit, missing-animation rejection, five front/three rear participants, silent waiting, one real projectile,
 entry into the room, actual damage/attribution against NPC targets, exit/damage cancellation and NPC capability
 restoration. It temporarily moves/arms the observer, pauses population
-tasks and cleans up/restores its own state. Run it through a temporary local SERVER bridge, never as an autorun
-or on a public server. Results: `garrysmod/data/bgn_siege_lab/verification.json`.
+tasks and cleans up/restores its own state. Run it on SERVER in single-player only. Results: `garrysmod/data/bgn_siege_lab/verification.json`.
 
 ## DV traffic developer checks
 
@@ -235,13 +228,15 @@ Pedestrians keep their detour side and intermediate goals. The 30% chance of ign
 
 Stalled drivers wait and honk before planning a bounded forward/reverse maneuver, including the opposite lane or sidewalk when space and ground support permit. Planning uses the shared task budget; control updates remain frequent. Red lights, scheduled stops and taxi passenger waits suppress recovery. Impossible maneuvers fall back to waiting and existing unseen-vehicle cleanup (`bgn_vehicle_cleanup_time`, default 120 seconds).
 
-The `tools/dv_*.lua` fixtures use a temporary single-player file bridge on `gm_bigcity_improved`. The bridge is not shipped as an addon autorun. `python tools/dv_lab.py server <fixture.lua>` sends a fixture to the running game. Reports go to `garrysmod/data/bgn_dv_lab/`.
+Run the SERVER fixtures in `tools/dv_*.lua` individually on `gm_bigcity_improved` as described above.
+
+For `dv_queue.lua`, use the bundled road layout, disable ambient vehicle spawns and clear the road between nodes 282 and 283. Install the simfphys GTA SA Sabre, Glide Liberty City Merit and LVS Cars Pack 2108. Two opposing queues of three must all pass their exit markers within 60 seconds. The fixture removes each car after it crosses and records elapsed game seconds in `data/bgn_dv_lab/queue.json`.
 
 Fixtures cover police access (`dv_stage1`), chassis/axle alignment (`dv_headings`), NPC/NextBot detours (`dv_stage2`), blockers/turns and original-DV comparison (`dv_stage3`), scheduled-stop/no-path guards (`dv_guards`), two-way traffic (`dv_duel`), and stationary 10/30/60-car sensor benchmarks (`dv_benchmark`). Run one fixture at a time in a test session: they create entities and move the observer. Benchmark `ticks_per_second` measures server ticks, not rendering FPS. Python checks: `python tools/test_regressions.py` (requires lupa).
 
 Local vehicle planning targets mostly level streets. Other axle layouts and steep ramps need separate calibration.
 
-Police dismount for nearby actual enemies or critical vehicle damage; neutral observers no longer trigger dismounts or prevent returning. Previous crew may return to free passenger seats after their driver boards. `dv_return_lane.lua` exercises normal police return and physical alternate-lane recovery in an isolated lab. After two failed plans/maneuvers, idle traffic tries up to three nearby directed road segments with a different heading, respecting DV groups, road height, swept body clearance, ground support and reservations. A completed maneuver hands the driver to the new DV segment. Active destination missions and chases keep their routes. Progress during an alternate-lane maneuver means approaching its next target, not merely moving away from the jam.
+Police dismount for nearby actual enemies or critical vehicle damage; neutral observers no longer trigger dismounts or prevent returning. Previous crew may return to free passenger seats after their driver boards. `dv_return_lane.lua` exercises normal police return and physical alternate-lane recovery in an isolated lab. A nearby driver blocked by a vehicle can start recovery after two seconds without progress. A second opposing driver waits up to five seconds before trying independently. Scheduled stops and same-direction queues are exempt. If the route is blocked by a vehicle and the first search fails, or after two ordinary failures, idle traffic tries up to three nearby directed road segments with a different heading, respecting DV groups, road height, swept body clearance, ground support and reservations. When no through path is available, a driver can reverse up to 300 units along a checked path. For a head-on encounter the planner tests both sides for room to pass while the other BGN driver yields. A completed lane change hands the driver to the new DV segment. Active destination missions and chases keep their routes. Progress during an alternate-lane maneuver means approaching its next target, not merely moving away from the jam.
 
 Alternate-lane tracking uses the measured rear axle for four-wheel simfphys cars, brakes and replans from the physical pose at gear changes, and skips failed lane endpoints for 30 seconds. Its bounded search allows 640 nodes; normal recovery keeps 160 nodes and its original body-center tracking. Lane endpoints must be ahead along their own directed segment. Critically damaged police cars are not boarded again. The fixture records the exact native waypoint handover; polling `PrevWaypoint` alone can miss it when DV immediately advances another waypoint. `BGNReturnLaneOnly=true` runs only the lane portion.
 
@@ -276,6 +271,6 @@ Carried visual models now move with their parent entity instead of keeping a sep
 
 An external LuaJIT/lupa run passed 36 tests across conflicts, lethal weapons, negotiation, pursuit, siege and GOAP planning after the fixes. The six affected checks failed against the earlier implementation. The external harness models engine APIs and is not a native `bgn_selftest` run. Native multiplayer, vehicle/door physics, real engine memory timing and script reload during these actions still require separate verification.
 
-`tests/sv_team_damage.lua` runs 10 isolated regressions with real team, enemy, damage, wanted, arrest and vehicle-reaction modules: friendly NPC/NextBot hits with team damage off/on; help/report rejection; wanted broadcast and stale-entry cleanup; ordinary kills; SetTeam/AddTeam cleanup; repeated ramming of police on foot or in a car and a pedestrian run-over keep the driver in `residents`. `tools/test_police_force.py` also verifies a distant friendly hit is not a ranged threat. These are modelled engine calls, not native physics evidence.
+`tests/sv_team_damage.lua` runs 12 isolated regressions with real team, enemy, damage, wanted, arrest and vehicle-reaction modules: friendly NPC/NextBot hits with team damage off/on; help/report rejection; wanted broadcast and stale-entry cleanup; ordinary kills; SetTeam/AddTeam cleanup; repeated ramming of police on foot or in a car and a pedestrian run-over keep the driver in `residents`. `tools/test_police_force.py` also verifies a distant friendly hit is not a ranged threat. These are modelled engine calls, not native physics evidence.
 
 `bgn_selftest` includes SERVER `tests/sv_nav_spawn.lua`: isolated regressions cover extending through existing nodes after an obstacle opens, the node cap, memory-only progress/rebuilding, separate player regions, explicit saving, authored-route protection and real-collision versus prop-bounds checks. They create no live entities; native floor, hull and movement checks remain necessary.

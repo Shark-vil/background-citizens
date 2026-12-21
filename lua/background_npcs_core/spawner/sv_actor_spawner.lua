@@ -1,9 +1,5 @@
 ﻿local StopAnimator = bgNPC.Animator.Stop
---
--- bgNPC:IsValidSpawnArea is defined in modules/spawner/actors/sv_zone_spawner.lua,
--- alongside the rest of the spawn-area/zone system.
 function bgNPC:ActorSpawnOnPosition(npc_type, position)
-  if not bgNPC:IsValidSpawnArea(npc_type, position) then return end
   if not bgNPC:IsHiddenSpawnPosition(position) then return end
   local actor = bgNPC:SpawnActor(npc_type, position, false, true)
   if not actor or not actor:IsAlive() then return end
@@ -25,6 +21,18 @@ function bgNPC:GetWantedSpawnCenter(wanted_level)
     local wanted = wanted_list[i]
     if wanted and IsValid(wanted.target) and wanted.level >= wanted_level then return wanted.target:GetPos(), wanted.target end
   end
+end
+
+-- Break the client's interpolation history across a teleport. Otherwise a single
+-- frame can draw the body on the road between two completely hidden positions.
+local function ResetTeleportInterpolation(npc)
+  if npc:GetNoDraw() and not npc.bgn_teleport_hidden then return end
+  npc.bgn_teleport_hidden = true
+  npc:SetNoDraw(true)
+  bgNPC.Util.EntityTimer(npc, 'teleport_visibility', 0.1, 1, function(body)
+    body.bgn_teleport_hidden = nil
+    if not body:GetNW2Bool('bgn_knocked_down', false) then body:SetNoDraw(false) end
+  end)
 end
 
 function bgNPC:RespawnActor(actor, spawn_position, func)
@@ -54,6 +62,7 @@ function bgNPC:RespawnActor(actor, spawn_position, func)
   end
 
   StopAnimator(npc)
+  ResetTeleportInterpolation(npc)
   actor:CallStateAction(nil, 'stop', actor:GetState(), actor:GetStateData())
   actor.anim_action = nil
   actor:ResetSequence()
@@ -77,7 +86,7 @@ local function InitActorsSpawner(delay)
         local npc_data = bgNPC.Config.GetActor(npc_type)
         if not npc_data then continue end
         if not bgNPC.Config.IsTypeActive(npc_type) or npc_data.hidden then continue end
-        local max_limit = bgNPC.Config.GetTypeLimit(npc_type)
+        local max_limit = bgNPC.Config.GetPopulationLimit(npc_type)
         if max_limit == 0 or bgNPC.Actors.Count(npc_type) >= max_limit then continue end
         local pos
         local wanted_level = bgNPC.Config.GetWantedLevel(npc_data)
@@ -101,8 +110,9 @@ local function InitActorsSpawner(delay)
           end
         end
 
-        local node_position = bgNPC:FindSpawnPositionAsync({
-          position = pos
+        local node_position = bgNPC:FindZoneSpawnPosition(npc_type) or bgNPC:FindSpawnPositionAsync({
+          position = pos,
+          accept = npc_type == 'police_helicopter' and bgNPC.CanSpawnPoliceHelicopter or nil
         })
 
         if node_position then bgNPC:ActorSpawnOnPosition(npc_type, node_position) end

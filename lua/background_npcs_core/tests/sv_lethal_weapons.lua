@@ -13,9 +13,12 @@ local function World(raw)
   local actors, entities, hooks, timers = {}, {}, {}, {}
   w.IsValid = function(ent) return istable(ent) and ent.valid == true end
   w.ErrorNoHalt = function() w.errors = w.errors + 1 end
-  w.GetConVar = function()
+  w.GetConVar = function(name)
     return {
-      GetBool = function() return w.enabled end
+      GetBool = function()
+        if name == 'bgn_shot_sound_mode' then return w.shot_enabled end
+        return w.enabled
+      end
     }
   end
 
@@ -36,6 +39,12 @@ local function World(raw)
     Add = function(event, id, fn)
       hooks[event] = hooks[event] or {}
       hooks[event][id] = fn
+    end,
+    Run = function(event, ...)
+      for _, fn in pairs(hooks[event] or {}) do
+        local result = fn(...)
+        if result ~= nil then return result end
+      end
     end
   }
 
@@ -55,18 +64,23 @@ local function World(raw)
       Arg = function() end
     },
     Util = {},
-    Modules = {},
+    Modules = {Get = function() return {HasWanted = function() return false end} end},
+    Statistics = {GetSum = function() return 0 end, Reset = function() end},
+    Table = {HasValue = function(values, value) return table.HasValue(values, value) end},
+    cfg = {melee_weapons = {'weapon_stunstick', 'weapon_crowbar'}},
     Combat = {},
     Actors = {
       Get = function(ent) return ent and ent.actor end,
       GetAll = function() return actors end,
+      GetInRadius = function() return actors end,
     },
     Modes = {
+      IsAggressive = function() return false end,
       IsPeaceful = function() return w.peaceful end,
       IsFriend = function() return w.friendly end
     },
     Vision = {
-      HasLineOfSight = function(_, ent) return ent.visible ~= false end
+      HasLineOfSight = function(observer, ent) return not observer.blind and ent.visible ~= false end
     }
   }
 
@@ -75,6 +89,9 @@ local function World(raw)
   end
 
   Load('api/sv_combat.lua')
+  Load('api/sv_police_force.lua')
+  Load('config/sh_shot_sound.lua')
+  Load('actor/events/sv_reaction_to_a_shot.lua')
   w.bgNPC.Combat.IsIgnored = function(ent) return ent.ignored end
   function w.Reload()
     Load('systems/sv_lethal_weapons.lua')
@@ -82,6 +99,10 @@ local function World(raw)
 
   function w.Tick()
     timers.BGN_ReactToLethalWeapon()
+  end
+
+  function w.Shot(shooter, sound)
+    w.hook.Run('EntityEmitSound', {Entity = shooter, SoundName = sound or 'Weapon_Test.Single'})
   end
 
   function w.Entity(kind, x)
@@ -115,6 +136,10 @@ local function World(raw)
 
     function ent:Health()
       return self.health
+    end
+
+    function ent:Alive()
+      return self.health > 0
     end
 
     function ent:GetPos()
@@ -185,6 +210,11 @@ local function World(raw)
 
     function actor:SetReaction(reaction)
       self.reaction = reaction
+    end
+
+    actor.GetReactionForProtect = actor.GetReactionForDamage
+    function actor:GetLastReaction()
+      return self.reaction
     end
 
     function actor:EqualStateGroup()
@@ -330,4 +360,61 @@ bgNPC.Test.Add('lethal_weapons.teams_and_guards', function(check)
   police.blocked = false
   w.Tick()
   check(police:HasEnemy(player) and police.state == 'defense', 'police use their own damage reaction')
+  check(not w.bgNPC.Combat.CanPoliceUseStunstick(police, player), 'held learned weapon requires a firearm')
+end)
+
+bgNPC.Test.Add('lethal_weapons.upgrade_known_enemy', function(check)
+  local w = World('{"weapon_test":true}')
+  w.enabled = true
+  local officer, witness, target = w.Actor('police'), w.Actor('police'), w.Entity('player', 100)
+  officer.npc.blind = true
+  officer:AddEnemy(target)
+  witness:AddEnemy(target)
+  w.Weapon(target, 'weapon_test')
+  w.Tick()
+  local combat = w.bgNPC.Combat
+  check(combat.CanPoliceUseStunstick(officer, target), 'armed threat memory is local to the observer')
+  check(not combat.CanPoliceUseStunstick(witness, target) and witness.picks == 0, 'seeing a known enemy upgrades force without rerolling the reaction')
+  local replacement = w.Entity('player', 100)
+  w.hook.Run('BGN_ActorEntityChanged', nil, target, replacement)
+  check(not combat.CanPoliceUseStunstick(witness, replacement), 'armed threat memory follows body replacement')
+  combat.ResetPoliceThreat(replacement)
+  check(combat.CanPoliceUseStunstick(witness, replacement), 'normal threat reset clears armed threat memory')
+end)
+
+bgNPC.Test.Add('shot_sound.armed_shooter', function(check)
+  local w = World()
+  local officer, blocked, shooter = w.Actor('police'), w.Actor('police'), w.Entity('player', 100)
+  local combat = w.bgNPC.Combat
+  officer.pick, blocked.pick, blocked.blocked = 'defense', 'defense', true
+  w.Weapon(shooter, 'weapon_test')
+  w.Shot(shooter, 'weapon_test.single')
+  check(not officer:HasEnemy(shooter), 'disabled shot reaction adds no enemy')
+  w.shot_enabled = true
+  w.Shot(shooter, 'ambient/birds.wav')
+  check(not officer:HasEnemy(shooter), 'unmatched sound adds no enemy')
+  w.Shot(shooter, 'weapon_test.single')
+  check(officer:HasEnemy(shooter) and officer.state == 'defense', 'a recognized shot adds the shooter as an enemy')
+  check(not combat.CanPoliceUseStunstick(officer, shooter), 'a shot that hits nobody requires a firearm')
+  check(not blocked:HasEnemy(shooter) and blocked.state == 'walk' and combat.CanPoliceUseStunstick(blocked, shooter), 'rejected enemy adds no armed threat or state change')
+
+  local npc = officer:GetNPC()
+  w.Weapon(npc, 'weapon_stunstick')
+  local baton = npc.weapon
+  function baton:Remove() self.valid = false end
+  function npc:GetWeapon() return nil end
+  function npc:GetWeapons() return {baton, self.weapon} end
+  function npc:Give(class)
+    w.Weapon(self, class)
+    return self.weapon
+  end
+  function officer:GetEnemy() return shooter end
+  function officer:IsNPC() return true end
+  function officer:GetType() return 'police' end
+  function officer:GetActorWeapon() return 'weapon_pistol' end
+  function officer:GetStateData() return {} end
+  officer.class = 'npc_metropolice'
+  w.bgNPC.Util.GetCVar = function() end
+  combat.EquipActor(officer)
+  check(npc.weapon:GetClass() == 'weapon_pistol' and not baton.valid, 'normal combat equip replaces the stunstick with the configured gun')
 end)

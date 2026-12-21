@@ -227,7 +227,9 @@ local function RowLayout(row, w, h)
   local s = Menu.Scale()
   local pad, vpad = math.Round(16 * s), math.Round(14 * s)
   local control = row.control
-  local stack = row.stack and IsValid(control) -- the control sits under the text, not beside it
+  -- Keep a readable label column when a translated choice or slider is wide.
+  local stack = IsValid(control) and (row.stack or (row.can_stack and w - control:GetWide() < 290 * s))
+  row.stacked = stack
   local reserved = IsValid(control) and not stack and control:GetWide() + math.Round(24 * s) or 0
   if row.locked then reserved = reserved + math.Round(22 * s) end
   reserved = reserved + (row.reserve or 0) -- room for a button left of the control
@@ -306,7 +308,7 @@ local function RowPaint(row, w, h)
   if row.locked and IsValid(row.control) then
     local icon = math.Round(14 * s)
     local lx, ly = row.control.x - math.Round(10 * s) - icon, (h - icon) / 2
-    if row.stack then lx, ly = w - pad - icon, row.text_y end
+    if row.stacked then lx, ly = w - pad - icon, row.text_y end
     Menu.Icon('background_npcs/vgui/menu/lock.png', lx, ly, icon, C.muted)
   end
 end
@@ -424,10 +426,12 @@ function Builder:Slider(cvar, label, min, max, opts)
   opts = opts or {}
   local s = Menu.Scale()
   local decimals = opts.decimals or 0
+  local scale = opts.cvar_scale or 1 -- stored units per displayed unit
   local row = self:Row(label, Help(label, opts), IsServer(cvar, opts), cvar, opts.locked, opts.badge, opts.badge_color)
+  row.can_stack = true
   local function Get()
     local cv = GetConVar(cvar)
-    return cv and cv:GetFloat() or min
+    return cv and cv:GetFloat() / scale or min
   end
 
   local function Round(v)
@@ -443,7 +447,7 @@ function Builder:Slider(cvar, label, min, max, opts)
     v = math.max(Round(v), min)
     if opts.limit then v = math.min(v, opts.limit) end
     if v == Round(Get()) then return false end
-    RunConsoleCommand(cvar, Format(v))
+    RunConsoleCommand(cvar, Format(v * scale))
     return true
   end
 
@@ -642,6 +646,7 @@ function Builder:Choice(cvar, label, options, opts)
   opts = opts or {}
   local s = Menu.Scale()
   local row = self:Row(label, Help(label, opts), IsServer(cvar, opts), cvar, opts.locked, opts.badge, opts.badge_color)
+  row.can_stack = true
   local function Get()
     if opts.get then return tostring(opts.get()) end
     local cv = GetConVar(cvar)

@@ -1,6 +1,6 @@
 # Project architecture
 
-Source baseline: **local 2.6.0**, `dev` at `463d21ca` (2026-11-14), plus the [core engineering audit](core-audit.md). Tag `2.5.1` is `a7f2d9da`; later branch behavior is recorded in [version history](history.md). This describes the repository, not a promise that Workshop already contains these commits.
+This describes the local changes based on `dev` at `22fce74f` (**2.7.1-pre.2**). The tag of the same name points to `88ffa48c`. See [history](history.md) for release boundaries and the [previous audit](core-audit.md) for transport and lifecycle contracts. Workshop publication is unverified.
 
 ## Runtime boundaries
 
@@ -49,7 +49,7 @@ All paths below are relative to the repository root. Under `lua/background_npcs_
 | `nav/` | Provider facade, graph/A*, custom/navmesh/nodegraph providers; `generator/` incremental route building, `io/` editor/save/compile/dupes, `legacy/` conversion. |
 | `brain/fsm/`, `brain/goap/` | State execution and combat planning. States call Actor methods; bodies perform engine actions. |
 | `spawner/` | Visibility-safe population placement/recycling, separate vehicle ranges, pursuit reinforcement and cleanup. |
-| `systems/` | Wanted/arrest, offenders, medics/corpses, teams/enemy sharing, gang wars/support/packs and combat cooldown, dialogue, seats, scenic, ghost crowd, modes. |
+| `systems/` | Wanted/arrest, offenders, medics/corpses, spawn danger groups, teams/enemy sharing, gang wars/support/packs and combat cooldown, dialogue, seats, scenic, ghost crowd, modes. |
 | `modules/` | Optional integrations: DV, DarkRP, StormFox and NPC mods. `dv/` owns provider access, traffic recovery, pedestrian detours, return and vehicle damage. |
 | `ui/` | Settings window, Classic panels, wizard/welcome, spawnmenu, update display, translations. |
 | `debug/` | Admin UID subscriptions and bounded decision/sight/signal journal (SERVER); cached mesh/HUD, camera and scene/hand markers (CLIENT); diagnostics and automated checks. |
@@ -64,15 +64,12 @@ Other repository paths:
 | `lua/autorun/` | Addon bootstrap. |
 | `lua/ulx/` | Optional ULX administrative integration. |
 | `materials/`, `models/`, `sound/`, `resource/` | Runtime visuals, gang models/skins, voice assets and UI localization. |
-| `tools/` | Python regression checks, opt-in DV lab fixtures/bridge client, asset/voice generation helpers; not loaded automatically by the game. |
+| `tools/` | Python regression checks, opt-in DV lab fixtures, asset/voice generation helpers; not loaded automatically by the game. |
 | `tools/local-voice/` | Local browser editor, Qwen and XTTS workers, and client bank hook template. Rendering caches live under `build/voice-editor/`. The [voice system](systems/voices.md) loads exported subtitles with the phrase tables. |
 | `docs/`, `mkdocs.yml`, `requirements-docs.txt` | EN/RU site sources, navigation/translations, pinned documentation dependencies. |
 | `.github/` | CI/site deployment configuration. |
 | `addon.json`, `version.txt`, `LICENSE`, `README.md` | Addon metadata, release number, license and entry page. |
 | `site/` | Ignored generated documentation; never edit by hand. |
-| `quarantine/` | Retained files outside the active loader; not an extension entry point. |
-
-Local planning/lab notes are not release contracts. Do not copy machine-specific paths or temporary bridge setup into runtime installation instructions.
 
 On the first player spawn `spawner/sv_pre_spawn_cache.lua` warms resources: it creates and removes every configured NPC class/model and vehicle once. NextBot relationship sampling uses player dispositions without creating probe entities; see [brains](systems/brains.md).
 
@@ -139,3 +136,9 @@ Unit/stub checks do not establish real GMod physics, multiplayer permission beha
 Combat damage authority: `systems/sv_first_attacker_found.lua` receives confirmed engine/seated damage, records the pair initiator, evaluates existing-arrest harm and emits `BGN_ConfirmedDamage` for arrest initiation and witnesses. `systems/arrest/sv_arrest.lua` checks primary-officer compliance every 0.25 seconds. These records are SERVER-only; see [wanted](systems/wanted.md).
 
 Damage entry points resolve siege payload ownership through `Combat.ResolveVehicleAttacker(attacker, inflictor)` before team/protection/reaction checks, independently of native damage-hook order. Actor search age comes from observed/shared timestamps, not NPC engine pursuit writes. `Actors.Rebind` transfers position/time and combat/recent-attacker references before updating the body's enemy. Siege entry excludes negotiation's `hold_fire` actors. See the [combat continuation tree](systems/wanted.md#combat-continuation).
+
+## From spawn to the next snapshot
+
+1. SERVER checks the [population limit](systems/menu.md), then selects a position. The spawn hook can still veto it. Spawners read GMod's live class lists and copy the native vehicle definition before handing it to the entity.
+2. [Boarding](systems/vehicles.md) replaces the body. `Actors.Rebind` increments the generation, replaces the per-player hash table and emits `BGN_ActorEntityChanged`.
+3. `actor/sync/sv_sync.lua` checks body visibility once per uninterrupted pass and PVS per ready player. After eight sends it yields before the next change, drops stale bindings and checks the recipient again. The service waits 0.25 s between passes. See [examples](examples.md).

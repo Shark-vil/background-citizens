@@ -15,6 +15,7 @@ local FAR = {
 
 local cvar_enable = CreateConVar('bgn_vehicle_lod', '1', {FCVAR_ARCHIVE}, 'Background NPCs: unseen cars far from players think and scan their surroundings less often', 0, 1)
 local function IsNear(ai, car, players, now)
+  if ai.IsDVTaxiDriver and IsValid(ai.Caller) and (ai.Coming or ai.Transporting) then return true end
   if ai.Emergency > now or ai.bgnFlee or (ai.bgnTraffic and ai.bgnTraffic.mode) then return true end
   local pos = car:GetPos()
   for i = 1, #players do

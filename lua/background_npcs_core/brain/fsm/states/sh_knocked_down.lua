@@ -116,7 +116,8 @@ bgNPC.States.Register('knocked_down', 'danger', {
       move_type = npc:GetMoveType(),
       solid_flags = npc:GetSolidFlags(),
       collision_group = npc:GetCollisionGroup(),
-      no_draw = npc:GetNoDraw(),
+      -- A short teleport transmission gap must not outlive the knockdown.
+      no_draw = npc:GetNoDraw() and not npc.bgn_teleport_hidden,
       no_target = npc:IsFlagSet(FL_NOTARGET),
       ang = npc:GetAngles(),
       weapons = {},

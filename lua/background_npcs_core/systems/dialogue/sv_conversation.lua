@@ -284,7 +284,12 @@ local function Advance(conv)
   conv.speaker = speaker
   local time = Conv.Say(speaker, 'conv_' .. conv.script.id, conv.line)
   if time > 0 then Conv.Animate(speaker, line[2] or 'talk', time) end
-  timer.Simple(time, function() Advance(conv) end)
+  local next_line = conv.script.lines[conv.line + 1]
+  local pause = 0
+  if next_line and next_line[1] ~= line[1] then
+    pause = math.Rand(0.4, 1)
+  end
+  timer.Simple(time + pause, function() Advance(conv) end)
 end
 
 local function Tick(conv)

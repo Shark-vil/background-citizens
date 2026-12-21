@@ -10,7 +10,7 @@ bgNPC.cvar.bgn_disable_logic_radius = 500
 bgNPC.cvar.bgn_spawn_radius_visibility = 2000
 bgNPC.cvar.bgn_vehicle_spawn_visibility_radius = 2000
 bgNPC.cvar.bgn_actor_unseen_time = 30
-bgNPC.cvar.bgn_wanted_detection_radius = 2500
+bgNPC.cvar.bgn_wanted_detection_radius = 1500
 bgNPC.cvar.bgn_spawn_block_radius = 600
 bgNPC.cvar.bgn_spawn_period = 0
 bgNPC.cvar.bgn_spawn_no_visibility_trace = 0
@@ -32,8 +32,6 @@ bgNPC.cvar.bgn_wanted_police_instantly = 1
 bgNPC.cvar.bgn_arrest_mode = 1
 bgNPC.cvar.bgn_arrest_time = 5
 bgNPC.cvar.bgn_arrest_time_limit = 20
-bgNPC.cvar.bgn_arrest_surrender_retry = 0
-bgNPC.cvar.bgn_arrest_surrender_delay = 10
 bgNPC.cvar.bgn_arrest_car_wait = 6
 bgNPC.cvar.bgn_arrest_car_time = 8
 bgNPC.cvar.bgn_police_car_kill_time = 30
@@ -60,6 +58,7 @@ bgNPC.cvar.bgn_disable_halo_calling = 0
 bgNPC.cvar.bgn_cl_disable_self_halo_wanted = 1
 bgNPC.cvar.bgn_enable_dv_support = 1
 bgNPC.cvar.bgn_vehicle_cleanup_time = 120
+bgNPC.cvar.bgn_vehicle_takeover_delay = 15
 bgNPC.cvar.bgn_enable_police_system_support = 1
 bgNPC.cvar.bgn_disable_dialogues = 0
 bgNPC.cvar.bgn_tool_draw_distance = 1000
@@ -101,6 +100,7 @@ bgNPC.cvar.bgn_module_arc9_weapon_replacement = 0
 bgNPC.cvar.bgn_module_tfa_weapon_replacement = 0
 bgNPC.cvar.bgn_all_models_random = 0
 bgNPC.cvar.bgn_peaceful_mode = 0
+bgNPC.cvar.bgn_module_artagdoll = 0
 bgNPC.cvar.bgn_module_stormfox2 = 0
 bgNPC.cvar.bgn_module_custom_gestures = 0
 bgNPC.cvar.bgn_module_tactical_groups = 1
@@ -137,6 +137,7 @@ bgNPC.CVars.Register('bgn_module_n2money', bgNPC.cvar.bgn_module_n2money, 'Enabl
 bgNPC.CVars.Register('bgn_debug', bgNPC.cvar.bgn_debug, 'Turns on debug mode and prints additional information to the console. 1 - enabled, 0 - disabled.')
 bgNPC.CVars.Register('bgn_dynamic_nodes_save_progress', bgNPC.cvar.bgn_dynamic_nodes_save_progress, 'If enabled, the automatically-generated movement mesh will not be deleted with each new generation, 1 - enabled, 0 - disabled.')
 bgNPC.CVars.Register('bgn_peaceful_mode', bgNPC.cvar.bgn_peaceful_mode, 'Disables any skirmishes between NPCs. They will just walk around so you don\'t feel lonely.. 1 - enabled, 0 - disabled.')
+bgNPC.CVars.Register('bgn_module_artagdoll', bgNPC.cvar.bgn_module_artagdoll, 'Allow medics to rescue living Artagdoll casualties.')
 bgNPC.CVars.Register('bgn_module_stormfox2', bgNPC.cvar.bgn_module_stormfox2, 'Includes support for the "StormFox2" addon. 1 - enabled, 0 - disabled.')
 bgNPC.CVars.Register('bgn_enable_wanted_mode', bgNPC.cvar.bgn_enable_wanted_mode, 'Enables or disables wanted mode.')
 bgNPC.CVars.Register('bgn_wanted_time', bgNPC.cvar.bgn_wanted_time, 'The time you need to go through to remove the wanted level.')
@@ -151,9 +152,9 @@ bgNPC.CVars.Register('bgn_wanted_police_instantly', bgNPC.cvar.bgn_wanted_police
 bgNPC.CVars.Register('bgn_max_npc', bgNPC.cvar.bgn_max_npc, 'The maximum number of background NPCs on the map.')
 bgNPC.CVars.Register('bgn_spawn_radius', bgNPC.cvar.bgn_spawn_radius, 'NPC spawn radius relative to the player.')
 bgNPC.CVars.Register('bgn_disable_logic_radius', bgNPC.cvar.bgn_disable_logic_radius, 'Determines at what distance the NPC will disable logic for optimization purposes')
-bgNPC.CVars.Register('bgn_spawn_radius_visibility', bgNPC.cvar.bgn_spawn_radius_visibility, 'Visibility radius of players. A wanted NPC (not a player) is dropped from the wanted list after 15 seconds outside the field of view of every player or farther than half of this radius from all of them; obstacles are not checked.')
+bgNPC.CVars.Register('bgn_spawn_radius_visibility', bgNPC.cvar.bgn_spawn_radius_visibility, 'Twice the wanted NPC tracking distance. NPCs leave the wanted list after 15 seconds outside every player view zone without police detection or pursuit. Obstacles are ignored.')
 bgNPC.CVars.Register('bgn_vehicle_spawn_visibility_radius', bgNPC.cvar.bgn_vehicle_spawn_visibility_radius, 'Within this distance in front of a player DV vehicles spawn only when the whole car body is hidden behind cover. Affects vehicles only.')
-bgNPC.CVars.Register('bgn_actor_unseen_time', bgNPC.cvar.bgn_actor_unseen_time, 'Seconds without any player seeing an actor before it can be removed or teleported. 0 allows immediate recycling out of sight.')
+bgNPC.CVars.Register('bgn_actor_unseen_time', bgNPC.cvar.bgn_actor_unseen_time, 'Seconds unseen before removal or teleportation. Capped at 2 seconds outside all player spawn radii while driving above 200 units/s. 0 allows immediate recycling out of sight.')
 bgNPC.CVars.Register('bgn_wanted_detection_radius', bgNPC.cvar.bgn_wanted_detection_radius, 'Distance at which residents can see a wanted target and keep the wanted timer active.')
 bgNPC.CVars.Register('bgn_spawn_block_radius', bgNPC.cvar.bgn_spawn_block_radius, 'Prohibits spawning NPCs within a given radius. Must not be more than the parameter - bgn_spawn_radius_ray_tracing. 0 - Disable checker')
 bgNPC.CVars.Register('bgn_spawn_no_visibility_trace', bgNPC.cvar.bgn_spawn_no_visibility_trace, 'Skip the cover trace for pedestrian spawn points: a point in any player\'s field of view is rejected even when it is hidden behind an obstacle. 1 - enabled, 0 - disabled (default).')
@@ -162,8 +163,6 @@ bgNPC.CVars.Register('bgn_point_z_limit', bgNPC.cvar.bgn_point_z_limit, 'Height 
 bgNPC.CVars.Register('bgn_arrest_mode', bgNPC.cvar.bgn_arrest_mode, 'Includes a player arrest module. Attention! It won\'t do anything in the sandbox. By default, there is only a DarkRP compatible hook. If you activate this module in an unsupported gamemode, then after the arrest the NPCs will exclude you from the list of targets.')
 bgNPC.CVars.Register('bgn_arrest_time', bgNPC.cvar.bgn_arrest_time, 'Sets the time allotted for your detention.')
 bgNPC.CVars.Register('bgn_arrest_time_limit', bgNPC.cvar.bgn_arrest_time_limit, 'Sets how long the police will ignore you during your arrest. If you refuse to obey after the lapse of time, they will start shooting at you.')
-bgNPC.CVars.Register('bgn_arrest_surrender_retry', bgNPC.cvar.bgn_arrest_surrender_retry, 'Allows police to offer players another chance to surrender during combat.')
-bgNPC.CVars.Register('bgn_arrest_surrender_delay', bgNPC.cvar.bgn_arrest_surrender_delay, 'Minimum seconds between second-chance offers. The player must look at the floor (as during an arrest) and move at walking speed or slower. 0 - disabled.')
 bgNPC.CVars.Register('bgn_arrest_car_wait', bgNPC.cvar.bgn_arrest_car_wait, 'A player standing still in a car with the police at it for this many seconds: they start breaking into the car. 0 - disabled.')
 bgNPC.CVars.Register('bgn_arrest_car_time', bgNPC.cvar.bgn_arrest_car_time, 'Seconds the police take to break into the car; the player still there is then arrested.')
 bgNPC.CVars.Register('bgn_police_car_kill_time', bgNPC.cvar.bgn_police_car_kill_time, 'Seconds the police may fail to kill an actor in a car, counted from their first hit; after that their next hit kills. 0 - disabled.')
@@ -187,6 +186,7 @@ bgNPC.CVars.Register('bgn_shot_sound_mode', bgNPC.cvar.bgn_shot_sound_mode, 'If 
 bgNPC.CVars.Register('bgn_disable_halo_calling', bgNPC.cvar.bgn_disable_halo_calling, 'Disable halo for actors calling the police.')
 bgNPC.CVars.Register('bgn_disable_halo_wanted', bgNPC.cvar.bgn_disable_halo_wanted, 'Disable halo for wanted entities.')
 bgNPC.CVars.Register('bgn_enable_dv_support', bgNPC.cvar.bgn_enable_dv_support, 'Includes compatibility with the "DV" addon and forces NPCs to use vehicles.')
+bgNPC.CVars.Register('bgn_vehicle_takeover_delay', bgNPC.cvar.bgn_vehicle_takeover_delay, 'Seconds after a driver dies before a nearby actor can recover the car. 0 disables recovery.')
 bgNPC.CVars.Register('bgn_vehicle_cleanup_time', bgNPC.cvar.bgn_vehicle_cleanup_time, 'Seconds without a driver or without moving beyond 128 units before an unseen BGN vehicle can be removed. 0 disables this cleanup.')
 bgNPC.CVars.Register('bgn_enable_police_system_support', bgNPC.cvar.bgn_enable_police_system_support, 'Enables compatibility with the "Police System" addon and overrides the default arrest method.')
 bgNPC.CVars.Register('bgn_disable_dialogues', bgNPC.cvar.bgn_disable_dialogues, 'Activate this if you want to disable dialogues between NPCs.')
@@ -209,7 +209,7 @@ bgNPC.CVars.Register('bgn_all_models_random', bgNPC.cvar.bgn_all_models_random, 
 bgNPC.CVars.Register('bgn_runtime_generator_grid_offset', bgNPC.cvar.bgn_runtime_generator_grid_offset, 'Offset between points for grid generation')
 -- Created by their systems on the server too (same defaults); registered here so the settings window can change them.
 bgNPC.CVars.Register('bgn_brain', bgNPC.cvar.bgn_brain, 'Background NPCs: actor brain type (fsm - the classic one, goap - smarter fights, auto - goap for armed actors)')
-bgNPC.CVars.Register('bgn_actor_body', bgNPC.cvar.bgn_actor_body, 'Background NPCs: actor body (npc - regular game NPCs like the old versions, nextbot - smoother walking, needs a NavMesh; auto = npc)')
+bgNPC.CVars.Register('bgn_actor_body', bgNPC.cvar.bgn_actor_body, 'Background NPCs: actor body (npc - regular game NPCs, nextbot - requires a movement network; auto = npc)')
 bgNPC.CVars.Register('bgn_fight_cooldown', bgNPC.cvar.bgn_fight_cooldown, 'Seconds after a skirmish starts during which actors nearby ignore calls to protect their own against another attacker (new events only; a player or a non-actor NPC/NextBot attacker is never blocked). Default 60, 0 - disabled.')
 bgNPC.CVars.Register('bgn_enemy_share_period', bgNPC.cvar.bgn_enemy_share_period, 'Every N seconds an actor that fights someone tells the teammates around it who see it about the enemy. 0 - disabled.')
 bgNPC.CVars.Register('bgn_nextbot_jump', bgNPC.cvar.bgn_nextbot_jump, 'NextBot actors jump when stuck and when a car hits them. 1 - enabled, 0 - disabled (they unstick by teleport instead).')

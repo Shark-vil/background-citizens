@@ -15,18 +15,39 @@ local RANGED_DIST_SQR = 500 ^ 2
 -- Never with an enemy that has hit anyone from farther than 500 units: a stunstick does not reach a shooter.
 function Combat.CanPoliceUseStunstick(officer, suspect)
   if not IsValid(suspect) then return false end
+  if bgNPC.Modes.IsAggressive() and suspect:IsPlayer() then return false end
   for _, enemy in ipairs(officer.enemies or {}) do
     if IsValid(enemy) and enemy.bgn_ranged_attack then return false end
   end
 
-  if suspect.bgn_ranged_attack then return false end
+  if suspect.bgn_evaded_arrest or suspect.bgn_ranged_attack then return false end
   if bgNPC.Modules.Get('wanted'):HasWanted(suspect) or suspect.bgn_has_killed or bgNPC.Statistics.GetSum(suspect) > 0 then return false end
   local harm = officer.police_harm and officer.police_harm[suspect]
-  return not harm or (not harm.critical and harm.count <= 5)
+  return not harm or (not harm.armed and not harm.critical and harm.count <= 5)
+end
+
+local function PoliceThreatRecord(officer, suspect)
+  suspects[suspect] = true
+  officer.police_harm = officer.police_harm or {}
+  local record = officer.police_harm[suspect]
+  if not record then
+    record = {victims = {}, count = 0, critical = false}
+    officer.police_harm[suspect] = record
+  end
+  return record
+end
+
+-- Perception justifies a firearm for the witnessing officer without recording damage or wanted status.
+function Combat.RememberPoliceArmedThreat(officer, suspect)
+  if not officer:HasTeam('police') or not officer:HasEnemy(suspect) then return end
+  local record = PoliceThreatRecord(officer, suspect)
+  record.armed = true
 end
 
 function Combat.ResetPoliceThreat(suspect)
   if suspect == nil then return end
+  suspect.bgn_evaded_arrest = nil
+  suspect.bgn_traffic_hit = nil
   local remembered = suspects[suspect]
   suspects[suspect] = nil
   suspect.bgn_has_killed, suspect.bgn_last_attack, suspect.bgn_wanted_module_impunity, suspect.bgn_ranged_attack = nil, nil, nil, nil
@@ -46,15 +67,7 @@ local function WitnessedHarm(victim, attacker, amount)
     if officer:IsAlive() and officer:HasTeam('police') and officer:HasTeam(allied) and not officer:HasTeam(suspect) and not Combat.IsAttackingEnemy(officer, victim, suspect) then
       local npc = officer:GetNPC()
       if npc == victim or Combat.CanWitness(officer, suspect) then
-        suspects[suspect] = true
-        officer.police_harm = officer.police_harm or {}
-        local harm = officer.police_harm[suspect] or {
-          victims = {},
-          count = 0,
-          critical = false
-        }
-
-        officer.police_harm[suspect] = harm
+        local harm = PoliceThreatRecord(officer, suspect)
         if not harm.victims[allied.uid] then
           harm.victims[allied.uid] = true
           harm.count = harm.count + 1
@@ -95,6 +108,7 @@ hook.Add('OnNPCKilled', 'BGN_PoliceThreatReset', Combat.ResetPoliceThreat)
 hook.Add('EntityRemoved', 'BGN_PoliceThreatReset', function(ent) if suspects[ent] or ent.bgn_has_killed or ent.bgn_last_attack or bgNPC.Statistics.GetSum(ent) > 0 then Combat.ResetPoliceThreat(ent) end end)
 hook.Add('BGN_RemoveWantedTarget', 'BGN_PoliceThreatReset', Combat.ResetPoliceThreat)
 hook.Add('BGN_ActorEntityChanged', 'BGN_PoliceThreatRebind', function(_, old, npc)
+  if IsValid(old) then npc.bgn_evaded_arrest = old.bgn_evaded_arrest end
   if suspects[old] then suspects[npc], suspects[old] = true, nil end
   for _, officer in ipairs(Actors.GetAll()) do
     local memory = officer.police_harm
@@ -112,6 +126,7 @@ hook.Add('BGN_ResetAllKillingStatistic', 'BGN_PoliceThreatCleanup', function()
   end
 
   for _, ent in ipairs(ents.GetAll()) do
+    ent.bgn_evaded_arrest = nil
     ent.bgn_has_killed, ent.bgn_last_attack, ent.bgn_ranged_attack = nil, nil, nil
   end
 end)

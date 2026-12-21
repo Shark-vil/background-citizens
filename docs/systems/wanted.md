@@ -14,13 +14,15 @@ Sources: `systems/wanted/`, `config/states/sh_wanted.lua`. The server owns wante
 
 With Glide, Decent Vehicle support and road waypoints, the server can deploy one Rhino crew at wanted level 5. The crew drives toward its nearest level-5 enemy and uses road waypoints when the direct path is blocked. It can turn the hull in place, and fires when the turret is aligned and the shot is clear. The server cvar `bgn_glide_tank_miss_chance` (0–100, default 60) is the chance per shell that the crew aims to either side. A shell can damage nearby targets on impact. Its splash cannot damage its own Rhino or that vehicle's occupants. The tank is removed once no target remains at level 5.
 
-Kills, witnesses, police calls and arrest refusal feed wanted handling. Ignored/arrested players and resident/medic actors are excluded from new wanted entries. Actor wanted identity survives DV body replacement. While any resident is within 600 units of the target or sees it within `bgn_wanted_detection_radius`, the timer is reset every second and does not run, for players and actors alike; a car the target sits in counts as the target for the sight check. A non-player wanted target that stays 15 seconds outside every player's field of view, or farther than half of `bgn_spawn_radius_visibility` (obstacles are not checked), is dropped; this is separate from player wanted expiry and population removal.
+Kills, witnesses, police calls and arrest refusal feed wanted handling. Ignored/arrested players and resident/medic actors are excluded from new wanted entries. Actor wanted identity survives DV body replacement. While any resident is within 600 units of the target or sees it within `bgn_wanted_detection_radius`, the timer is reset every second and does not run, for players and actors alike; a car the target sits in counts as the target for the sight check. The default detection radius is 1500 units. A non-player target leaves the wanted list after 15 consecutive seconds outside every living player’s view zone without police detection or active pursuit. The zone uses player field of view and half of `bgn_spawn_radius_visibility`, ignoring obstacles. An officer in `defense` with that combat target resets this grace period. Pursuit alone does not refresh the normal wanted timer.
 
-Residents and police sharing a team cannot become enemies through an ordinary hit or kill. Friendly hits do not start fear, help, arrest or crime reporting; `bgn_team_damage` controls health damage only. `AddWanted` rejects resident actors, and regular cleanup removes stale resident entries. `SetTeam`/`AddTeam` reconcile mutual enemy lists immediately; becoming a resident clears wanted, and joining the primary officer's team clears that actor's arrest.
+Residents and police sharing a team cannot become enemies through an ordinary hit or kill. Friendly hits do not start fear, help, arrest or crime reporting; `bgn_team_damage` controls health damage only. A police witness can pursue an allied driver locally for a [traffic collision](vehicles.md). `AddWanted` rejects resident actors, and regular cleanup removes stale resident entries. `SetTeam`/`AddTeam` reconcile mutual enemy lists immediately; becoming a resident clears wanted, and joining the primary officer's team clears that actor's arrest.
 
 Nothing in the addon removes a civilian's `residents` team. Vehicle collisions are no exception: running over a civilian or ramming an officer or a police car never turns the driver into an offender. Police in a car ignore a civilian driver's ram and take no damage from it; a ram by a non-civilian actor keeps the 10% reaction chance. See [brains](brains.md) and [arrest](arrest.md).
 
 ## Integration
+
+Wanted cleanup checks the player's engine life state on the server and client. A living player at 0 HP, for example in god mode, can still be detected and pursued. Player death clears wanted status.
 
 SERVER detection requires both a living Actor and a valid current entity. A seated observer awaiting body replacement cannot refresh the wanted timer until its entity is restored; `Actor:IsAlive()` alone does not guarantee an engine entity exists.
 
@@ -61,9 +63,10 @@ Actor killed → inspect last damage and the killer's current active weapon
 
 Once per second: bgn_react_to_lethal_weapon = 1, non-peaceful mode
 ├─ Living player/NPC/NextBot holds a class from the cache
-└─ Living residents/police observer; not self, teammate or existing enemy
+└─ Living residents/police observer; not self or teammate
    ├─ Ignored player / player in friend mode / beyond 800 / outside FOV / blocked LOS → skip
-   └─ Pick at_damage reaction
+   ├─ Existing enemy → police update weapon choice; no new reaction
+   └─ New target → pick at_damage reaction
       ├─ ignore/none or AddEnemy rejected → no new state
       └─ Enemy accepted → store reaction; if calm, clear targets and change state
          └─ Holstering/disabling does not clear enemies; normal memory applies

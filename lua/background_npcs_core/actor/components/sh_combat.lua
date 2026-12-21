@@ -35,6 +35,8 @@ function Actor:CallForHelp(enemy)
   Assert.Arg(1, enemy, 'entity|nil', 'ACTOR:CallForHelp')
   if not self.mechanics.call_for_help then return end
   if not IsValid(enemy) or not self:IsAlive() or self:HasTeam(enemy) then return end
+  if self.traffic_offenders and self.traffic_offenders[enemy] then return end
+  if SERVER and enemy.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(enemy) then return end
   if hook.Run('BGN_PreCallForHelp', self, enemy) then return end
   self:FearScream()
   local near_actors = bgNPC.Actors.GetInRadius(self.npc:GetPos(), 1000)

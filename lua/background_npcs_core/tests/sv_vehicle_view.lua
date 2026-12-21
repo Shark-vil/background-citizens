@@ -1,0 +1,84 @@
+bgNPC.Test.Add('spawner.vehicle_camera_cover', function(check)
+  local receive, now, wall = nil, 0, 0
+  local velocity = Vector()
+  local car = {GetVelocity = function() return velocity end}
+  local seat = {GetParent = function() return car end, GetVelocity = function() return Vector() end}
+  local ply = {
+    GetPos = function() return Vector() end,
+    EyePos = function() return Vector(0, 0, 60) end,
+    GetVehicle = function() return seat end,
+    InVehicle = function() return true end
+  }
+  local function Players() return {ply} end
+  local camera = Vector(0, -200, 150)
+  local exposed_eye, exposed_side
+  local point = Vector(0, 1000, 0)
+  local npc = {GetPos = function() return point end}
+  local api = {
+    Net = {Receive = function(_, fn) receive = fn end},
+    Table = {Shuffle = function(t) return t end, Random = function(t) return t[1] end},
+    Util = {Chance = function() return true end, IsVectorInWater = function() return false end},
+    Points = {GetInRadius = function() return {npc} end},
+    Animator = {}
+  }
+  local env = setmetatable({
+    bgNPC = api,
+    hook = {Add = function() end},
+    CurTime = function() return now end,
+    IsValid = function(ent) return ent == seat or ent == car or ent == ply or ent == npc end,
+    GetConVar = function(name)
+      local radius = name == 'bgn_spawn_block_radius' and 100 or 2000
+      return {GetFloat = function() return radius end, GetBool = function() return false end}
+    end,
+    player = {GetAll = Players, GetHumans = Players},
+    ents = {FindInSphere = function() return {} end},
+    DecentVehicleDestination = {Waypoints = {{Target = point, Neighbors = {2}}, {Target = point * 3}}},
+    util = {
+      IsInWorld = function() return true end,
+      TraceLine = function(data)
+        check(data.start == camera or data.start == ply:EyePos() or data.start == camera + velocity * 0.25,
+          'trace starts at the camera, seat or projected view')
+        check(not data.filter(seat), 'seat cannot hide the road')
+        if data.start == exposed_eye or (exposed_side and data.endpos.x > 0) then return {Hit = false} end
+        return {Hit = data.endpos.z <= wall, HitPos = point * 0.5}
+      end
+    }
+  }, {__index = _G})
+  for _, name in ipairs({'sh_spawn_view', 'sv_spawner', 'sv_dv_spawner'}) do
+    setfenv(assert(CompileFile('background_npcs_core/spawner/' .. name .. '.lua')), env)()
+  end
+
+  receive(ply, seat, camera - ply:EyePos(), Vector(0, 1, 0))
+  check(not api.InSpawnView(ply, point * -1), 'offscreen positions remain available')
+  check(not api:IsHiddenSpawnPosition(point), 'clear street blocks spawning')
+  check(not api.FindVehicleSpawnLocation(Vector()), 'clear street blocks traffic')
+  wall = 45
+  check(api.CanSeeSpawnActor(ply, npc), 'visible head prevents recycling')
+  check(not api:IsHiddenSpawnPosition(point), 'low cover cannot hide a pedestrian')
+  wall = 150
+  check(api:FindSpawnPosition({position = Vector()}) == point, 'wall allows a pedestrian ahead')
+  check(api.FindVehicleSpawnLocation(Vector()) ~= nil, 'wall allows traffic ahead')
+  exposed_eye = ply:EyePos()
+  check(not api:IsHiddenSpawnPosition(point), 'the seat has already passed the corner')
+  exposed_eye, exposed_side = nil, true
+  check(not api:IsHiddenSpawnPosition(point), 'a shoulder is exposed around the corner')
+  exposed_side = false
+  velocity = Vector(0, 800, 0)
+  exposed_eye = camera + velocity * 0.25
+  check(not api:IsHiddenSpawnPosition(point), 'moving chassis exposes the corner despite stationary seat velocity')
+  exposed_eye = nil
+  local behind = {GetPos = function() return point * -1 end}
+  api.Points.GetInRadius = function() return {behind, npc} end
+  check(api:FindSpawnPosition() == point, 'prefer a covered spot down the road to an open spot behind')
+  local nextPoint = api:FindSpawnPosition({position = Vector(), accept = function(pos) return pos ~= point end})
+  check(nextPoint == behind:GetPos(), 'skip a covered street when the raised helicopter is exposed')
+  now = 1
+  check(api.InSpawnView(ply, point * -1), 'expired direction cannot authorize an exposed spawn')
+
+  ply.InVehicle = function() return false end
+  ply.GetVelocity = function() return velocity end
+  api.Vision = {PlayerCanSeePos = function() return false end}
+  check(api:FindSpawnPosition() == point, 'fast movement outside vehicles also prioritizes the route')
+  velocity = Vector(0, 200, 800)
+  check(not api.SpawnTravelVelocity(ply), 'vertical speed does not trigger fast travel')
+end)

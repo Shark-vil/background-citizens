@@ -5,13 +5,13 @@
 	Engine NPCs also open doors themselves (CAP_OPEN_DOORS), only while "bgn_npc_open_doors" is on.
 --]]
 local DOOR_CAPABILITIES = CAP_AUTO_DOORS + CAP_OPEN_DOORS
-local function OpenDoor(actor, door)
+local function OpenDoor(actor, door, animate)
   if hook.Run('BGN_PreOpenDoor', actor, door) then return end
-  actor:PlayStaticSequence('Open_door_away')
+  if animate then actor:PlayStaticSequence('Open_door_away') end
   door.bgNPCOpenDoor = true
   local was_locked = bgNPC.Util.IsDoorLocked(door)
   if was_locked then door:Fire('unlock', '', 0) end
-  door:Fire('open', '', 0)
+  bgNPC.Doors.OpenFor(door, actor:GetNPC())
   hook.Run('BGN_PostOpenDoor', actor, door)
   timer.Simple(10, function()
     if IsValid(door) and door.bgNPCOpenDoor and not hook.Run('BGN_PreCloseDoor', door) then
@@ -21,6 +21,7 @@ local function OpenDoor(actor, door)
       hook.Run('BGN_PostCloseDoor', door)
     end
   end)
+  return true
 end
 
 hook.Add('BGN_ActorLookAtObject', 'BGN_NPCDoorOpeningEvent', function(actor, ent, distance)
@@ -30,7 +31,11 @@ hook.Add('BGN_ActorLookAtObject', 'BGN_NPCDoorOpeningEvent', function(actor, ent
   for i = 1, #entities do
     local door = entities[i]
     if not door.bgNPCOpenDoor and bgNPC.Util.CanActorOpenDoor(door) and not bgNPC.Util.IsDoorOpen(door) then
-      OpenDoor(actor, door)
+      local partner = bgNPC.Doors.FindPartner(door, ents.FindInSphere(door:GetPos(), 150))
+      if OpenDoor(actor, door, true) and IsValid(partner) and not partner.bgNPCOpenDoor
+        and bgNPC.Util.CanActorOpenDoor(partner) and not bgNPC.Util.IsDoorOpen(partner) then
+        OpenDoor(actor, partner, false)
+      end
       break
     end
   end

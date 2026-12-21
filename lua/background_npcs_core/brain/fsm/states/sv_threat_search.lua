@@ -122,6 +122,7 @@ hook.Add('BGN_OnKilledActor', 'BGN_ThreatSearch', function(victim, killer)
   if not enabled:GetBool() or bgNPC.Modes.IsPeaceful() or victim:InVehicle() then return end
   local victim_npc = victim:GetNPC()
   if not IsValid(victim_npc) or not Combat.IsAttacker(killer) or killer == victim_npc or Combat.IsIgnored(killer) then return end
+  local collision = victim.last_damage_was_traffic and victim._onKilledActorLastDamageAttacker == killer
   local center = victim_npc:WorldSpaceCenter()
   local incident = {
     killer = killer,
@@ -134,6 +135,7 @@ hook.Add('BGN_OnKilledActor', 'BGN_ThreatSearch', function(victim, killer)
   -- and one of them who saw the killer must not panic first and drop it at once
   timer.Simple(0, function()
     if not IsValid(killer) then return end
+    if collision and Combat.IsOrdinaryDriver(killer) then return end
     for _, actor in ipairs(Actors.GetAll()) do
       local state = actor:IsCivilian() and not actor:HasTeam('medics') and 'panic' or (actor:HasTeam('police') or actor:HasTeam('bandits')) and 'search_threat'
       local npc = actor:GetNPC()

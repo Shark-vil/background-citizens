@@ -46,6 +46,7 @@ end)
 
 -- a medic call and a body come from the same death: same position (the entities may be gone by now)
 local function SameDeath(call, body)
+  if call.ragdoll then return call.ragdoll == body.ragdoll end
   return call.pos:DistToSqr(body.pos) < 1
 end
 

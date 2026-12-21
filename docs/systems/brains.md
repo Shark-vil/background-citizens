@@ -23,7 +23,7 @@ The 60-second search timeout uses the actor's observation/report timestamp, incl
 `bgn_react_to_lethal_weapon` is a SERVER setting, **0 by default**. When enabled, once per second living
 `residents`/`police` actors inspect players, NPCs and NextBots, including BGN actors. A target holding a
 learned lethal weapon must be within **800 units inclusive**, in front of the observer's eyes (FOV,
-including NextBot observers), and visible through LOS. Shared-team targets, existing enemies, ignored
+including NextBot observers), and visible through LOS. Shared-team targets, ignored
 players and players in friend mode are skipped; peaceful mode disables reactions.
 
 The actor picks `GetReactionForDamage(target)` (`at_damage`), as when hurt. `ignore`/`none` adds no enemy.
@@ -33,6 +33,11 @@ medic and addon-hook restrictions still apply. This starts the ordinary FSM/GOAP
 fabricating damage, conflict records or a wanted assignment. Later police calls and enemy sharing use
 their ordinary rules; the 800-unit/FOV gate applies to initial detection, not those separate systems.
 Holstering the weapon or disabling the setting does not clear enemies; ordinary forgetting still applies.
+An officer who sees a known enemy holding a learned lethal weapon updates their [choice of weapon](arrest.md#police-weapon-choice-and-witnessed-harm) without picking a new reaction.
+
+The optional shot-sound reaction (`bgn_shot_sound_mode`, off by default) checks recognized weapon
+sounds from players within 2,500 units and requires line of sight to the shooter. It uses the actor's
+protection reaction and can register the shooter as an enemy even if the shot misses.
 
 Learning is always active, including with the checkbox off. On `BGN_OnKilledActor`, SERVER checks the
 attacker's callable `GetActiveWeapon`, validates its returned entity and stores its `GetClass()`. The
@@ -92,13 +97,16 @@ Late viewers still receive the remaining animation with its original deadline.
 
 ## Bodies
 
-`bgn_actor_body npc|nextbot` (default `npc`; the old value `auto` is the same as `npc`). By default actors are real HL2 NPCs (`NPCBody`), like in the old versions: other addons (model replacers, ragdoll and death mods, Bio-Annihilation 2, Followers) see only real NPCs (`IsNPC`, `OnNPCKilled`). With `nextbot`, on maps with a NavMesh, actors of the HL2 classes
-`npc_citizen`, `npc_metropolice` and `npc_combine_s` spawn as `bgn_nextbot` (NextBot, `NextBotBody`), and such addons may not work with them. The NextBot walks with the NavMesh path follower, opens doors (the ones allowed, see navigation.md "Doors"), gets unstuck, and
+`bgn_actor_body npc|nextbot` (default `npc`; the old value `auto` is the same as `npc`). By default actors are real HL2 NPCs (`NPCBody`), like in the old versions: other addons (model replacers, ragdoll and death mods, Bio-Annihilation 2, Followers) see only real NPCs (`IsNPC`, `OnNPCKilled`). With `nextbot`, on maps with a movement network, actors of the HL2 classes
+`npc_citizen`, `npc_metropolice` and `npc_combine_s` spawn as `bgn_nextbot` (NextBot, `NextBotBody`), and such addons may not work with them. NextBots follow [graph waypoints or NavMesh routes](navigation.md) and open permitted doors. On NavMesh routes they can recover when stuck. A NextBot
 shoots or hits with a real HL2 weapon held in its hand (players can't pick it up while the bot is alive; it drops
 the weapon on death, like an HL2 NPC). Shots start at the bot's right hand. The config `weapon_skill` works for
 NextBots too: the spread scales like the HL2 NPC cone (poor ×1.4, average ×1, good ×0.67, very good ×0.33,
 perfect ×0.2). HL2 NPCs that the bot hates are told to hate it back.
 
+NextBot firearms check horizontal facing and aim shots at the target's actual height. In defense, a NextBot stops
+following its route while it sees an enemy in weapon range whose height above the bot exceeds the horizontal
+distance between them.
 
 In `nextbot` mode, SERVER counts each foreign HL2 NPC's dispositions towards all server players and applies the most frequent disposition (`D_HT`, `D_FR`, `D_LI`, `D_NU` or `D_ER`) to nearby BGN NextBot bodies. Ties and an empty player list resolve to `D_NU`. `systems/sv_nextbot_hostility.lua` refreshes this once per second within 2500 units, including changes away from hostility. Initialization uses the same vote for NextBot targets. Foreign NPC dispositions towards ordinary HL2 NPC actor bodies are preserved; detection reads their direct disposition towards the actor (see [wanted and conflicts](wanted.md#conflict-memory-and-witnesses)). No hidden probe NPCs are created. HL2 NPC senses detect `bgn_nextbot` through `FL_OBJECT`, set before engine registration in `Initialize`. The periodic update is skipped in peaceful mode and with `bgn_ignore_another_npc`.
 

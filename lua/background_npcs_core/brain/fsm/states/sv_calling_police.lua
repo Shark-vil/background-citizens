@@ -1,6 +1,7 @@
 ﻿local table_RandomBySeq = bgNPC.Table.Random
 --
 local asset = bgNPC.Modules.Get('wanted')
+local Combat = bgNPC.Combat
 local cvar_bgn_enable_wanted_mode = GetConVar('bgn_enable_wanted_mode')
 local phone_911_sounnds = {Sound('background_npcs/calling_police/911/1.wav'), Sound('background_npcs/calling_police/911/2.wav'), Sound('background_npcs/calling_police/911/3.wav'), Sound('background_npcs/calling_police/911/4.wav'),}
 local phone_beep_sounnds = {Sound('background_npcs/calling_police/bepp/1.wav'), Sound('background_npcs/calling_police/bepp/2.wav'), Sound('background_npcs/calling_police/bepp/3.wav'), Sound('background_npcs/calling_police/bepp/4.wav'), Sound('background_npcs/calling_police/bepp/5.wav'), Sound('background_npcs/calling_police/bepp/6.wav'), Sound('background_npcs/calling_police/bepp/7.wav'), Sound('background_npcs/calling_police/bepp/8.wav'),}
@@ -39,7 +40,7 @@ bgNPC.States.Register('calling_police', 'danger', {
   pre_start = function(actor)
     if not IsValidWantedMode() or TooManyCallers(actor) then return 'fear' end
     local enemy = actor:GetEnemy()
-    if not IsValid(enemy) or bgNPC.PoliceKnows(enemy) then return 'fear' end
+    if not IsValid(enemy) or bgNPC.PoliceKnows(enemy) or (enemy.bgn_traffic_hit and Combat.IsOrdinaryDriver(enemy)) then return 'fear' end
   end,
   stop = function(actor) actor:StopStaticSequence() end,
   update = function(actor)
@@ -72,7 +73,8 @@ bgNPC.States.Register('calling_police', 'danger', {
     else
       if data.calling_time < CurTime() then
         for _, enemy in pairs(actor.enemies) do
-          if IsValid(enemy) and not actor:HasTeam(enemy) and not bgNPC.PoliceKnows(enemy) and not hook.Run('BGN_PreCallingPolice', actor, enemy) then
+          if IsValid(enemy) and not actor:HasTeam(enemy) and not bgNPC.PoliceKnows(enemy)
+            and not (enemy.bgn_traffic_hit and Combat.IsOrdinaryDriver(enemy)) and not hook.Run('BGN_PreCallingPolice', actor, enemy) then
             asset:AddWanted(enemy)
             local operator = table_RandomBySeq(phone_911_sounnds)
             EmitSound(operator, npc:GetPos(), npc_index, CHAN_AUTO, 1, 140, 0, 100)
