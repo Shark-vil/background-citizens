@@ -248,8 +248,13 @@ function Actor:ShouldExitVehicle()
   local max_health = vehicle:GetMaxHealth()
   local health = vehicle.GetCurHealth and vehicle:GetCurHealth() or vehicle:Health()
   if max_health > 0 and health <= max_health * 0.2 then return true end
+  local vehicle_pos = vehicle:GetPos()
   for _, enemy in ipairs(self.enemies) do
-    if IsValid(enemy) and enemy:Health() > 0 and enemy:GetPos():DistToSqr(vehicle:GetPos()) <= 800 ^ 2 and not DrivesAway(enemy) then return true end
+    if IsValid(enemy) and enemy:Health() > 0 then
+      -- A car can reach the street below a rooftop enemy without closing the vertical gap.
+      local offset = enemy:GetPos() - vehicle_pos
+      if offset:Length2DSqr() <= 800 ^ 2 and not DrivesAway(enemy) then return true end
+    end
   end
 
   if self:HasState('arrest') then

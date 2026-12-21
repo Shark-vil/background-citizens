@@ -628,6 +628,23 @@ bgNPC.Test.Add('teams.friendly_police_hits_do_not_execute_a_seated_citizen', fun
   check(citizen:Health() == 99 and citizen.state == 'idle' and citizen:HasNoEnemies(), 'allowed friendly health damage never activates the police driver-execution timer')
 end)
 
+bgNPC.Test.Add('teams.police_dismount_near_rooftop_enemy', function(check)
+  local w = World()
+  w.Load('actor/components/sh_vehicle.lua')
+  local officer = w.Actor({'police'})
+  local car = w.Car(officer)
+  officer.vehicle = {
+    IsValid = function() return true end,
+    GetVehicle = function() return car end
+  }
+  local enemy = w.Entity('npc')
+  officer.enemies = {enemy}
+  enemy.pos = Vector(801, 0, 1000)
+  check(not officer:ShouldExitVehicle(), 'police remain seated outside horizontal dismount range')
+  enemy.pos = Vector(800, 0, 1000)
+  check(officer:ShouldExitVehicle(), 'police dismount within horizontal range of a rooftop enemy')
+end)
+
 bgNPC.Test.Add('teams.glide_shell_cannot_damage_its_own_vehicle_or_crew', function(check)
   local w = World()
   w.Load('actor/components/sh_vehicle.lua')
