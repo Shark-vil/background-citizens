@@ -70,6 +70,8 @@ bgNPC.Test.Add('spawner.vehicle_camera_cover', function(check)
   local behind = {GetPos = function() return point * -1 end}
   api.Points.GetInRadius = function() return {behind, npc} end
   check(api:FindSpawnPosition() == point, 'prefer a covered spot down the road to an open spot behind')
+  local nextPoint = api:FindSpawnPosition({position = Vector(), accept = function(pos) return pos ~= point end})
+  check(nextPoint == behind:GetPos(), 'skip a covered street when the raised helicopter is exposed')
   now = 1
   check(api.InSpawnView(ply, point * -1), 'expired direction cannot authorize an exposed spawn')
 

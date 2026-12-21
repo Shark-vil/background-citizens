@@ -115,7 +115,8 @@ local function InitActorsSpawner(delay)
         end
 
         local node_position = bgNPC:FindSpawnPositionAsync({
-          position = pos
+          position = pos,
+          accept = npc_type == 'police_helicopter' and bgNPC.CanSpawnPoliceHelicopter or nil
         })
 
         if node_position then bgNPC:ActorSpawnOnPosition(npc_type, node_position) end

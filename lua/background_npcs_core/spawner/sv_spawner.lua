@@ -106,7 +106,7 @@ local function IsNotBlockSpawnPosition(node_position, all_players, target_entity
   return true
 end
 
-local function FindFrontSpawnPosition(points, all_players, target_entity, driver)
+local function FindFrontSpawnPosition(points, all_players, target_entity, driver, accept)
   -- without the cover trace every in-view point is rejected, so the front search can't succeed
   if cvar_no_visibility_trace:GetBool() then return end
   local velocity = driver and bgNPC.SpawnTravelVelocity(driver)
@@ -130,7 +130,8 @@ local function FindFrontSpawnPosition(points, all_players, target_entity, driver
 
     if preferred then
       checked[i] = true
-      if not bgNPC.Util.IsVectorInWater(pos) and IsNotBlockSpawnPosition(pos, all_players, target_entity) then return pos end
+      if not bgNPC.Util.IsVectorInWater(pos) and IsNotBlockSpawnPosition(pos, all_players, target_entity)
+        and (not accept or accept(pos)) then return pos end
     end
   end
   return nil, checked
@@ -142,13 +143,14 @@ local function FindSpawnLocationProcess(all_players, settings, driver)
   local desired_position = settings.position
   local teleport_radius = settings.radius or spawn_radius
   local target_entity = settings.target
+  local accept = settings.accept
   local points = bgNPC.Points.GetInRadius(desired_position, teleport_radius, 'walk')
   local points_count = #points
   local nodePosition
   local checked
   if points_count ~= 0 then
     points = table_shuffle(points)
-    nodePosition, checked = FindFrontSpawnPosition(points, all_players, target_entity, driver)
+    nodePosition, checked = FindFrontSpawnPosition(points, all_players, target_entity, driver, accept)
     if nodePosition then return nodePosition end
   elseif bgNPC.Points.Count() == 0 then
     spawn_radius = math.Clamp(spawn_radius, 0, 1500)
@@ -171,7 +173,8 @@ local function FindSpawnLocationProcess(all_players, settings, driver)
     if bgNPC.Util.IsVectorInWater(new_pos) then return end
     if not IsNotBlockSpawnPosition(new_pos, all_players, target_entity) then return end
     -- debugoverlay_Sphere(new_pos, 10, 2, clr_good_spawn_pos)
-    return new_pos
+    if not accept or accept(new_pos) then return new_pos end
+    return
   end
 
   for i = 1, points_count do
@@ -189,7 +192,7 @@ local function FindSpawnLocationProcess(all_players, settings, driver)
       continue
     end
 
-    if nodePosition then
+    if not accept or accept(nodePosition) then
       -- debugoverlay_Sphere(nodePosition, 10, 1, clr_good_spawn_pos)
       return nodePosition
     end
