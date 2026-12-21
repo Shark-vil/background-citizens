@@ -53,33 +53,12 @@ function Medics.IsHandling(pos)
   return false
 end
 
-local danger_areas = {}
+-- Dispatch uses the same danger group as a new medic spawn.
 function Medics.IsBlocked(pos)
-  local now = CurTime()
-  local radius = math.max(0, GetConVar('bgn_medic_danger_radius'):GetFloat())
-  if GetConVar('bgn_medic_danger_time'):GetFloat() <= 0 then return false end
-  for i = #danger_areas, 1, -1 do
-    local area = danger_areas[i]
-    if area.expires <= now or (area.attacker and (not IsValid(area.attacker) or area.attacker:Health() <= 0)) then
-      table.remove(danger_areas, i)
-    elseif area.pos:DistToSqr(pos) <= radius ^ 2 then
-      return true
-    end
-  end
-  return false
+  return bgNPC.SpawnDanger.IsBlocked(bgNPC.Config.GetActor(MEDIC_TYPE), pos)
 end
 
-local function ClearDangerAreas(victim)
-  for i = #danger_areas, 1, -1 do
-    if danger_areas[i].attacker == victim then table.remove(danger_areas, i) end
-  end
-end
-
-hook.Add('PlayerDeath', 'BGN_Medics_ClearDanger', ClearDangerAreas)
-hook.Add('OnNPCKilled', 'BGN_Medics_ClearDanger', ClearDangerAreas)
-hook.Add('BGN_OnValidSpawnActor', 'BGN_Medics_DangerArea', function(npc_type, _, _, pos) if npc_type == MEDIC_TYPE and Medics.IsBlocked(pos) then return true end end)
 hook.Add('PostCleanupMap', 'BGN_Medics_ClearCalls', function()
-  table.Empty(danger_areas)
   table.Empty(calls)
 end)
 
@@ -143,20 +122,11 @@ end)
 
 hook.Add('BGN_OnKilledActor', 'BGN_Medics_Call', function(actor, attacker)
   local npc = actor:GetNPC()
-  ClearDangerAreas(npc)
+  if not bgNPC.Config.IsTypeActive(MEDIC_TYPE) or actor:InVehicle() then return end
   if actor:GetType() == MEDIC_TYPE and IsValid(npc) then
-    local duration = GetConVar('bgn_medic_danger_time'):GetFloat()
     attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker)
-    if duration > 0 then
-      danger_areas[#danger_areas + 1] = {
-        pos = npc:GetPos(),
-        expires = CurTime() + duration,
-        attacker = IsValid(attacker) and attacker ~= npc and attacker:Health() > 0 and attacker or nil,
-      }
-    end
   end
 
-  if not bgNPC.Config.IsTypeActive(MEDIC_TYPE) or actor:InVehicle() then return end
   local killer = IsValid(attacker) and bgNPC.Actors.Get(attacker)
   if killer and killer:HasTeam('police') then -- shot by the police: no ambulance
     return

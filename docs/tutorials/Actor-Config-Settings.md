@@ -60,6 +60,20 @@ team = { 'residents' }
 team = { 'residents', 'police' }
 ```
 
+## spawn_danger
+
+Set `spawn_danger` to a group name to enable the server-side restriction. When an actor in the group dies,
+new spawns in that group are blocked within 1500 units for 60 seconds or until the tracked killer dies.
+Use the same name on several actor types to share their areas. Map cleanup clears all areas.
+
+```lua
+bgNPC.cfg:EditActor('police', { spawn_danger = 'patrol' })
+```
+
+Set the field to `false` to opt out, including when a parent config enables it. If the field is absent
+after inheritance, actors on the `bandits` team default to the `bandits` group. The built-in medic
+uses the `medics` group, whose radius and duration come from the [medic settings](../systems/medics.md).
+
 ## weapons
 - *table*
 - A weapon that an actor can spawn with. The weapon is not in the hands, it is "in the pocket". NPC takes (spawns) weapons if necessary.

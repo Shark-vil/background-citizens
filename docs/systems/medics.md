@@ -10,6 +10,7 @@ The server applies the medic population limit (`bgn_npc_type_max_medic`, default
 |---|---|---|
 | `bgn_medic_hopeless_chance` | `25` | Percent of ordinary deaths considered hopeless. |
 | `bgn_medic_danger_time` | `60` | Avoid the area of a murdered colleague for this many seconds or until the killer dies; `0` disables. |
+| `bgn_medic_danger_radius` | `1500` | Radius where the medic danger group blocks spawns and dispatch. |
 | `bgn_corpse_cleanup` | `0` | Optional BGN corpse fading; disabled by default. |
 | `bgn_corpse_cleanup_time` | `60` | Seconds after death before cleanup may begin. |
 

@@ -1712,7 +1712,9 @@ medics = realm(True)
 medics.execute('''
     function table.Empty(t) for k in pairs(t) do t[k]=nil end end
     setcv('bgn_medic_danger_time',60); setcv('bgn_medic_danger_radius',1500)
-    bgNPC.Config={IsTypeActive=function() return true end,GetTypeLimit=function() return 0 end}
+    local medic_config={spawn_danger='medics'}
+    bgNPC.Config={IsTypeActive=function() return true end,GetTypeLimit=function() return 0 end,
+        GetActor=function(kind) return kind=='medic' and medic_config or {} end}
     bgNPC.Combat.ResolveVehicleAttacker=function(ent) return ent end
     bgNPC.Combat.IsAttacker=function(e) return e~=nil and e.valid~=false end
     function Person(pos)
@@ -1721,11 +1723,16 @@ medics.execute('''
             GetSkin=function() return 0 end,GetMaxHealth=function() return 100 end}
     end
     function Actor(npc,kind)
+        local config=bgNPC.Config.GetActor(kind or 'medic')
         return {GetNPC=function() return npc end,GetType=function() return kind or 'medic' end,
+            GetData=function() return config end,
             InVehicle=function() return false end,IsAlive=function() return npc.hp>0 end,
             HasState=function() return false end,EqualStateGroup=function() return false end,GetPos=function() return npc.pos end,
             StopWalk=function(self) self.stopped=true end,
             GetBody=function(self) return {StopMoving=function() self.body_stopped=true end} end}
+    end
+    function KillActor(actor, attacker)
+        hook.Run('BGN_OnKilledActor',actor,attacker)
     end
     killer=Person(); second_killer=Person()
     victim=Actor(Person()); other_victim=Actor(Person(Vector(4000,0,0)))
@@ -1735,18 +1742,18 @@ medics.execute('''
     bgNPC.Actors.Count=function() return 0 end
     bgNPC.States={Register=function(n,_,v) bgNPC.States[n]=v end}
 ''')
-load(medics, 'systems/sv_medics.lua', 'brain/fsm/states/sv_medic_revive.lua')
+load(medics, 'systems/sv_spawn_danger.lua', 'systems/sv_medics.lua', 'brain/fsm/states/sv_medic_revive.lua')
 medics.execute("bgNPC.Vision.ActorsThatSee=function() return true,{{HasTeam=function() return true end}} end")
 medics.execute('''
     local m=bgNPC.Medics
-    local death=hooks.BGN_OnKilledActor.BGN_Medics_Call
+    local death=KillActor
     death(victim,killer)
     assert(m.IsBlocked(Vector()) and m.IsBlocked(Vector(1500,0,0)))
     assert(not m.IsBlocked(Vector(1501,0,0)))
-    local spawn=hooks.BGN_OnValidSpawnActor.BGN_Medics_DangerArea
-    assert(spawn('medic',nil,nil,Vector())==true)
-    assert(spawn('citizen',nil,nil,Vector())==nil)
-    assert(spawn('medic',nil,nil,Vector(1501,0,0))==nil)
+    local spawn=hooks.BGN_OnValidSpawnActor.BGN_SpawnDanger
+    assert(spawn('medic',bgNPC.Config.GetActor('medic'),nil,Vector())==true)
+    assert(spawn('citizen',bgNPC.Config.GetActor('citizen'),nil,Vector())==nil)
+    assert(spawn('medic',bgNPC.Config.GetActor('medic'),nil,Vector(1501,0,0))==nil)
     local call=m.calls[1]
     local responder,partner=Actor(Person()),Actor(Person())
     call.medic=responder; call.partner=partner
@@ -1774,22 +1781,22 @@ medics.execute('''
     assert(call.medic==responder, 'a pending call must become available again')
 
     death(victim,killer); death(other_victim,second_killer)
-    hooks.PlayerDeath.BGN_Medics_ClearDanger(killer)
+    hooks.PlayerDeath.BGN_SpawnDanger(killer)
     assert(not m.IsBlocked(Vector()), 'death event must release a player even if already respawned')
     assert(m.IsBlocked(Vector(4000,0,0)), 'another killer must keep its own restriction')
-    hooks.BGN_OnKilledActor.BGN_Medics_Call(Actor(second_killer,'gangster'),killer)
+    death(Actor(second_killer,'gangster'),killer)
     assert(not m.IsBlocked(Vector(4000,0,0)), 'actor/NextBot death must release its restriction')
-    death(victim,killer); hooks.OnNPCKilled.BGN_Medics_ClearDanger(killer)
+    death(victim,killer); hooks.OnNPCKilled.BGN_SpawnDanger(killer)
     assert(not m.IsBlocked(Vector()), 'ordinary NPC death must also lift the restriction')
     death(victim,killer); death(victim,second_killer)
-    hooks.PlayerDeath.BGN_Medics_ClearDanger(killer)
+    hooks.PlayerDeath.BGN_SpawnDanger(killer)
     assert(m.IsBlocked(Vector()), 'overlapping areas from other killers remain blocked')
-    hooks.PostCleanupMap.BGN_Medics_ClearCalls()
+    hook.Run('PostCleanupMap')
     assert(not m.IsBlocked(Vector()) and #m.calls==0)
     victim.InVehicle=function() return true end
     death(victim,killer)
     assert(m.IsBlocked(Vector()) and #m.calls==0, 'medics killed in cars must also create a danger area')
-    hooks.PostCleanupMap.BGN_Medics_ClearCalls()
+    hook.Run('PostCleanupMap')
     setcv('bgn_medic_danger_time',0); death(victim,killer)
     setcv('bgn_medic_danger_time',60)
     assert(not m.IsBlocked(Vector()), 'disabled restriction must not accumulate new areas')
@@ -1811,10 +1818,10 @@ medics.execute('''
     medic.GetData=function() return {vehicles={'ambulance'}} end
     local spawned=0
     bgNPC.SpawnVehicle=function() spawned=spawned+1 end
-    hooks.BGN_OnKilledActor.BGN_Medics_Call(victim,killer)
+    KillActor(victim,killer)
     assert(bgNPC:SpawnVehicleWithActor(medic,true)==false and spawned==0,
         'an ambulance must not teleport its medic into a blocked spawn position')
-    hooks.PlayerDeath.BGN_Medics_ClearDanger(killer)
+    hooks.PlayerDeath.BGN_SpawnDanger(killer)
     bgNPC:SpawnVehicleWithActor(medic,true)
     assert(spawned==1, 'the ambulance spawn must become available after the killer dies')
 ''')

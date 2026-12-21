@@ -13,6 +13,7 @@ bgNPC.cfg:SetActor('medic', {
   name = name,
   limit = 4, -- two pairs (systems/sv_medics.lua)
   team = {'residents', 'medics'},
+  spawn_danger = 'medics',
   weapons = {},
   getting_weapon_chance = false,
   health = 50,
