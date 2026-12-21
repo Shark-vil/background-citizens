@@ -14,7 +14,7 @@ who says which line, and each client plays it in its own language, or not at all
 | `bgn_cl_voices` | `1` | `1` voiced, `0` silent; the same conversation clips in both actor modes |
 | `bgn_cl_voice_language` | `auto` | language of the NPC phrases and voices: `auto` (the game language), `english`, `russian` |
 
-Settings window: **My settings**. The server's `bgn_module_replics_language` still forces one phrase language
+Open **Sound & speech** (`bgn_menu sound`). The server's `bgn_module_replics_language` still forces one phrase language
 for everyone when it is not `auto`.
 
 The police combat shouts (`police_combat`, `police_contact`) fire on every hit and every entry into combat, so

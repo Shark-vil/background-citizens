@@ -24,6 +24,21 @@ bgNPC.Test.Add('menu.hide_server_rows', function(check)
   Menu.as_player = was
 end)
 
+bgNPC.Test.Add('menu.player_pages', function(check)
+  local was = Menu.as_player
+  Menu.as_player = true
+  local pages = Menu.pages
+  local crowd = tobool(pages.crowd.available())
+  local server = pages.general.available()
+  local arrest = pages.module_arrest.available()
+  local wanted = pages.module_wanted.available()
+  Menu.as_player = was
+
+  check(not server and not arrest, 'server pages and module links are hidden from players')
+  check(wanted, 'players can reach their own wanted settings')
+  check(crowd == (not GetConVar('bgn_ghost_crowd'):GetBool()), 'show Crowd only for local ghosts')
+end)
+
 bgNPC.Test.Add('menu.wanted_tracking_distance', function(check)
   local probe = vgui.Create('DPanel')
   probe:SetVisible(false)

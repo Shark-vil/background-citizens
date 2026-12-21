@@ -1,10 +1,13 @@
 ﻿--[[
 	Built-in pages of the settings window (cl_menu.lua). Texts: resource/localization/*/bgn_*.properties.
-	Server settings live on the "server" group pages (admins only), everything of this computer on "client".
+	Mixed pages group related settings by topic and label each section by scope.
 --]]
 local Menu = bgNPC.Menu
 local ICONS = 'background_npcs/vgui/menu/'
 local SERVER_GROUP = '#bgn.menu.group.server'
+local CLIENT_GROUP = '#bgn.menu.group.client'
+local SHARED_GROUP = '#bgn.menu.group.shared'
+
 -- Crowd density: one choice sets the NPC and ghost limits at once (type limits follow bgn_max_npc, sv_cvars.lua).
 -- What it changes depends on the player: an admin sets the server limits and his own ghosts; a player who is
 -- not an admin sets only his own ghosts, and only while the server does not run the ghost crowd (bgn_ghost_crowd 0).
@@ -99,24 +102,18 @@ concommand.Add('bgn_crowd_density', function(_, _, args)
   MsgN('[Background NPCs] bgn_crowd_density low | medium | high | ultra')
 end)
 
--- The choice row (shared by the general page, the client page and the wizard); locked with the reason when
--- the server decides everything.
--- simple: the plain words of the wizard
 function Menu.DensityChoice(page, simple)
+  if not DensityScope() then return end
   local options = {}
   for i, preset in ipairs(DENSITY) do
     options[i] = {preset.id, (simple and '#bgn.wizard.density.' or '#bgn.menu.crowd_density.') .. preset.id}
   end
 
-  local locked = not DensityScope()
   page:Choice('bgn_crowd_density', simple and '#bgn.wizard.density.label' or '#bgn.menu.crowd_density', options, {
     get = CurrentDensity,
     server = false,
-    locked = locked,
-    badge = locked and '#bgn.menu.by_server' or nil,
+    help = Menu.IsAdmin() and '#bgn.menu.crowd_density.help' or '#bgn.menu.density_local',
   })
-
-  if locked then page:Note('#bgn.menu.crowd_density.by_server', 'warn') end
 end
 
 local cvar_quick_hidden = CreateClientConVar('bgn_menu_quick_hidden', '0', true, false, 'Background NPCs menu: hide the quick settings block on the General page')
@@ -163,6 +160,7 @@ end
 
 Menu.AddPage('general', {
   group = SERVER_GROUP,
+  available = Menu.IsAdmin,
   title = '#bgn.menu.page.general',
   icon = ICONS .. 'general.png',
   order = 100,
@@ -170,9 +168,6 @@ Menu.AddPage('general', {
     if not cvar_quick_hidden:GetBool() then QuickSettings(page, true) end
     page:Section('#bgn.menu.section.main')
     page:Toggle('bgn_enable', '#bgn.settings.general.mod_enable')
-    page:Toggle('bgn_debug', '#bgn.settings.general.debug')
-    page:Section('#bgn.menu.section.crowd_density')
-    Menu.DensityChoice(page)
     page:Section('#bgn.menu.section.modes')
     page:Toggle('bgn_peaceful_mode', '#bgn.settings.general.peaceful_mode')
     page:Toggle('bgn_friend_mode', '#bgn.settings.general.bgn_friend_mode')
@@ -187,12 +182,11 @@ Menu.AddPage('general', {
 
 Menu.AddPage('actors', {
   group = SERVER_GROUP,
+  available = Menu.IsAdmin,
   title = '#bgn.menu.page.actors',
   icon = ICONS .. 'actors.png',
   order = 200,
   build = function(page)
-    page:Section('#bgn.menu.section.total')
-    page:Slider('bgn_max_npc', '#bgn.settings.actor.total_max_npc', 0, 200)
     for actor_type, data in SortedPairs(bgNPC.cfg.actors) do
       if not data.hidden then
         page:Section(data.name or actor_type)
@@ -218,6 +212,7 @@ Menu.AddPage('actors', {
 
 Menu.AddPage('spawn', {
   group = SERVER_GROUP,
+  available = Menu.IsAdmin,
   title = '#bgn.menu.page.spawn',
   icon = ICONS .. 'spawn.png',
   order = 300,
@@ -234,14 +229,12 @@ Menu.AddPage('spawn', {
     page:Toggle('bgn_actors_teleporter', '#bgn.settings.spawn.actors_teleporter')
     page:Slider('bgn_actor_unseen_time', '#bgn.settings.spawn.actor_unseen_time', 0, 600)
     page:Slider('bgn_actors_max_teleports', '#bgn.settings.spawn.actors_max_teleports', 1, 10)
-    page:Section('#bgn.menu.section.experimental')
-    page:Toggle('bgn_ghost_crowd', '#bgn.menu.ghost_crowd_server')
-    page:Slider('bgn_ghost_crowd_max', '#bgn.menu.ghost_crowd_server_max', 0, 150)
   end,
 })
 
 Menu.AddPage('behavior', {
   group = SERVER_GROUP,
+  available = Menu.IsAdmin,
   title = '#bgn.menu.page.behavior',
   icon = ICONS .. 'behavior.png',
   order = 500,
@@ -254,14 +247,9 @@ Menu.AddPage('behavior', {
     page:Toggle('bgn_react_to_lethal_weapon', '#bgn.settings.extension.react_to_lethal_weapon')
     page:Toggle('bgn_threat_search', '#bgn.settings.extension.threat_search')
     page:Toggle('bgn_nextbot_jump', '#bgn.menu.nextbot_jump')
-    page:Toggle('bgn_walk_quota', '#bgn.menu.walk_quota')
-    page:Slider('bgn_walk_limit', '#bgn.menu.walk_limit', -1, 64)
     page:Slider('bgn_enemy_share_period', '#bgn.menu.enemy_share_period', 0, 10)
     page:Slider('bgn_fight_cooldown', '#bgn.menu.fight_cooldown', 0, 120)
     page:Section('#bgn.menu.section.main')
-    page:Toggle('bgn_disable_dialogues', '#bgn.settings.extension.disable_dialogues')
-    page:Toggle('bgn_module_replics_enable', '#bgn.settings.extension.replics_enable')
-    page:Choice('bgn_module_replics_language', '#bgn.menu.replics_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
     page:Toggle('bgn_all_models_random', '#bgn.settings.extension.all_models_random')
     page:Toggle('bgn_drop_money', '#bgn.settings.extension.drop_money')
     page:Section('#bgn.menu.section.corpses')
@@ -279,6 +267,7 @@ Menu.AddPage('behavior', {
 
 Menu.AddPage('navigation', {
   group = SERVER_GROUP,
+  available = Menu.IsAdmin,
   title = '#bgn.menu.page.navigation',
   icon = ICONS .. 'navigation.png',
   order = 400,
@@ -297,12 +286,59 @@ Menu.AddPage('navigation', {
   end,
 })
 
+Menu.AddPage('crowd', {
+  group = SHARED_GROUP,
+  title = '#bgn.menu.page.crowd',
+  icon = ICONS .. 'actors.png',
+  order = 700,
+  available = DensityScope,
+  build = function(page)
+    page:Section(Menu.IsAdmin() and SHARED_GROUP or CLIENT_GROUP)
+    Menu.DensityChoice(page)
+    if Menu.IsAdmin() then
+      page:Section(SERVER_GROUP)
+      page:Slider('bgn_max_npc', '#bgn.settings.actor.total_max_npc', 0, 200)
+      page:Toggle('bgn_ghost_crowd', '#bgn.menu.ghost_crowd_server')
+      page:Slider('bgn_ghost_crowd_max', '#bgn.menu.ghost_crowd_server_max', 0, 150)
+    end
+
+    page:Section('#bgn.menu.section.local_ghosts')
+    -- the server runs the ghosts for everyone: this player's own ghost settings do nothing then
+    local by_server = GetConVar('bgn_ghost_crowd'):GetBool()
+    local options = {locked = by_server}
+
+    page:Toggle('bgn_cl_ghost_crowd', '#bgn.menu.ghost_crowd', options)
+    page:Slider('bgn_cl_ghost_crowd_max', '#bgn.menu.ghost_crowd_max', 0, 150, options)
+    if by_server then page:Note('#bgn.menu.ghost_crowd.by_server', 'warn') end
+  end,
+})
+
+Menu.AddPage('sound', {
+  group = SHARED_GROUP,
+  title = '#bgn.menu.page.sound',
+  icon = ICONS .. 'client.png',
+  order = 750,
+  build = function(page)
+    page:Section(SERVER_GROUP)
+    page:Toggle('bgn_disable_dialogues', '#bgn.settings.extension.disable_dialogues')
+    page:Toggle('bgn_module_replics_enable', '#bgn.settings.extension.replics_enable')
+    page:Choice('bgn_module_replics_language', '#bgn.menu.replics_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
+    page:Section(CLIENT_GROUP)
+    page:Toggle('bgn_cl_ambient_sound', '#bgn.settings.client.cl_ambient_sound')
+    page:Toggle('bgn_cl_voices', '#bgn.settings.client.cl_voices')
+    page:Choice('bgn_cl_voice_language', '#bgn.menu.voice_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
+  end,
+})
+
 Menu.AddPage('performance', {
-  group = SERVER_GROUP,
+  group = SHARED_GROUP,
   title = '#bgn.menu.page.performance',
   icon = ICONS .. 'performance.png',
   order = 800,
   build = function(page)
+    page:Section(SERVER_GROUP)
+    page:Toggle('bgn_walk_quota', '#bgn.menu.walk_quota')
+    page:Slider('bgn_walk_limit', '#bgn.menu.walk_limit', -1, 64)
     page:Slider('bgn_disable_logic_radius', '#bgn.settings.optimization.disable_logic', 0, 1000)
     page:Slider('bgn_lod_near_radius', '#bgn.menu.lod_near_radius', 0, 10000)
     page:Slider('bgn_logic_pause', '#bgn.menu.logic_pause', 0, 30, {
@@ -316,6 +352,10 @@ Menu.AddPage('performance', {
     page:Slider('bgn_logic_stagger', '#bgn.menu.logic_stagger', 0, 10, {
       decimals = 2
     })
+
+    page:Section(CLIENT_GROUP)
+    page:Toggle('bgn_cl_field_view_optimization', '#bgn.settings.optimization.cl_field_view_optimization')
+    page:Slider('bgn_cl_field_view_optimization_range', '#bgn.settings.optimization.cl_field_view_optimization_range', 0, 2000)
   end,
 })
 
@@ -463,13 +503,14 @@ end
 
 -- the gear is shown when the player has something on the module page: server rows for an admin, client rows for everybody
 local function HasSettings(module)
-  return module.client or (HasServerSettings(module) and Menu.IsAdmin())
+  return module.client ~= nil or (Menu.IsAdmin() and HasServerSettings(module))
 end
 
 for _, module in ipairs(MODULES) do
   if module.id then
     Menu.AddPage('module_' .. module.id, {
       hidden = true,
+      available = function() return HasSettings(module) end,
       parent = 'modules',
       title = module.title,
       order = 901,
@@ -480,13 +521,13 @@ for _, module in ipairs(MODULES) do
           })
         end
 
-        if HasServerSettings(module) then
+        if Menu.IsAdmin() and HasServerSettings(module) then
           page:Section(SERVER_GROUP)
           module.server(page)
         end
 
         if module.client then
-          page:Section('#bgn.menu.group.client')
+          page:Section(CLIENT_GROUP)
           module.client(page)
         end
       end,
@@ -495,19 +536,27 @@ for _, module in ipairs(MODULES) do
 end
 
 Menu.AddPage('modules', {
-  group = SERVER_GROUP,
+  group = SHARED_GROUP,
   title = '#bgn.menu.page.modules',
   icon = ICONS .. 'addons.png',
   order = 900,
   build = function(page)
-    for _, module in ipairs(MODULES) do
-      -- the switch is visible to everybody: a player who is not an admin sees it locked
-      local row = page:Toggle(module.cvar, module.label, {
-        server = false,
-        locked = not Menu.IsAdmin(),
-        help = module.help
-      })
+    if not Menu.IsAdmin() then
+      page:Section(CLIENT_GROUP)
+      for _, module in ipairs(MODULES) do
+        if module.client then
+          page:Button(module.label, function() Menu.ShowPage('module_' .. module.id) end, {
+            text = '#bgn.menu.module_settings',
+            help = false
+          })
+        end
+      end
+      return
+    end
 
+    page:Section(SERVER_GROUP)
+    for _, module in ipairs(MODULES) do
+      local row = page:Toggle(module.cvar, module.label, {help = module.help})
       row.icon = ICONS .. module.icon
       if module.id and HasSettings(module) then
         -- the gear is a sibling of the switch (the switch stays the row's control: the whole row toggles, as on other pages)
@@ -531,32 +580,11 @@ Menu.AddPage('modules', {
 })
 
 Menu.AddPage('client', {
-  group = '#bgn.menu.group.client',
+  group = CLIENT_GROUP,
   title = '#bgn.menu.page.client',
   icon = ICONS .. 'client.png',
   order = 1200,
   build = function(page)
-    if not Menu.IsAdmin() then -- an admin has it on the general page
-      page:Section('#bgn.menu.section.crowd_density')
-      Menu.DensityChoice(page)
-    end
-
-    page:Section('#bgn.menu.section.graphics')
-    page:Toggle('bgn_cl_field_view_optimization', '#bgn.settings.optimization.cl_field_view_optimization')
-    page:Slider('bgn_cl_field_view_optimization_range', '#bgn.settings.optimization.cl_field_view_optimization_range', 0, 2000)
-    page:Toggle('bgn_cl_ambient_sound', '#bgn.settings.client.cl_ambient_sound')
-    page:Toggle('bgn_cl_voices', '#bgn.settings.client.cl_voices')
-    page:Choice('bgn_cl_voice_language', '#bgn.menu.voice_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
-    page:Section('#bgn.menu.section.experimental')
-    -- the server runs the ghosts for everyone: this player's own ghost settings do nothing then
-    local by_server = GetConVar('bgn_ghost_crowd'):GetBool() and {
-      locked = true,
-      badge = '#bgn.menu.by_server'
-    } or nil
-
-    page:Toggle('bgn_cl_ghost_crowd', '#bgn.menu.ghost_crowd', by_server)
-    page:Slider('bgn_cl_ghost_crowd_max', '#bgn.menu.ghost_crowd_max', 0, 150, by_server)
-    if by_server then page:Note('#bgn.menu.ghost_crowd.by_server', 'warn') end
     page:Section('#bgn.menu.section.menu')
     page:Choice('bgn_cl_ui_language', '#bgn.menu.ui_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
     page:Slider('bgn_cl_ui_scale', '#bgn.menu.ui_scale', 0.75, 2, {
@@ -566,8 +594,6 @@ Menu.AddPage('client', {
     page:Toggle('bgn_cl_taxi_route', '#bgn.taxi.route')
     page:Toggle('bgn_menu_dark', '#bgn.menu.dark')
     page:Toggle('bgn_menu_sounds', '#bgn.menu.sounds')
-    page:Section('#bgn.menu.section.debug')
-    page:Toggle('bgn_cl_draw_npc_path', '#bgn.menu.draw_npc_path')
     page:Section('#bgn.menu.section.about')
     page:Button('#bgn.wizard.title', 'bgn_wizard', {
       text = '#bgn.menu.open_page'
@@ -580,13 +606,13 @@ Menu.AddPage('client', {
 })
 
 Menu.AddPage('tools', {
-  group = SERVER_GROUP,
+  group = SHARED_GROUP,
   title = '#bgn.menu.page.tools',
   icon = ICONS .. 'tools.png',
   order = 1100,
   build = function(page)
-    QuickSettings(page)
-    page:Section('#bgn.menu.section.mesh')
+    if Menu.IsAdmin() then QuickSettings(page) end
+    page:Section('#bgn.menu.section.server_routes')
     page:Button('#bgn.settings.general.cl_citizens_load_route', 'cl_citizens_load_route', {
       admin = true,
       text = '#bgn.menu.load',
@@ -610,7 +636,7 @@ Menu.AddPage('tools', {
       text = '#bgn.menu.save'
     })
 
-    page:Section('#bgn.menu.section.maintenance')
+    page:Section('#bgn.menu.section.server_reset')
     page:Button('#bgn.settings.general.reset_cvars_to_factory_settings', 'bgn_reset_cvars_to_factory_settings', {
       admin = true,
       text = '#bgn.menu.reset',
@@ -619,12 +645,18 @@ Menu.AddPage('tools', {
     })
 
     -- the test runs from debug/cl_diag.lua; the checks of rights and settings are open to everyone
-    page:Section('#bgn.diag.section', nil, true)
+    page:Section('#bgn.menu.section.server_tests', nil, true)
+    page:Toggle('bgn_debug', '#bgn.settings.general.debug')
+    page:Slider('bgn_test_server_value', '#bgn.diag.cvar_server', 0, 100)
+
     page:Button('#bgn.diag.run', 'bgn_test', {
       admin = true,
       text = '#bgn.menu.run'
     })
 
+    page:Section('#bgn.menu.section.client_tests', nil, true)
+    -- The inspector sends paths only to admins, even though the switch is local.
+    if Menu.IsAdmin() then page:Toggle('bgn_cl_draw_npc_path', '#bgn.menu.draw_npc_path') end
     page:Button('#bgn.diag.run_settings', 'bgn_test_settings', {
       text = '#bgn.menu.run'
     })
@@ -633,7 +665,6 @@ Menu.AddPage('tools', {
       text = '#bgn.menu.open_page'
     })
 
-    page:Slider('bgn_test_server_value', '#bgn.diag.cvar_server', 0, 100)
     page:Slider('bgn_cl_test_value', '#bgn.diag.cvar_client', 0, 100, {
       server = false
     })

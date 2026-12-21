@@ -5,7 +5,7 @@ or Spawn menu → Options → Background NPCs → Open settings.
 
 The window scales with the screen height and width (designed at 960 px of height, so 1080p is 1.125x; the narrower side wins, so it fits 4:3 and small screens, minimum 0.75x), has a light and a dark theme
 (`bgn_menu_dark`, also the sun / moon button) and soft interface sounds (`bgn_menu_sounds`).
-Texts follow the game language (English and Russian), or the one chosen in **My settings → Menu**
+Texts follow the game language (English and Russian), or the one chosen in **My settings → Settings window**
 (`bgn_cl_ui_language`: `auto`, `english`, `russian`): the chosen language's
 `resource/localization/<lang>/bgn_*.properties` are loaded over the game's. `language.Add` doesn't replace a
 phrase the game already loaded, so they are also kept in `bgNPC.Phrases`, which `Menu.Text` reads first.
@@ -15,18 +15,23 @@ Language synchronization sends only the language code to SERVER (`bgn_cl_languag
 The search field (Ctrl+F) looks through every page: labels, help texts and cvar names; Esc clears it.
 The full screen button (or a double click on the header) maximizes the window.
 
-The sidebar has three groups: **Server** (settings registered with `bgNPC.CVars`, admins only),
-**Only for you** (the "My settings" page: this computer's options) and **More** ("Other works"). Non-admins don't see server settings at all:
-a section without visible rows has no heading, a page without visible rows is not listed.
+**Server** changes the game for everyone. **Client** changes your own game. **Shared** groups related server and client controls under separate headings.
+Players without admin rights see only the client options, including in search.
+
+- **Crowd** (`bgn_menu crowd`) groups density, the NPC limit and both ghost modes. To stop seeing ghosts, turn off server ghosts first, then your own. If the server controls ghosts, only admins see this page.
+- **Sound & speech** groups conversations, subtitles, voices and crowd noise.
+- **Performance** groups walking limits, distant NPC activity and local rendering.
+- **Tools** separates server tests and maintenance from local checks.
+
 `bgn_menu_as_player [1/0]` (no argument toggles) shows the window as a non-admin sees it, for debugging; the
 server still checks the rights.
 
-**Tools → Testing** runs the [testing mode](testing.md): spawn, vehicle, state and settings checks with a copyable log.
+**Tools → Server · Testing** runs the [testing mode](testing.md): spawn, vehicle, state and settings checks with a copyable log.
 
 Spawnmenu **Options → Background NPCs → Debugging** collects debug overlays, NPC paths, actor WH,
 the state/decision inspector, sight visualization and an actor first-person camera. See [debug controls](testing.md#spawnmenu-debug-page).
 
-**Modules** lists the switchable modules: Wanted, Arrest, Scenic NPCs, Decent Vehicle and the supported addons. The switch of a module is shown to everybody and is locked for a player who is not an admin. A gear opens the module's own page (opened from the page, not listed in the sidebar; search finds its rows) with a **Server** section (admins) and an **Only for you** section (this computer's options, e.g. the wanted HUD and halo). The gear is shown only when the player has something on that page: any server row for an admin, a client row for everybody; Decent Vehicle has server rows only while Decent Vehicle is loaded (`DecentVehicleDestination`).
+**Modules** keeps the server switches and settings gears for admins. Players get a direct link to **Wanted** for their own display and highlight settings. Module pages are searchable. Decent Vehicle settings require `DecentVehicleDestination`.
 **Modules → Scenic NPCs (gear)** has a checkbox for each automatically eligible scene (`bgn_scenic_<id>`).
 **Actors** shows the vehicle count of a type with a blue **Decent Vehicle** badge (only while Decent Vehicle is loaded) and **Spawn with carried items** (`bgn_carry_items_<type>`) only for types with a `carry_items`
 config table. Both controls also exist in Classic settings and affect future spawning, including ghost items.
@@ -45,7 +50,7 @@ While seated, the client reports the rendered camera offset and direction up to 
 
 Above 200 units per second, the server prioritizes pedestrian spots along the route. It uses chassis velocity in vehicles and horizontal player velocity otherwise. In vehicles it also checks cover a quarter second ahead. While someone moves that fast, the unseen delay is capped at two seconds for eligible pedestrians outside every player's spawn radius.
 
-The **Spawn** page holds the pedestrian settings; the vehicle visibility radius is in **Modules → Decent Vehicle (gear)**. Server defaults:
+The **Spawning** page holds the pedestrian settings; the vehicle visibility radius is in **Modules → Decent Vehicle (gear)**. Server defaults:
 
 | Cvar | Default | Meaning |
 | --- | --- | --- |
@@ -98,7 +103,8 @@ bgNPC.Menu.AddPage('my_addon', {
 | `page:Row(label, help, server, cvar)` | An empty row: put your panel into `row.control`, it is placed on the right. `cvar` is searchable. |
 | `page:Custom(function(panel) end)` | Any panel, docked at the top. Hidden while searching. |
 
-Search builds every page with a filter: rows that don't match are created in a hidden panel, so `build`
+An optional `def.available()` predicate controls sidebar, search and direct access. Return a truthy value to make the page available.
+Search builds each available page with a filter: rows that don't match are created in a hidden panel, so `build`
 functions need no changes. `page.filter` is set while searching (skip expensive work there if needed).
 
 Common options: `help` (a `'#key'` label uses `'#key.help'` when it exists), `server` (default: the cvar is a
@@ -117,7 +123,7 @@ Any page can use `highlight = true`.
 
 ## Interface size and migration
 
-`bgn_cl_ui_scale` (0.75 - 2, default 1, Settings, My settings) multiplies the menu scale, which otherwise follows the screen size (`Menu.Scale`); the menu reopens on change.
+`bgn_cl_ui_scale` (0.75 - 2, default 1, Settings, My settings) multiplies the menu scale, which otherwise follows the screen size (`Menu.Scale`); the menu reopens on change. Zoom is capped by screen width. Wide sliders and choices move below their labels when space is tight.
 
 One-time migration (`systems/sh_settings_migration.lua`): while `bgn_settings_rev` (server) / `bgn_cl_settings_rev` (client) is 0, the settings that 2.x turned on by itself go back to the old behavior: ghost crowd off, `bgn_actor_body auto` -> `npc`, `bgn_brain auto` -> `fsm`. A client already in `bgn_mode new` keeps its choice.
 
@@ -143,11 +149,11 @@ Background NPCs support) that is subscribed at once.
 | `bgn_wizard all` | The wizard with every step |
 | `bgn_mode_chosen 0` | Nothing now: the wizard comes back on the next map |
 
-The wizard can be opened from the **Quick settings** block and from My settings. The block is at the top of the General page until it is closed with its cross (`bgn_menu_quick_hidden`, a client setting), and is always at the top of the Tools page.
+The wizard can be opened from the **Quick settings** block and from My settings. The block is at the top of the General page until it is closed with its cross (`bgn_menu_quick_hidden`, a client setting), and also appears on Tools for admins.
 
 ## Classic spawn menu pages
 
-Spawn menu → Options → Background NPCs also keeps the pages of the old versions (General, Actors, Spawn, Wanted, Arrest, Extensions, Optimization, Addons, Client, Workshop) for those who are used to them. They are generated from the `PAGES` table in `ui/settings/cl_classic_settings.lua`: an item is `{ kind, cvar_or_command, phrase_key, ... }` (`check`, `slider`, `button`, `actors`), a page marked `admin = true` shows a note to non-admins. Text comes from `resource/localization/<lang>/bgn_*.properties` (English and Russian, or the language chosen in the settings window). An item whose cvar or command no longer exists is skipped. The *Settings* page there opens the new window. Admin command `bgn_classic` / chat `!bgn_classic` applies the classic preset (`bgNPC.ClassicPreset` in `systems/sh_classic_mode.lua`, the same one the *Classic* mode uses).
+Spawn menu → Options → Background NPCs also keeps the pages of the old versions (General, Actors, Spawn, Wanted, Arrest, Extensions, Optimization, Addons, Client, Workshop) for those who are used to them. They are generated from the `PAGES` table in `ui/settings/cl_classic_settings.lua`: an item is `{ kind, cvar_or_command, phrase_key, ... }` (`check`, `slider`, `button`, `actors`), a page marked `admin = true` shows a note to non-admins. Optimization hides server rows from players. Text comes from `resource/localization/<lang>/bgn_*.properties` (English and Russian, or the language chosen in the settings window). An item whose cvar or command no longer exists is skipped. The *Settings* page there opens the new window. Admin command `bgn_classic` / chat `!bgn_classic` applies the classic preset (`bgNPC.ClassicPreset` in `systems/sh_classic_mode.lua`, the same one the *Classic* mode uses).
 
 Add a step: an entry of `STEPS` in `cl_menu_wizard.lua` (`id`, `clip`, `frames`, `labels`, `modern`, `advanced`,
 `build(page)`) and the phrases `bgn.wizard.<id>` and `bgn.wizard.<id>.desc` (plus `.l1` / `.l2` for the labels).
@@ -166,11 +172,11 @@ firefight, a chase with the wanted level set).
 
 ## Crowd density
 
-One choice (General page for an admin, Client page for everybody else, and the first wizard step) sets
+The Crowd page and the setup wizard offer a preset that sets
 `bgn_max_npc` (type limits follow it), `bgn_ghost_crowd_max` and `bgn_cl_ghost_crowd_max`. It works on any server,
 by who presses it: an **admin** changes the server limits and his own ghosts; a **player** changes only his own ghosts
 (`bgn_cl_ghost_crowd_max`), and only while the server does not run the ghost crowd (`bgn_ghost_crowd 0`). When the
-server runs the ghosts and the player is not an admin, the choice is locked with the reason.
+server runs the ghosts and the player is not an admin, the preset and ghost steps are hidden.
 Low 25 / 0 ghosts, Medium 35 / 40 (defaults), High 60 / 80, Ultra 100 / 150. Console: `bgn_crowd_density low|medium|high|ultra`.
 No preset is selected when the limits were changed by hand. Presets: `DENSITY` in `ui/menu/cl_menu_pages.lua`.
 

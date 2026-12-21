@@ -189,7 +189,10 @@ hook.Add('PopulateToolMenu', 'BGN_TOOL_CreateMenu_Classic', function()
       end
 
       for _, item in ipairs(page.items) do
-        ITEMS[item[1]](panel, unpack(item, 2))
+        -- Optimization includes both local rendering and server simulation settings.
+        if IsAdmin() or not bgNPC.CVars.IsRegistered(item[2]) then
+          ITEMS[item[1]](panel, unpack(item, 2))
+        end
       end
     end)
   end

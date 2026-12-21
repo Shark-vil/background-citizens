@@ -118,6 +118,7 @@ local STEPS = {
     frames = 45,
     labels = {'#bgn.wizard.ghosts.l1', '#bgn.wizard.ghosts.l2'},
     build = function(page)
+      if not Menu.IsAdmin() and GetConVar('bgn_ghost_crowd'):GetBool() then return end
       page:Toggle('bgn_ghost_crowd', '#bgn.wizard.ghosts.c1')
       page:Toggle('bgn_cl_ghost_crowd', '#bgn.wizard.ghosts.c2', {
         server = false

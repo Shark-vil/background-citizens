@@ -7,7 +7,8 @@
 		bgNPC.Menu.AddPage('my_addon', {
 			title = '#my.phrase',                              -- '#phrase', plain text or { en = '', ru = '' }
 			icon = 'background_npcs/vgui/menu/general.png',    -- optional white glyph
-			order = 500,                                       -- sidebar position, built-in pages use 100..1100
+			order = 500,                                       -- sidebar position, built-in pages use 100..1200
+			available = bgNPC.Menu.IsAdmin,                   -- optional: checked for sidebar, search and direct links
 			hidden = true,                                     -- optional: not listed in the sidebar (opened with ShowPage, still searched)
 			parent = 'modules',                                -- optional: the sidebar item shown as active while this page is open
 			build = function(page)
@@ -49,7 +50,7 @@ end
 local function SortedPages()
   local list = {}
   for _, def in pairs(Menu.pages) do
-    list[#list + 1] = def
+    if not def.available or def.available() then list[#list + 1] = def end
   end
 
   table.sort(list, function(a, b)
@@ -203,7 +204,9 @@ end
 -- ---------------------------------------------------------------------------
 local cvar_ui_scale = CreateClientConVar('bgn_cl_ui_scale', '1', true, false, 'Background NPCs: size of the menu text and controls (1 - by the screen height)', 0.75, 2)
 function Menu.Scale()
-  return math.Clamp(math.min(ScrH() / 960, ScrW() / 1150) * cvar_ui_scale:GetFloat(), 0.75, 3)
+  -- Keep room for the sidebar and the widest choice even at maximum UI zoom.
+  local requested = math.min(ScrH() / 960, ScrW() / 1150) * cvar_ui_scale:GetFloat()
+  return math.Clamp(requested, 0.75, math.max(0.75, math.min(3, (ScrW() - 32) / 850)))
 end
 
 local font_scale
@@ -488,7 +491,7 @@ end
 -- Shows a page in the open window (clears the search). Opens the window when it is closed.
 function Menu.ShowPage(page_id)
   local frame = Menu.frame
-  if not IsValid(frame) or not Menu.pages[page_id] then return Menu.Open(page_id) end
+  if not IsValid(frame) or not frame.shown[page_id] then return Menu.Open(page_id) end
   if IsValid(frame.search) then frame.search:SetText('') end
   Menu.page_id = page_id
   BuildPage(frame, Menu.pages[page_id])
@@ -539,7 +542,7 @@ function Menu.Open(page_id)
   end
 
   for id, def in pairs(Menu.pages) do
-    if def.hidden then shown[id] = true end
+    if def.hidden and (not def.available or def.available()) then shown[id] = true end
   end
 
   if not shown[page_id or ''] then page_id = shown[Menu.page_id or ''] and Menu.page_id or pages[1].id end
@@ -550,6 +553,7 @@ function Menu.Open(page_id)
   local radius = corner
   local frame = vgui.Create('EditablePanel')
   Menu.frame = frame
+  frame.shown = shown
   -- full screen: square corners, the content column keeps a readable width (content.PerformLayout)
   function frame.SetMaximized(on)
     Menu.maximized = on
@@ -664,16 +668,17 @@ function Menu.Open(page_id)
   StyleScrollBar(nav, s)
   local last_group
   for _, def in ipairs(pages) do
-    if def.group and def.group ~= last_group then
+    local group = def.group
+    if group == '#bgn.menu.group.shared' and not Menu.IsAdmin() then group = '#bgn.menu.group.client' end
+    if group and group ~= last_group then
       local head = nav:Add('DPanel')
       head:Dock(TOP)
       head:DockMargin(math.Round(14 * s), last_group and math.Round(14 * s) or 0, 0, math.Round(4 * s))
       head:SetTall(Menu.FontHeight('BGN.Menu.Small'))
-      local group = def.group
       head.Paint = function() draw.SimpleText(Menu.Text(group), 'BGN.Menu.Small', 0, 0, C.muted) end
     end
 
-    last_group = def.group or last_group
+    last_group = group or last_group
     local item = nav:Add('DButton')
     item:Dock(TOP)
     item:DockMargin(0, 0, 0, math.Round(2 * s))
