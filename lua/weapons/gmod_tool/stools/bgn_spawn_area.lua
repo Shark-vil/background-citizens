@@ -19,6 +19,7 @@ local function ResetSpawnArea(tool)
   if not tool then return end
   tool.StartPoint = nil
   tool.EndPoint = nil
+  tool.AreaName = nil
   bgNPC.Net.Send('cl_tool_bgn_spawn_area_reset', tool:GetOwner())
 end
 
@@ -60,7 +61,7 @@ if SERVER then
     bgNPC.Net.Send('cl_tool_bgn_spawn_area_sync_areas', ply, list)
   end
 
-  bgNPC.Net.Receive('sv_tool_bgn_spawn_area_new', function(ply) ResetSpawnArea(ply:GetTool('bgn_spawn_area')) end, {
+  bgNPC.Net.Receive('sv_tool_bgn_spawn_area_clear', function(ply) ResetSpawnArea(ply:GetTool('bgn_spawn_area')) end, {
     admin = true
   })
 
@@ -75,6 +76,7 @@ if SERVER then
     if not tool then return end
     tool.StartPoint = area.startPoint
     tool.EndPoint = area.endPoint
+    tool.AreaName = area.name
     bgNPC.Net.Send('cl_tool_bgn_spawn_area_load', ply, area)
   end, {
     admin = true
@@ -91,18 +93,38 @@ if SERVER then
   })
 
   bgNPC.Net.Receive('sv_tool_bgn_spawn_area_save', function(ply, areaName, actors, startPoint, endPoint, options)
-    if not isstring(areaName) or #string.Trim(areaName) == 0 then return end
+    local tool = ply:GetTool('bgn_spawn_area')
+    if not tool or not isstring(areaName) then return end
     if not isvector(startPoint) or not isvector(endPoint) then return end
     if startPoint.x == endPoint.x or startPoint.y == endPoint.y then return end
-    local area = bgNPC:SetSpawnArea(areaName, startPoint, endPoint, actors, options)
-    if not area then return end
-    local tool = ply:GetTool('bgn_spawn_area')
-    if tool then
-      tool.StartPoint = area.startPoint
-      tool.EndPoint = area.endPoint
+
+    -- Choose a name on the server so simultaneous unnamed saves stay distinct.
+    areaName = string.Trim(areaName)
+    if areaName == '' then
+      areaName = tool.AreaName or ''
+      local index = 1
+      while areaName == '' do
+        local candidate = 'Zone ' .. index
+        if not bgNPC:GetSpawnArea(candidate) then areaName = candidate end
+        index = index + 1
+      end
     end
 
-    bgNPC.Net.Send('cl_tool_bgn_spawn_area_load', ply, area)
+    if bgNPC:GetSpawnArea(areaName) and areaName ~= tool.AreaName then
+      bgNPC.Util.Notify(ply, 'Name in use. Select that zone to edit it.', NOTIFY_ERROR)
+      SendAreaListTo(ply)
+      return
+    end
+    local area = bgNPC:SetSpawnArea(areaName, startPoint, endPoint, actors, options)
+    if not area then
+      bgNPC.Util.Notify(ply, 'Could not save this zone. Check its corners.', NOTIFY_ERROR)
+      return
+    end
+
+    tool.StartPoint = area.startPoint
+    tool.EndPoint = area.endPoint
+    tool.AreaName = area.name
+    bgNPC.Net.Send('cl_tool_bgn_spawn_area_load', ply, area, true)
     SendAreaListTo(ply)
   end, {
     admin = true
@@ -144,7 +166,7 @@ if CLIENT then
 
   AddLanguage('name', 'Spawn Area')
   AddLanguage('desc', 'Creates NPC spawn/no-spawn zones on the map')
-  AddLanguage('left', 'First click sets the start corner, second click sets the end corner. Right click resets. Open the Zone Manager to configure which actors spawn inside.')
+  AddLanguage('left', 'Left-click opposite corners, then click Create zone. Right-click clears the selection. Use the Zone Manager to configure spawning rules.')
   -- Client-side cache of the tool's current editing state. This is the single
   -- source of truth used by both the CPanel and the standalone Zone Manager
   -- frame below, kept in sync with the server via snet callbacks.
@@ -168,10 +190,21 @@ if CLIENT then
 
   local mode_order = {ACTOR_MODE_DEFAULT, 'allowed', ACTOR_MODE_BLOCKED, ACTOR_MODE_BOOSTED}
   local on_state_updated = {}
-  local function NotifyStateUpdated(listOnly)
+  local function NotifyStateUpdated(change)
     for _, callback in pairs(on_state_updated) do
-      callback(listOnly)
+      callback(change)
     end
+  end
+
+  local function MatchesTagFilter(area)
+    return tagFilter == '' or string.find(string.lower(area.tags), tagFilter, 1, true) ~= nil
+  end
+
+  local function ApplyFilter()
+    for _, area in pairs(state.areaList) do
+      area.visible = MatchesTagFilter(area)
+    end
+    NotifyStateUpdated('list')
   end
 
   -- Fired on plain corner-point placement (world click / //pos1 //pos2) - only
@@ -183,20 +216,24 @@ if CLIENT then
     if startPoint and endPoint and math.abs(startPoint.z - endPoint.z) < 1 then
       state.endPoint = endPoint + Vector(0, 0, 128)
     end
-    NotifyStateUpdated()
+    NotifyStateUpdated('points')
   end)
 
-  -- Fired when an existing zone is loaded into the tool (full replace).
-  bgNPC.Net.Receive('cl_tool_bgn_spawn_area_load', function(_, area)
+  -- The server confirms both loads and saves with normalized zone data.
+  bgNPC.Net.Receive('cl_tool_bgn_spawn_area_load', function(_, area, saved)
     state.options = area
     state.startPoint = area.startPoint
     state.endPoint = area.endPoint
     state.areaName = area.name
     state.actors = area.actors
+    if saved and not MatchesTagFilter(area) then
+      tagFilter = ''
+      ApplyFilter()
+    end
     NotifyStateUpdated()
   end)
 
-  -- Fired on right-click / "New zone" - clears everything back to a blank slate.
+  -- Clear corners and editor settings on an explicit reset.
   bgNPC.Net.Receive('cl_tool_bgn_spawn_area_reset', function()
     state.startPoint = nil
     state.endPoint = nil
@@ -205,13 +242,6 @@ if CLIENT then
     state.actors = {}
     NotifyStateUpdated()
   end)
-
-  local function ApplyFilter()
-    for _, area in pairs(state.areaList) do
-      area.visible = tagFilter == '' or string.find(string.lower(area.tags), tagFilter, 1, true) ~= nil
-    end
-    NotifyStateUpdated(true)
-  end
 
   bgNPC.Net.Receive('cl_tool_bgn_spawn_area_sync_areas', function(_, list)
     state.areaList = {}
@@ -234,8 +264,8 @@ if CLIENT then
     return filter
   end
 
-  local function RequestNewArea()
-    bgNPC.Net.SendToServer('sv_tool_bgn_spawn_area_new')
+  local function RequestClearSelection()
+    bgNPC.Net.SendToServer('sv_tool_bgn_spawn_area_clear')
   end
 
   local function RequestLoadArea(areaName)
@@ -254,10 +284,6 @@ if CLIENT then
       notification.AddLegacy('Pick opposite corners with width and depth.', NOTIFY_ERROR, 4)
       return
     end
-    if areaName == '' then
-      notification.AddLegacy('Enter a zone name.', NOTIFY_ERROR, 4)
-      return
-    end
     if state.areaList[areaName] and areaName ~= state.areaName then
       notification.AddLegacy('Name in use. Select that zone to edit it.', NOTIFY_ERROR, 4)
       return
@@ -273,7 +299,7 @@ if CLIENT then
     bgNPC.Net.SendToServer('sv_tool_bgn_spawn_area_save', areaName, actors, first, last, metadata)
   end
 
-  local function SortedAreaNames()
+  local function RefreshAreaList(list)
     local names = {}
     for areaName, area in pairs(state.areaList) do
       if not area.visible then continue end
@@ -281,7 +307,16 @@ if CLIENT then
     end
 
     table.sort(names)
-    return names
+    list:Clear()
+    for _, areaName in ipairs(names) do
+      local row = list:AddLine(areaName, state.areaList[areaName].tags)
+      -- SelectItem would fire OnRowSelected and reload the editor.
+      row:SetSelected(areaName == state.areaName)
+    end
+  end
+
+  local function SetSaveButtonText(button)
+    button:SetText(state.areaName == '' and 'Create zone' or 'Save changes')
   end
 
   ----------------------------------------------------------------------
@@ -316,11 +351,11 @@ if CLIENT then
     zoneList:SetMultiSelect(false)
     zoneList:AddColumn('Saved zones')
     zoneList:AddColumn('Tags')
-    local newButton = vgui.Create('DButton', left)
-    newButton:Dock(BOTTOM)
-    newButton:DockMargin(4, 0, 4, 4)
-    newButton:SetText('New zone')
-    newButton.DoClick = RequestNewArea
+    local clearButton = vgui.Create('DButton', left)
+    clearButton:Dock(BOTTOM)
+    clearButton:DockMargin(4, 0, 4, 4)
+    clearButton:SetText('Clear selection')
+    clearButton.DoClick = RequestClearSelection
     local removeButton = vgui.Create('DButton', left)
     removeButton:Dock(BOTTOM)
     removeButton:DockMargin(4, 0, 4, 4)
@@ -340,7 +375,7 @@ if CLIENT then
     local nameEntry = vgui.Create('DTextEntry', right)
     nameEntry:Dock(TOP)
     nameEntry:DockMargin(6, 6, 6, 4)
-    nameEntry:SetPlaceholderText('Unique zone name')
+    nameEntry:SetPlaceholderText('Zone name (optional)')
     local pointsLabel = vgui.Create('DLabel', right)
     pointsLabel:Dock(TOP)
     pointsLabel:DockMargin(8, 0, 6, 6)
@@ -435,13 +470,6 @@ if CLIENT then
       end
     end
 
-    local function RefreshZoneList()
-      zoneList:Clear()
-      for _, areaName in ipairs(SortedAreaNames()) do
-        zoneList:AddLine(areaName, state.areaList[areaName].tags)
-      end
-    end
-
     zoneList.OnRowSelected = function(_, _, pnl) RequestLoadArea(pnl:GetColumnText(1)) end
     local buttons = vgui.Create('DPanel', right)
     buttons:Dock(BOTTOM)
@@ -450,7 +478,6 @@ if CLIENT then
     local saveButton = vgui.Create('DButton', buttons)
     saveButton:Dock(FILL)
     saveButton:DockMargin(6, 4, 6, 4)
-    saveButton:SetText('Save zone')
     saveButton.DoClick = function()
       local areaName = string.Trim(nameEntry:GetValue())
       local actors = table.Copy(state.actors)
@@ -470,23 +497,27 @@ if CLIENT then
       })
     end
 
-    local function Refresh(listOnly)
-      if not filter:HasFocus() then filter:SetValue(tagFilter) end
-      RefreshZoneList()
-      if listOnly then return end
+    local function Refresh(change)
+      if change ~= 'points' then
+        if not filter:HasFocus() then filter:SetValue(tagFilter) end
+        RefreshAreaList(zoneList)
+      end
+      if change == 'list' then return end
+      if state.startPoint and state.endPoint then
+        pointsLabel:SetText('Points: ' .. tostring(state.startPoint) .. '  ->  ' .. tostring(state.endPoint))
+      else
+        pointsLabel:SetText('Pick two opposite corners in the world with the Spawn Area tool.')
+      end
+      if change == 'points' then return end
+
       local options = state.options
       tags:SetValue(options.tags or '')
       color:SetColor(options.color or defaultColor)
       restricted:SetChecked(options.restricted == true)
       local choice = { pause = 2, stop = 3 }
       combat:ChooseOptionID(choice[options.combat] or 1)
-      nameEntry:SetValue(state.areaName or '')
-      if state.startPoint and state.endPoint then
-        pointsLabel:SetText('Points: ' .. tostring(state.startPoint) .. '  ->  ' .. tostring(state.endPoint))
-      else
-        pointsLabel:SetText('Points: not set - left click twice in the world (or use //pos1 //pos2) while this tool is equipped.')
-      end
-
+      nameEntry:SetText(state.areaName)
+      SetSaveButtonText(saveButton)
       BuildRows()
     end
 
@@ -522,11 +553,11 @@ if CLIENT then
     areaList:AddColumn('Saved zones')
     areaList:AddColumn('Tags')
     areaList.OnRowSelected = function(_, _, pnl) RequestLoadArea(pnl:GetColumnText(1)) end
-    local newButton = vgui.Create('DButton', panel)
-    newButton:Dock(TOP)
-    newButton:DockMargin(5, 0, 5, 5)
-    newButton:SetText('New zone')
-    newButton.DoClick = RequestNewArea
+    local clearButton = vgui.Create('DButton', panel)
+    clearButton:Dock(TOP)
+    clearButton:DockMargin(5, 0, 5, 5)
+    clearButton:SetText('Clear selection')
+    clearButton.DoClick = RequestClearSelection
     local removeButton = vgui.Create('DButton', panel)
     removeButton:Dock(TOP)
     removeButton:DockMargin(5, 0, 5, 5)
@@ -539,13 +570,10 @@ if CLIENT then
     local nameEntry = vgui.Create('DTextEntry', panel)
     nameEntry:Dock(TOP)
     nameEntry:DockMargin(5, 5, 5, 0)
-    nameEntry:SetPlaceholderText('Zone name')
-    -- Also usable to name and create a brand new zone straight from this
-    -- panel. The manager edits rules, colors and tags.
+    nameEntry:SetPlaceholderText('Zone name (optional)')
     local resaveButton = vgui.Create('DButton', panel)
     resaveButton:Dock(TOP)
     resaveButton:DockMargin(5, 5, 5, 5)
-    resaveButton:SetText('Save current points')
     resaveButton.DoClick = function()
       local areaName = string.Trim(nameEntry:GetValue())
       RequestSaveArea(areaName, state.actors)
@@ -556,16 +584,19 @@ if CLIENT then
     managerButton:DockMargin(5, 10, 5, 5)
     managerButton:SetText('Open Zone Manager (configure actors)')
     managerButton.DoClick = OpenZoneManager
-    local function Refresh(listOnly)
+    local function Refresh(change)
       if not IsValid(areaList) then return end
-      if not filter:HasFocus() then filter:SetValue(tagFilter) end
-      areaList:Clear()
-      for _, areaName in ipairs(SortedAreaNames()) do
-        areaList:AddLine(areaName, state.areaList[areaName].tags)
+      if change ~= 'points' then
+        if not filter:HasFocus() then filter:SetValue(tagFilter) end
+        RefreshAreaList(areaList)
       end
-      if listOnly then return end
+      if change == 'list' then return end
 
-      nameEntry:SetValue(state.areaName or '')
+      if change ~= 'points' then
+        nameEntry:SetText(state.areaName)
+        SetSaveButtonText(resaveButton)
+      end
+
       if state.startPoint and state.endPoint then
         pointsLabel:SetText('Current zone: ' .. (state.areaName ~= '' and state.areaName or '(unsaved)'))
       else

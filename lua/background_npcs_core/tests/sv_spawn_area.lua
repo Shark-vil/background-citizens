@@ -63,3 +63,49 @@ bgNPC.Test.Add('spawner.zone_rules', function(check)
   check(api:IsValidSpawnArea('police', Vector()), 'reload resets combat')
   check(not api:IsValidSpawnArea('citizen', Vector()), 'old false entry blocks')
 end)
+
+bgNPC.Test.Add('spawner.zone_editor_create', function(check)
+  local receivers, messages = {}, {}
+  local zones = { ['Zone 1'] = {} }
+  local tool = {}
+  local owner = { GetTool = function() return tool end }
+  tool.GetOwner = function() return owner end
+  local env = setmetatable({
+    TOOL = {},
+    hook = { Add = function() end },
+    bgNPC = {
+      Net = {
+        Receive = function(name, callback) receivers[name] = callback end,
+        Send = function(name, _, ...) messages[name] = { ... } end
+      },
+      GetSpawnAreas = function() return zones end,
+      GetSpawnArea = function(_, name) return zones[name] end,
+      SetSpawnArea = function(_, name, first, last)
+        local area = { name = name, startPoint = first, endPoint = last }
+        zones[name] = area
+        return area
+      end,
+      Util = { Notify = function() end }
+    }
+  }, { __index = _G })
+  setfenv(assert(CompileFile('weapons/gmod_tool/stools/bgn_spawn_area.lua')), env)()
+
+  local first, last = Vector(0, 0, 0), Vector(100, 100, 128)
+  local save = receivers.sv_tool_bgn_spawn_area_save
+  save(owner, '', {}, first, last, {})
+  local created = zones['Zone 2']
+  local loaded = messages.cl_tool_bgn_spawn_area_load
+  check(created and loaded and loaded[1] == created and loaded[2] == true, 'create assigns a free name and confirms the save')
+  check(tool.StartPoint == first and tool.EndPoint == last, 'creation keeps the selected corners')
+  local sync = messages.cl_tool_bgn_spawn_area_sync_areas
+  local listed = {}
+  for _, area in ipairs(sync and sync[1] or {}) do
+    listed[area.name] = true
+  end
+  check(listed['Zone 1'] and listed['Zone 2'], 'creation refreshes the saved list')
+
+  save(owner, 'Zone 1', {}, first, last, {})
+  check(zones['Zone 1'].name == nil and tool.AreaName == 'Zone 2', 'a name collision preserves both zones and the selection')
+  receivers.sv_tool_bgn_spawn_area_clear(owner)
+  check(tool.StartPoint == nil and tool.AreaName == nil and zones['Zone 2'] == created, 'clear selection keeps the saved area')
+end)
