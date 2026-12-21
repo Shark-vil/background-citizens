@@ -2,6 +2,8 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+Armed [NextBots](systems/brains.md#bodies) can shoot at steep angles. In defense they stop following their route while a high target is visible and within firearm range.
+
 Calm actors follow red walk links on BGN routes. Auto prefers BGN, explicit map sources take
 precedence when selected, and pursuit routing uses the actor's body type. See [navigation](systems/navigation.md).
 

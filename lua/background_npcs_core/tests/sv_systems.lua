@@ -5,6 +5,19 @@ local GetPlayersDisposition = bgNPC.NextBotBody.GetPlayersDisposition
 local Cast, FINALS = bgNPC.Conversation.Cast, bgNPC.Conversation.FINALS
 local NextBot = scripted_ents.GetStored('bgn_nextbot').t
 local SwepStats, PROFICIENCY, DEFAULT_WEAPON = NextBot.SwepStats, NextBot.PROFICIENCY, NextBot.DEFAULT_WEAPON
+bgNPC.Test.Add('nextbot.ranged_facing', function(check)
+  local bot = {
+    GetPos = function() return Vector(10, 20, 0) end,
+    GetForward = function() return Vector(1, 0, 0) end
+  }
+
+  check(NextBot.IsFacingForAttack(bot, Vector(110, 20, 700), false), 'a steep rooftop shot uses yaw')
+  check(NextBot.IsFacingForAttack(bot, Vector(10, 20, 700), false), 'directly overhead has no yaw requirement')
+  check(not NextBot.IsFacingForAttack(bot, Vector(-90, 20, 700), false), 'a target behind the bot still requires a turn')
+  check(NextBot.IsFacingForAttack(bot, Vector(50, 20, 0), true), 'a melee target ahead passes the facing check')
+  check(not NextBot.IsFacingForAttack(bot, Vector(50, 20, 55), true), 'melee still checks the full angle')
+end)
+
 bgNPC.Test.Add('server_load', function(check)
   local interval = 1 / 66
   check(not ServerLoad.IsSlowWindow(66, 1, interval), 'a full second of ticks is no lag')

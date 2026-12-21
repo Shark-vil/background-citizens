@@ -130,7 +130,15 @@ bgNPC.States.Register('defense', 'danger', {
       end
     end
 
-    local visible = bgNPC.Vision.HasLineOfSight(actor:GetNPC(), enemy, 'combat')
+    local npc = actor:GetNPC()
+    -- Keep the firearm's current line of sight instead of following a route to the elevated target.
+    if not actor.hold_fire and npc.IsBGNNextBot and npc:CanFireFromBelow(enemy) then
+      data.slot = nil
+      if actor:WalkDestinationExists() then actor:StopWalk() end
+      return
+    end
+
+    local visible = bgNPC.Vision.HasLineOfSight(npc, enemy, 'combat')
     if not visible then
       local known = actor.enemy_last_position and actor.enemy_last_position[enemy]
       if known and squad and squad.enemy == enemy and squad.squad.formation == 'column' then
@@ -159,7 +167,6 @@ bgNPC.States.Register('defense', 'danger', {
     end
     if (data.next_move or 0) > now then return end
     data.next_move = now + REPOSITION_PERIOD
-    local npc = actor:GetNPC()
     local npc_pos = npc:GetPos()
     local enemy_pos = enemy:GetPos()
     local current_distance = npc_pos:DistToSqr(enemy_pos)

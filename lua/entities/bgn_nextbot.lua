@@ -607,6 +607,26 @@ function ENT:AimWhileMoving()
   self:SetAngles(Angle(0, math.ApproachAngle(ang.y, yaw, AIM_TURN_RATE * FrameTime()), 0))
 end
 
+-- Firearms aim in 3D from the muzzle, while the upright body can only turn in yaw.
+function ENT:IsFacingForAttack(pos, melee)
+  local offset = pos - self:GetPos()
+  if not melee then
+    offset.z = 0
+    if offset:Length2DSqr() == 0 then return true end
+  end
+  return self:GetForward():Dot(offset:GetNormalized()) >= 0.7
+end
+
+-- Reuses the combat LOS check for this target. Defense calls this with a valid enemy.
+function ENT:CanFireFromBelow(enemy)
+  local stats = self.weapon_stats
+  if not self.enemy_visible or self.enemy ~= enemy or self.aim_target ~= enemy then return false end
+  if self.alert ~= 'combat' or not stats or stats.melee or stats.carry or not IsValid(self.weapon) then return false end
+
+  local offset = enemy:GetPos() - self:GetPos()
+  return offset.z > 0 and offset.z ^ 2 > offset:Length2DSqr() and offset:LengthSqr() <= stats.range ^ 2
+end
+
 function ENT:UpdateCombat()
   local enemy = self.enemy
   local stats = self.weapon_stats
@@ -633,8 +653,7 @@ function ENT:UpdateCombat()
   end
 
   if CurTime() < self.next_fire or not self.enemy_visible then return end
-  local to_enemy = (enemy:GetPos() - self:GetPos()):GetNormalized()
-  if self:GetForward():Dot(to_enemy) < 0.7 then return end
+  if not self:IsFacingForAttack(enemy:GetPos(), stats.melee) then return end
   if not stats.melee and self:FriendInLineOfFire(enemy) then
     self:StepOutOfLine(enemy)
     return

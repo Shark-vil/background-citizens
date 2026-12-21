@@ -99,6 +99,9 @@ the weapon on death, like an HL2 NPC). Shots start at the bot's right hand. The 
 NextBots too: the spread scales like the HL2 NPC cone (poor ×1.4, average ×1, good ×0.67, very good ×0.33,
 perfect ×0.2). HL2 NPCs that the bot hates are told to hate it back.
 
+NextBot firearms check horizontal facing and aim shots at the target's actual height. In defense, a NextBot stops
+following its route while it sees an enemy in weapon range whose height above the bot exceeds the horizontal
+distance between them.
 
 In `nextbot` mode, SERVER counts each foreign HL2 NPC's dispositions towards all server players and applies the most frequent disposition (`D_HT`, `D_FR`, `D_LI`, `D_NU` or `D_ER`) to nearby BGN NextBot bodies. Ties and an empty player list resolve to `D_NU`. `systems/sv_nextbot_hostility.lua` refreshes this once per second within 2500 units, including changes away from hostility. Initialization uses the same vote for NextBot targets. Foreign NPC dispositions towards ordinary HL2 NPC actor bodies are preserved; detection reads their direct disposition towards the actor (see [wanted and conflicts](wanted.md#conflict-memory-and-witnesses)). No hidden probe NPCs are created. HL2 NPC senses detect `bgn_nextbot` through `FL_OBJECT`, set before engine registration in `Initialize`. The periodic update is skipped in peaceful mode and with `bgn_ignore_another_npc`.
 
