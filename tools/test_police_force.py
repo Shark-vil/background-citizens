@@ -9,6 +9,7 @@ function IsValid(e) return type(e)=='table' and e.valid==true end
 function CurTime() return now end
 hook={Add=function(n,id,f) hooks[n]=f end}
 bgNPC={Combat={},Actors={},Statistics={},Modules={},Vision={}}
+bgNPC.Modes={IsAggressive=function() return aggressive == true end}
 function bgNPC.Statistics.GetSum(e) return counts[e] or 0 end
 function bgNPC.Statistics.Reset(e) counts[e]=nil end
 function bgNPC.Modules.Get() return {HasWanted=function(_,e) return wanted[e] end} end
@@ -40,6 +41,13 @@ lua.execute((ROOT/'lua/background_npcs_core/api/sv_police_force.lua').read_text(
 lua.execute('''
 local C=bgNPC.Combat
 assert(C.CanPoliceUseStunstick(officer,suspect))
+local player=Entity()
+function player:IsPlayer() return true end
+aggressive=true
+assert(not C.CanPoliceUseStunstick(officer,player))
+assert(C.CanPoliceUseStunstick(officer,suspect))
+aggressive=false
+assert(C.CanPoliceUseStunstick(officer,player))
 local victim=Actor(2,false)
 seen=false; hooks.PostEntityTakeDamage(victim.npc,dmg,true); assert(not officer.police_harm)
 seen=true; hooks.PostEntityTakeDamage(victim.npc,dmg,false); assert(not officer.police_harm)

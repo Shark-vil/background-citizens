@@ -55,13 +55,21 @@ end)
 local function React(actor, target)
   if not actor:IsAlive() or not (actor:HasTeam('residents') or actor:HasTeam('police')) then return end
   local npc = actor:GetNPC()
-  if npc == target or actor:HasEnemy(target) or actor:HasTeam(target) then return end
+  if npc == target or actor:HasTeam(target) then return end
+  local known_enemy = actor:HasEnemy(target)
+  if known_enemy and not actor:HasTeam('police') then return end
   if npc:GetPos():DistToSqr(target:GetPos()) > 800 ^ 2 or not Combat.CanWitness(actor, target, true) then return end
+  if known_enemy then
+    Combat.RememberPoliceArmedThreat(actor, target)
+    return
+  end
+
   local reaction = actor:GetReactionForDamage(target)
   if reaction == 'ignore' or reaction == 'none' then return end
   actor:AddEnemy(target, reaction)
   -- AddEnemy can be refused by arrest, medic or addon hooks.
   if not actor:HasEnemy(target) then return end
+  Combat.RememberPoliceArmedThreat(actor, target)
   actor:SetReaction(reaction)
   if actor:EqualStateGroup('calm') then
     actor:RemoveAllTargets()

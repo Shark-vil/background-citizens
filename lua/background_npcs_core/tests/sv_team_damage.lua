@@ -120,6 +120,7 @@ local function World()
       IsIgnored = function() return false end
     },
     Modes = {
+      IsAggressive = function() return (w.values.bgn_agressive_mode or 0) ~= 0 end,
       IsPeaceful = function() return false end,
       IsFriend = function() return false end
     },
@@ -547,6 +548,11 @@ bgNPC.Test.Add('arrest.evading_requires_firearm', function(check)
   local ply, officer = w.Entity('player'), w.Actor({'police'})
   local arrest, combat = w.modules.player_arrest, w.bgNPC.Combat
   check(combat.CanPoliceUseStunstick(officer, ply), 'first offense allows a baton')
+  w.values.bgn_agressive_mode = 1
+  check(not combat.CanPoliceUseStunstick(officer, ply), 'aggressive mode requires a firearm against players')
+  check(combat.CanPoliceUseStunstick(officer, w.Entity('npc')), 'aggressive mode preserves force rules against NPCs')
+  w.values.bgn_agressive_mode = 0
+  check(combat.CanPoliceUseStunstick(officer, ply), 'turning aggressive mode off restores first-offense rules')
   arrest:AddTarget(ply, officer)
   arrest:Escalate(ply)
   check(not combat.CanPoliceUseStunstick(officer, ply), 'escape forbids melee even with wanted disabled')

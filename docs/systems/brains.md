@@ -23,7 +23,7 @@ The 60-second search timeout uses the actor's observation/report timestamp, incl
 `bgn_react_to_lethal_weapon` is a SERVER setting, **0 by default**. When enabled, once per second living
 `residents`/`police` actors inspect players, NPCs and NextBots, including BGN actors. A target holding a
 learned lethal weapon must be within **800 units inclusive**, in front of the observer's eyes (FOV,
-including NextBot observers), and visible through LOS. Shared-team targets, existing enemies, ignored
+including NextBot observers), and visible through LOS. Shared-team targets, ignored
 players and players in friend mode are skipped; peaceful mode disables reactions.
 
 The actor picks `GetReactionForDamage(target)` (`at_damage`), as when hurt. `ignore`/`none` adds no enemy.
@@ -33,6 +33,11 @@ medic and addon-hook restrictions still apply. This starts the ordinary FSM/GOAP
 fabricating damage, conflict records or a wanted assignment. Later police calls and enemy sharing use
 their ordinary rules; the 800-unit/FOV gate applies to initial detection, not those separate systems.
 Holstering the weapon or disabling the setting does not clear enemies; ordinary forgetting still applies.
+An officer who sees a known enemy holding a learned lethal weapon updates their [choice of weapon](arrest.md#police-weapon-choice-and-witnessed-harm) without picking a new reaction.
+
+The optional shot-sound reaction (`bgn_shot_sound_mode`, off by default) checks recognized weapon
+sounds from players within 2,500 units and requires line of sight to the shooter. It uses the actor's
+protection reaction and can register the shooter as an enemy even if the shot misses.
 
 Learning is always active, including with the checkbox off. On `BGN_OnKilledActor`, SERVER checks the
 attacker's callable `GetActiveWeapon`, validates its returned entity and stores its `GetClass()`. The

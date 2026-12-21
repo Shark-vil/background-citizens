@@ -27,9 +27,13 @@ it slips away (`retreat`); otherwise it just calms down.
 
 ## Police weapon choice and witnessed harm
 
+In aggressive mode (`bgn_agressive_mode`), police use firearms against players they are fighting, even on a first encounter.
+
+With the relevant [reaction setting](brains.md#lethal-weapons) enabled, officers also use firearms against an enemy they personally saw holding a learned lethal weapon or recognized as the source of a shot. This evidence follows the normal police threat reset.
+
 SERVER allows a stunstick only against a non-wanted suspect with no recorded kills, no witnessed allied victim left at or below 30% health, and at most five distinct witnessed allied victims. A sixth victim forbids the baton. Any enemy of the officer that has hit anyone (player or NPC) from farther than 500 units also forbids it, until that enemy's threat is reset. A gun in the suspect's hands alone does not forbid it. A vehicle still requires a ranged weapon. Metropolice otherwise use their assigned main weapon (pistol fallback); other police classes keep their main-weapon rules. Weapon choice is re-evaluated instead of being latched for the whole state.
 
-`api/sv_police_force.lua` stores each officer's private `police_harm[suspect] = {victims, count, critical}`. Only actual damage counts, once per allied actor UID; the officer must see the attacker with gameplay LOS within 2500 HU (also FOV for an attacking actor), or be the victim. Wanted status does not bypass this observation. Seated actors feed the same logic after virtual health damage. Serious injury remains remembered even if that ally later heals. No global per-frame victim scan is performed.
+`api/sv_police_force.lua` stores each officer's private `police_harm[suspect] = {victims, count, critical, armed}`. Only actual damage counts, once per allied actor UID; the officer must see the attacker with gameplay LOS within 2500 HU (also FOV for an attacking actor), or be the victim. Wanted status does not bypass this observation. Seated actors feed the same logic after virtual health damage. Serious injury remains remembered even if that ally later heals. No global per-frame victim scan is performed.
 
 Death (including silent player death), removal, completed arrest and normal wanted removal clear the suspect's kill evidence and all officers' corresponding harm records. Body replacement transfers records instead of counting another suspect. Bulk wanted clearing and dead-target cleanup use normal removal events. Kill counters also reset on initial wanted escalation in the existing wanted system; the separate kill flag survives that counter reset so the first kill still forbids a baton. `BGN_PlayerArrest` handlers can inspect pre-reset statistics; completed-arrest cleanup follows the hook even when an integration handles the default outcome.
 

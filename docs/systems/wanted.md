@@ -63,9 +63,10 @@ Actor killed → inspect last damage and the killer's current active weapon
 
 Once per second: bgn_react_to_lethal_weapon = 1, non-peaceful mode
 ├─ Living player/NPC/NextBot holds a class from the cache
-└─ Living residents/police observer; not self, teammate or existing enemy
+└─ Living residents/police observer; not self or teammate
    ├─ Ignored player / player in friend mode / beyond 800 / outside FOV / blocked LOS → skip
-   └─ Pick at_damage reaction
+   ├─ Existing enemy → police update weapon choice; no new reaction
+   └─ New target → pick at_damage reaction
       ├─ ignore/none or AddEnemy rejected → no new state
       └─ Enemy accepted → store reaction; if calm, clear targets and change state
          └─ Holstering/disabling does not clear enemies; normal memory applies

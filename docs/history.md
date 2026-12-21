@@ -2,6 +2,10 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+With the optional [weapon and shot-sound reactions](systems/brains.md#lethal-weapons), police use firearms against armed enemies they detect themselves. Recognized shots can trigger a response even when they miss.
+
+In aggressive mode, [police](systems/arrest.md#police-weapon-choice-and-witnessed-harm) switch to firearms against players. Client visibility optimization also handles weapons that arrive or change while a dismounted actor is hidden.
+
 [Scenic presets](systems/scenic.md) drop the medic's kneeling transition and the cheer that resets the
 actor's step. During a wall search the officer stands closer, and the scene requires both participants.
 

@@ -1,11 +1,29 @@
 ﻿local table_HasValueBySeq = bgNPC.Table.HasValue
 local cvar_bgn_shot_sound_mode = GetConVar('bgn_shot_sound_mode')
---
+local Combat, Modes = bgNPC.Combat, bgNPC.Modes
+
+local function ReactToShot(actor, shooter)
+  if not actor:IsAlive() or actor:HasTeam(shooter) then return end
+  local npc = actor:GetNPC()
+  if npc == shooter or not bgNPC.Vision.HasLineOfSight(npc, shooter, 'shot') then return end
+  local reaction = actor:GetReactionForProtect(shooter)
+  actor:SetReaction(reaction)
+  if hook.Run('BGN_PreDamageToAnotherActor', actor, shooter, npc, reaction) then return end
+  reaction = actor:GetLastReaction()
+  if reaction == 'ignore' or reaction == 'none' or actor.protect_blocked_enemy == shooter then return end
+  actor:AddEnemy(shooter, reaction)
+  -- The enemy controller or an arrest hook may reject the shooter.
+  if not actor:HasEnemy(shooter) then return end
+  Combat.RememberPoliceArmedThreat(actor, shooter)
+  if actor:EqualStateGroup('calm') then actor:SetState(reaction) end
+  hook.Run('BGN_PostDamageToAnotherActor', actor, shooter, npc, reaction)
+end
+
 hook.Add('EntityEmitSound', 'BGN_WeaponShotSoundReaction', function(t)
-  if not cvar_bgn_shot_sound_mode:GetBool() then return end
+  if not cvar_bgn_shot_sound_mode:GetBool() or Modes.IsPeaceful() or Modes.IsFriend() then return end
   local sound_name = t.SoundName
   local attacker = t.Entity
-  if not attacker:IsPlayer() or bgNPC.Combat.IsIgnored(attacker) then return end
+  if not IsValid(attacker) or not attacker:IsPlayer() or not attacker:Alive() or Combat.IsIgnored(attacker) then return end
   local wep = attacker:GetActiveWeapon()
   if not IsValid(wep) then return end
   if table_HasValueBySeq(bgNPC.cfg.shotsound.whitelist_weapons, wep:GetClass()) then return end
@@ -22,13 +40,6 @@ hook.Add('EntityEmitSound', 'BGN_WeaponShotSoundReaction', function(t)
   if not IsFound then return end
   local actors = bgNPC.Actors.GetInRadius(attacker:GetPos(), 2500)
   for i = 1, #actors do
-    local actor = actors[i]
-    local npc = actor:GetNPC()
-    if npc == attacker or not bgNPC.Vision.HasLineOfSight(npc, attacker, 'shot') then continue end
-    local reaction = actor:GetReactionForProtect(attacker)
-    actor:SetReaction(reaction)
-    if hook.Run('BGN_PreDamageToAnotherActor', actor, attacker, npc, reaction) then continue end
-    if actor:EqualStateGroup('calm') then actor:SetState(actor:GetLastReaction()) end
-    hook.Run('BGN_PostDamageToAnotherActor', actor, attacker, npc, reaction)
+    ReactToShot(actors[i], attacker)
   end
 end)
