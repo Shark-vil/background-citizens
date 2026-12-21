@@ -127,6 +127,7 @@ local function World()
   end
 
   local sight = w.bgNPC.Vision.HasLineOfSight
+  w.Load('core/sh_util.lua')
   w.Load('api/sh_vision.lua')
   w.bgNPC.Vision.HasLineOfSight = sight
   w.Load('actor/components/sh_enemies.lua')

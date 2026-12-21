@@ -120,6 +120,13 @@ end
 -- ---------------------------------------------------------------------------
 -- World
 -- ---------------------------------------------------------------------------
+-- A player can have zero health while the engine still considers them alive.
+function Util.IsLivingEntity(ent)
+  if not IsValid(ent) then return false end
+  if ent:IsPlayer() then return ent:Alive() end
+  return ent:Health() > 0
+end
+
 do
   local trace = {
     mask = MASK_SOLID_BRUSHONLY,

@@ -148,8 +148,9 @@ function Actor:EnemiesRecalculate()
   self.enemies_always_visible_count = #self.enemies_always_visible
   for i = self.enemies_count, 1, -1 do
     local enemy = self.enemies[i]
-    if not IsValid(enemy) or enemy:Health() <= 0 or self:HasTeam(enemy) then
-      if IsValid(enemy) and enemy:Health() <= 0 and self:HasTeam('police') then self:Voice('police_target_down') end
+    local alive = bgNPC.Util.IsLivingEntity(enemy)
+    if not alive or self:HasTeam(enemy) then
+      if not alive and IsValid(enemy) and self:HasTeam('police') then self:Voice('police_target_down') end
       self:RemoveEnemy(nil, i)
     elseif enemy.bgn_always_visible or bgNPC.Vision.HasLineOfSight(self.npc, enemy, 'memory') then
       self.enemy_last_seen = self.enemy_last_seen or {}
@@ -193,7 +194,7 @@ end
 
 function Actor:GetEnemy()
   local function Valid(enemy)
-    return IsValid(enemy) and enemy:Health() > 0 and self:HasEnemy(enemy)
+    return bgNPC.Util.IsLivingEntity(enemy) and self:HasEnemy(enemy)
   end
 
   local enemy = self.last_attacker

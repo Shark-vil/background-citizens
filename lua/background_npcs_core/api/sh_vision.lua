@@ -23,8 +23,7 @@ end
 -- A car the entity sits in counts as the entity.
 -- @return boolean visible, entity hit entity
 function Vision.HasLineOfSight(watcher, ent, channel)
-  if not IsValid(watcher) or watcher:Health() <= 0 then return false end
-  if not IsValid(ent) or ent:Health() <= 0 then return false end
+  if not bgNPC.Util.IsLivingEntity(watcher) or not bgNPC.Util.IsLivingEntity(ent) then return false end
   -- a NextBot has no view offset, its EyePos is at the feet and low cover would block the view
   trace_data.start = watcher.BGN_EyePos and watcher:BGN_EyePos() or watcher:EyePos()
   trace_data.endpos = ent:WorldSpaceCenter()

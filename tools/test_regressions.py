@@ -455,10 +455,10 @@ server.execute('''
     bgNPC.CVars.Register('bgn_wanted_time',30)
     setcv('bgn_wanted_impunity_limit',5); setcv('bgn_wanted_detection_radius',2500)
 ''')
-load(server, 'systems/wanted/sh_wanted_class.lua', 'systems/wanted/sv_wanted_actions.lua')
+load(server, 'core/sh_util.lua', 'systems/wanted/sh_wanted_class.lua', 'systems/wanted/sv_wanted_actions.lua')
 server.execute('''
     local wanted=bgNPC.Modules.Get('wanted')
-    local function target() return {valid=true, IsPlayer=function() return true end, Health=function() return 100 end} end
+    local function target() return {valid=true, IsPlayer=function() return true end, Alive=function() return true end, Health=function() return 100 end} end
     local a,b,c=target(),target(),target()
     local w=wanted:AddWanted(a); wanted:AddWanted(b); wanted:AddWanted(c)
     setcv('bgn_wanted_time',180)

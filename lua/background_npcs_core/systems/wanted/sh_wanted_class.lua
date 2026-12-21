@@ -137,7 +137,7 @@ function ASSET:ClearDeath()
     local WantedClass = wanted_list[i]
     local target = WantedClass.target
     local actor = SERVER and bgNPC.Actors.Get(target)
-    if not IsValid(target) or target:Health() <= 0 or (actor and actor:HasTeam('residents')) then
+    if not bgNPC.Util.IsLivingEntity(target) or (actor and actor:HasTeam('residents')) then
       if SERVER then
         self:RemoveWanted(target)
       else

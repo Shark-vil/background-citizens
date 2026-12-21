@@ -75,6 +75,7 @@ local function World()
   w.timer = {
     Create = function(id, _, _, fn)
       if id == 'BGN_ArrestCompliance' then w.compliance = fn end
+      if id == 'BGN_Timer_CheckingTheWantesStatusOfTargets' then w.update_wanted = fn end
     end,
     Simple = function() end
   }
@@ -123,9 +124,7 @@ local function World()
       IsFriend = function() return false end
     },
     Util = {
-      Log = function() end,
-      Chance = function() return true end,
-      CanSeeEntity = function() return true end
+      Log = function() end
     },
     Vision = {
       HasLineOfSight = function() return true end,
@@ -134,17 +133,6 @@ local function World()
     Statistics = {
       GetSum = function() return 0 end,
       Reset = function() end
-    },
-    Table = {
-      HasValue = table.HasValue,
-      IsArray = function(t) return #t > 0 end,
-      Random = function(t) return t[1] end,
-      HasWhere = function(t, fn)
-        for k, v in pairs(t) do
-          if fn(k, v) then return true end
-        end
-        return false
-      end
     },
     Actors = {
       Get = function(ent) return ent and ent.actor end,
@@ -224,6 +212,11 @@ local function World()
     return ent
   end
 
+  w.Load('core/sh_util.lua')
+  w.bgNPC.Util.Chance = function() return true end
+  w.bgNPC.Util.CanSeeEntity = function() return true end
+  w.bgNPC.Table.IsArray = function(t) return #t > 0 end
+  w.bgNPC.Table.Random = function(t) return t[1] end
   w.Load('actor/components/sh_team.lua')
   w.Load('actor/components/sh_enemies.lua')
   w.Load('actor/components/sh_combat.lua')
@@ -472,6 +465,38 @@ bgNPC.Test.Add('teams.stale_resident_wanted_is_removed', function(check)
   check(police.state == 'idle' and police:HasNoEnemies(), 'a stale resident wanted entry cannot start combat in a new officer')
   w.modules.wanted:ClearDeath()
   check(not w.modules.wanted:HasWanted(citizen.npc), 'the regular cleanup removes a stale resident wanted entry')
+end)
+
+bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
+  local w = World()
+  w.values.bgn_wanted_detection_radius = 1500
+  w.Load('api/sh_vision.lua')
+  local officer = w.Actor({'police', 'residents'})
+  officer.npc.EyePos = officer.npc.GetPos
+  officer.body.IsValid = function() return true end
+  officer.Voice = function() end
+  local suspect = w.Entity('player', 1000)
+  suspect.health = 0
+  suspect.WorldSpaceCenter = suspect.GetPos
+  function suspect:Alive() return self.alive end
+  function suspect:GetVehicle() return NULL end
+  suspect.alive = true
+  w.util = {
+    TraceLine = function() return {Hit = true, Entity = suspect} end
+  }
+
+  local wanted = w.modules.wanted
+  local record = wanted:AddWanted(suspect)
+  w.now = record.time_reset + 1
+  w.update_wanted()
+  check(wanted:GetWanted(suspect) == record, 'sighting a living player at zero HP renews wanted')
+  officer:EnemiesRecalculate()
+  check(officer:GetEnemy() == suspect, 'a living player at zero HP remains a pursuit target')
+
+  suspect.alive = false
+  wanted:ClearDeath()
+  officer:EnemiesRecalculate()
+  check(not wanted:HasWanted(suspect) and not officer:HasEnemy(suspect), 'death clears wanted and pursuit')
 end)
 
 bgNPC.Test.Add('arrest.disarm_before_hostility', function(check)

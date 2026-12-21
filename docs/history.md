@@ -2,6 +2,8 @@
 
 The local prerelease is **2.7.1-pre.1**.
 
+[Wanted status](systems/wanted.md) and police pursuit now use the player's engine life state so a living player at 0 HP can remain wanted.
+
 Armed [NextBots](systems/brains.md#bodies) can shoot at steep angles. In defense they stop following their route while a high target is visible and within firearm range.
 
 Calm actors follow red walk links on BGN routes. Auto prefers BGN, explicit map sources take
