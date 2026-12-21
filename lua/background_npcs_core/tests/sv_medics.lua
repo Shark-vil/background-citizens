@@ -181,6 +181,7 @@ bgNPC.Test.Add('medics.automatic_spawns_share_limit', function(check)
     end
   end
 
+  w.bgNPC.IsValidSpawnArea = function() return true end
   setfenv(assert(CompileFile('background_npcs_core/spawner/sv_spawner.lua')), w)()
   local function CanReachSpawn(kind, owner)
     reached_spawn_hook = false

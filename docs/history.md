@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+[Spawn Area](systems/menu.md#spawn-area) adds tag filters, colored zones, type exceptions, population targets and combat controls.
+
 The local prerelease is **2.7.1-pre.1**.
 
 Medics and bandits use the same spawn danger system. Custom actor types can join or define a group with `spawn_danger`. [Actor config](tutorials/Actor-Config-Settings.md#spawn_danger)

@@ -1,9 +1,5 @@
 ﻿local StopAnimator = bgNPC.Animator.Stop
---
--- bgNPC:IsValidSpawnArea is defined in modules/spawner/actors/sv_zone_spawner.lua,
--- alongside the rest of the spawn-area/zone system.
 function bgNPC:ActorSpawnOnPosition(npc_type, position)
-  if not bgNPC:IsValidSpawnArea(npc_type, position) then return end
   if not bgNPC:IsHiddenSpawnPosition(position) then return end
   local actor = bgNPC:SpawnActor(npc_type, position, false, true)
   if not actor or not actor:IsAlive() then return end
@@ -114,7 +110,7 @@ local function InitActorsSpawner(delay)
           end
         end
 
-        local node_position = bgNPC:FindSpawnPositionAsync({
+        local node_position = bgNPC:FindZoneSpawnPosition(npc_type) or bgNPC:FindSpawnPositionAsync({
           position = pos,
           accept = npc_type == 'police_helicopter' and bgNPC.CanSpawnPoliceHelicopter or nil
         })

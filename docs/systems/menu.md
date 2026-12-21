@@ -203,3 +203,20 @@ cvar call `bgNPC.Notice.Watch(name)` (server cvar: everybody sees it; client cva
 * Police System needs the arrest hook and helper methods. Missing dependencies leave normal arrest handling in place. [Troubleshooting](../troubleshooting.md) covers setup.
 
 DarkRP owns player arrests and money drops when installed as the active gamemode. In Sandbox with `bgn_enable_police_system_support` and Police System 1.3 enabled, players use the addon’s surrender handler and NPCs use its arrest entity.
+
+## Spawn Area
+
+As an admin, equip **Spawn Area** under **Background NPCs Editor**. Left-click two opposite corners or use `//pos1` and `//pos2` at your feet. Two level floor clicks give the box 128 units of height. Right-click clears the selection. Open **Zone Manager**, enter a unique name, pick a color and add comma-separated tags. Save to store the zone for this map. Select a saved name to edit it. A different name saves a copy.
+
+Type part of a tag in either list to filter both lists and the colored world outlines and labels. Clear the filter to see everything.
+
+| Goal | Settings |
+| --- | --- |
+| Allow walking through without spawning | Check **Block spawning by default** and leave all types on **Zone default**. |
+| Police station | Block by default and set police to **Maintain** with the desired count. |
+| Office for workers only | Block by default and select **Allowed** for a configured worker type, or **Maintain** for a target. |
+| Exclude one type | Leave the default open and choose **Blocked** for that type. |
+
+**Maintain** (1–200) gives underfilled boxes priority when spawning or recycling. Once the target is met, automatic placement of that type stops inside. Actors can still walk in or leave. Every overlapping box must permit placement. Manual player spawns are exempt. If a room stays empty, check walk points, visibility, player distance, type availability, wanted requirements and global limits. A target cannot reserve slots already used elsewhere.
+
+Combat defaults to continued spawning. Choose a 30-second pause after the latest hit or stop until the zone is saved again or the map reloads. A hit means actual damage between distinct players, NPCs or NextBots with either participant inside. Misses do not trigger it. Other spawn restrictions still apply.

@@ -859,6 +859,7 @@ bgNPC.Test.Add('audit.spawn_appearance', function(check)
     }
   end
 
+  w.bgNPC.IsValidSpawnArea = function() return true end
   w.Load('spawner/sv_spawner.lua')
   w.bgNPC.NPCIsStuck = function() return false end
   local skin

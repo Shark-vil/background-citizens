@@ -130,7 +130,7 @@ local function run_remover_process_async(yield, wait, actors, actors_count)
           if max_teleporter == current_teleport then break end
           current_teleport = current_teleport + 1
           if not FindExistCarAndEnterThis(actor) then
-            local nodePosition = bgNPC:FindSpawnPositionAsync({
+            local nodePosition = bgNPC:FindZoneSpawnPosition(npc_type, npc) or bgNPC:FindSpawnPositionAsync({
               position = desiredPosition,
               target = npc
             })

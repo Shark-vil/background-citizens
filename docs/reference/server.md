@@ -799,3 +799,17 @@ Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 `bgNPC.Combat.CanWitness(actor, attacker, check_view)` checks a living observer, a valid attacker, distance up to 2500 and LOS to the attacker; actor attackers also require FOV. `check_view = true` requires FOV for any attacker. It returns a visibility boolean and may return the LOS hit entity as its second value. `BGN_ConfirmedDamage(attacker, target, amount)` fires on SERVER after positive actual damage, including seated health, after recording the initiator and evaluating existing-arrest harm limits; initial arrest and witnesses run from this notification. Consensual brawls and ignored attackers are excluded; friend mode keeps its existing player-side reaction override instead of dispatching this notification for player conflicts. `BGN_PostReactionTakeDamage` remains a pre-application reaction hook and does not prove actual damage. See [conflicts](../systems/wanted.md#conflict-memory-and-witnesses).
 
 `bgNPC.Combat.IsAttackingEnemy(actor, target, attacker)` returns a SERVER boolean: the target is already that observer's enemy, while observer and attacker have no enemy-list hostility or `D_HT` in either direction. It reads configured actor relationships, body dispositions (including NextBots) and available entity `Disposition` methods. Invalid entities and direct hits on the observer return false; missing optional methods do not imply hatred. `ResolveEnemy` returns nil for this exception before selection by initiator, team or wanted status; the observer stays out of that hit. The predicate does not change teams, enemy lists or conflict memory.
+
+## Spawn Area
+
+`bgNPC:SetSpawnArea(name, first, last, actors, options)`
+
+Stores a map zone on the server and returns it, or `nil` for invalid names or corners. Use two `Vector` corners. Example for a police station
+
+```lua
+bgNPC:SetSpawnArea('Station', Vector(0, 0, 0), Vector(512, 512, 128), {
+  police = { mode = 'boosted', count = 2 }
+}, { restricted = true, combat = 'pause', color = Color(40, 130, 255), tags = 'police, downtown' })
+```
+
+Modes `default`, `allowed`, `blocked`, `boosted` (Maintain). Omitting `options` uses `restricted = false`, `combat = 'continue'`, blue and empty tags. Other combat values are `pause` and `stop`. [Zone rules](../systems/menu.md#spawn-area).

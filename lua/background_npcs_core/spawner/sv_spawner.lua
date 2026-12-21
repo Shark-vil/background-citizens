@@ -153,14 +153,21 @@ local function FindSpawnLocationProcess(all_players, settings, driver)
     nodePosition, checked = FindFrontSpawnPosition(points, all_players, target_entity, driver, accept)
     if nodePosition then return nodePosition end
   elseif bgNPC.Points.Count() == 0 then
-    spawn_radius = math.Clamp(spawn_radius, 0, 1500)
-    block_radius = math.Clamp(block_radius, 0, 600)
-    local dist_x = math.random(block_radius, spawn_radius)
-    local dist_y = math.random(block_radius, spawn_radius)
-    local dist_z = math.random(0, 100)
-    if Chance(50) then dist_x = -dist_x end
-    if Chance(50) then dist_y = -dist_y end
-    local new_pos = Vector(desired_position.x + dist_x, desired_position.y + dist_y, desired_position.z + dist_z)
+    local new_pos
+    if settings.bounds then
+      -- Without walk nodes, trace down inside the requested room.
+      local low, high = settings.bounds.startPoint, settings.bounds.endPoint
+      new_pos = Vector(math.Rand(low.x, high.x), math.Rand(low.y, high.y), high.z - 50)
+    else
+      spawn_radius = math.Clamp(spawn_radius, 0, 1500)
+      block_radius = math.Clamp(block_radius, 0, 600)
+      local dist_x = math.random(block_radius, spawn_radius)
+      local dist_y = math.random(block_radius, spawn_radius)
+      local dist_z = math.random(0, 100)
+      if Chance(50) then dist_x = -dist_x end
+      if Chance(50) then dist_y = -dist_y end
+      new_pos = Vector(desired_position.x + dist_x, desired_position.y + dist_y, desired_position.z + dist_z)
+    end
     local tr = util.TraceLine({
       start = new_pos + vector_0_0_50,
       endpos = new_pos - vector_0_0_1000,
@@ -242,10 +249,6 @@ function bgNPC:FindSpawnPosition(settings, is_async)
   local desired_position = settings.position
   local driver
   if not desired_position then
-    -- Per-zone actor concentration ("more police at the police station") is
-    -- handled by the dedicated zone-boost spawner (sv_zone_spawner.lua), which
-    -- targets specific actor types instead of blindly pulling every spawn
-    -- toward whichever area happens to be nearby.
     if #all_players == 0 then return end
     driver = table_RandomBySeq(all_players)
     desired_position = driver:GetPos()
@@ -268,6 +271,8 @@ do
   function bgNPC:SpawnActor(npc_type, desiredPosition, enableSpawnEffect, require_hidden, owner)
     if player.GetCount() == 0 then return end
     if npc_type == 'medic' and owner == nil and not bgNPC.Medics.CanSpawn() then return end
+    -- All automatic sources share the gate, including medics and crowd conversions.
+    if owner == nil and not self:IsValidSpawnArea(npc_type, desiredPosition) then return end
     if bgNPC.Util.IsVectorInWater(desiredPosition) then return end
     local npc_data = bgNPC.Config.GetActor(npc_type)
     local is_many_classes = false
