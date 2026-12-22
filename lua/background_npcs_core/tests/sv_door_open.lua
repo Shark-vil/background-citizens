@@ -113,6 +113,17 @@ bgNPC.Test.Add('doors.native_capabilities', function(check)
   check(Access() == doors, 'enabling during the siege takes effect at exit')
 end)
 
+bgNPC.Test.Add('doors.scenic_setup', function(check)
+  local w, actor, entities, hooks = World()
+  local first, second = unpack(entities)
+  actor.pending_scenic_door = first
+  hooks.BGN_ActorLookAtObject(actor, first, 20)
+  w.bgNPC.Doors.OpenPair(actor, second, false)
+  check(#first.calls == 0 and #second.calls == 0, 'neither body can open a paired doorway while being staged')
+  actor.pending_scenic_door = nil
+  check(w.bgNPC.Doors.OpenPair(actor, first, false), 'ordinary opening resumes after cancellation')
+end)
+
 bgNPC.Test.Add('doors.paired_opening', function(check)
   local env, actor, entities, hooks, pending = World()
   local first, second, unrelated = unpack(entities)

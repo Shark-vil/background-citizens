@@ -52,7 +52,8 @@ end
 -- The look event and the NextBot movement trace have already checked the first
 -- leaf's settings. A veto on that leaf must also stop the paired opening.
 function bgNPC.Doors.OpenPair(actor, door, animate)
-  if door.bgNPCOpenDoor then return end
+  -- Look events and NextBot path traces already run before a staged knock or brace starts.
+  if actor.pending_scenic_door or door.bgNPCOpenDoor then return end
   local partner = bgNPC.Doors.FindPartner(door, ents.FindInSphere(door:GetPos(), 150))
   if not OpenDoor(actor, door, animate) then return end
   if IsValid(partner) and not partner.bgNPCOpenDoor

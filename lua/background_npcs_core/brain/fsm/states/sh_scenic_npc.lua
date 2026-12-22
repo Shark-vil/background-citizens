@@ -27,7 +27,7 @@ if SERVER then
     end,
     update = function(actor, state, data)
       local back = data.back
-      if data.door and (not IsValid(data.door) or bgNPC.Util.IsDoorOpen(data.door)) then
+      if data.door and not bgNPC.Util.IsDoorClosed(data.door) then
         actor:SetState('none', nil, true)
       elseif back and back.chair and not IsValid(back.chair) then
         actor:SetState('none', nil, true)

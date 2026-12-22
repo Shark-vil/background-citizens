@@ -48,6 +48,7 @@ local function SceneWorld()
       Commands = {Register = function() end},
       Util = {
         IsVectorInWater = function() return false end,
+        IsDoorClosed = function(door) return door.closed end,
         Log = function() end
       },
       IsValidSpawnArea = function() return true end,
@@ -161,6 +162,21 @@ bgNPC.Test.Add('scenic.pending_reactions', function(check)
     check(item.removed and #scenic.active == 0, 'an abandoned scene must release its slot')
     if cause ~= 'scenic_npc' then check(not npc.pos, 'do not reposition a busy actor') end
   end
+
+  spot.door = {closed = true}
+  item, actor = Pending()
+  check(actor.pending_scenic_door == spot.door, 'the actor must not open its own door before posing')
+  spot.door.closed = false
+  w.start()
+  check(item.removed and not npc.pos and not actor:HasState('scenic_npc'), 'do not start against a moving leaf')
+  check(not actor.pending_scenic_door, 'cancellation releases the pending door')
+
+  spot.door.closed = true
+  item, actor = Pending()
+  w.start()
+  check(actor:HasState('scenic_npc') and not actor.pending_scenic_door, 'the closed door passes to the pose')
+  scenic.Remove(item)
+  spot.door = nil
 
   scene.atomic = true
   item, actor = Pending()

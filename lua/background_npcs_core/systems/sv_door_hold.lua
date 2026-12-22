@@ -21,11 +21,7 @@ function Doors.MustRelock(door)
   return istable(opening) and opening.locked
 end
 
-function Doors.IsClosed(door)
-  if not IsValid(door) then return false end
-  if door:GetClass() == 'prop_door_rotating' then return door:GetInternalVariable('m_eDoorState') == 0 end
-  return door:GetInternalVariable('m_toggle_state') == 1
-end
+Doors.IsClosed = bgNPC.Util.IsDoorClosed
 
 -- Closed geometry is required while the leaf is open; using its current angles puts the actor beside the frame.
 local function Geometry(door)

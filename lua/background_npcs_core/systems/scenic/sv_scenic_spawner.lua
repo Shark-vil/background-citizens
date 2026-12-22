@@ -215,6 +215,7 @@ function Scenic.Remove(item)
   if item.removed then return end
   item.removed = true
   for _, actor in ipairs(item.actors) do
+    actor.pending_scenic_door = nil
     -- only those still on the stage: the ones that left are usual residents now and the remover's business
     if actor:HasState('scenic_npc') then
       if actor:IsAlive() then actor:SetState('none', nil, true) end
@@ -238,6 +239,11 @@ local function Start(item, plan, spot)
     return
   end
 
+  if spot.door and not Util.IsDoorClosed(spot.door) then
+    Scenic.Remove(item)
+    return
+  end
+
   -- The delayed setup moves actors to their final scene positions: validate again now.
   for _, member in ipairs(plan.members) do
     if not item.debug_owner and not bgNPC:IsHiddenSpawnPosition(member.pos) then
@@ -249,6 +255,7 @@ local function Start(item, plan, spot)
   local sequences = {}
   for i, actor in ipairs(item.actors) do
     local member = plan.members[i]
+    actor.pending_scenic_door = nil
     if actor:IsAlive() and CanStage(actor) then
       -- Release an ordinary seat acquired during setup. State hooks can redirect even a forced transition.
       actor:SetState('none', nil, true)
@@ -384,6 +391,7 @@ function Scenic.Create(id, scene, spot, plan, debug_owner)
     npc:SetAngles(member.ang)
     actor.mechanics.ignore_limit = true
     actor.skip_auto_carry = true
+    actor.pending_scenic_door = spot.door
     actor.data.start_random_state, actor.data.start_state = false, nil
     item.actors[#item.actors + 1] = actor
   end
