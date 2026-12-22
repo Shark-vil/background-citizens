@@ -368,15 +368,16 @@ end
 function GOAP.ActionsFor(actor)
   local data = actor.data
   local share = {} -- state -> best weight / table total
-  for _, reactions in ipairs({data.at_damage, data.at_protect}) do
+  for _, field in ipairs({'at_damage', 'at_protect'}) do
+    local reactions = data[field]
     if istable(reactions) then
       local total = 0
       for _, weight in pairs(reactions) do
-        total = total + math.max(0, weight)
+        if isnumber(weight) and weight > 0 then total = total + weight end
       end
 
       for state, weight in pairs(reactions) do
-        if weight > 0 then share[state] = math.max(share[state] or 0, weight / total) end
+        if isnumber(weight) and weight > 0 then share[state] = math.max(share[state] or 0, weight / total) end
       end
     end
   end
