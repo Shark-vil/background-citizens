@@ -386,6 +386,68 @@ local function World()
   return w
 end
 
+bgNPC.Test.Add('police.push_requires_contact_and_animation', function(check)
+  local w = World()
+  w.Load('actor/events/sv_police_luggage.lua')
+  local actor, player = w.Actor({'police'}, 'nextbot'), w.Entity('player', 45)
+  local sequences = {LuggagePush = true, LuggageWarn = true}
+  local veto, visible = false, true
+  function w.bgNPC.Vision.HasLineOfSight() return visible end
+  function player:InVehicle() return false end
+  function player:ViewPunch() end
+  function player:SetVelocity(velocity) self.push = velocity.x end
+  function actor.npc:GetForward() return Vector(1, 0, 0) end
+  function actor:IsMeleeWeapon() return false end
+  function actor:IsSequenceFinished() return true end
+  function actor:IsValidSequence(name) return sequences[name] end
+  function actor:Voice() end
+  function actor:ResetSequence() end
+  function actor:PlayStaticSequence(name)
+    if veto or not self:IsValidSequence(name) then return false end
+    self.sequence = name
+    return true
+  end
+
+  local function Scan(angle)
+    player.push, actor.sequence = nil, nil
+    w.hook.Run('BGN_ActorVisibleAtObject', actor, player, 45, angle or 0)
+    return player.push
+  end
+
+  actor.state = 'defense'
+  check(Scan() == 600 and actor.sequence == 'LuggagePush', 'a metrocop pushes a player in reach')
+  check(not Scan(180), 'a NextBot cannot shove a player behind it')
+  visible = false
+  check(not Scan(), 'a wall prevents contact even within the view cone')
+  visible, veto = true, true
+  check(not Scan(), 'an animation veto prevents the impulse')
+  veto, actor.hold_fire = false, true
+  check(not Scan(), 'negotiators hold fire and do not strike')
+  actor.hold_fire, actor.state = nil, 'siege'
+  check(not Scan(), 'a push cannot take over a room assault')
+
+  actor.state = 'defense'
+  sequences = {}
+  check(not Scan(), 'a model without an attack sequence cannot push')
+  sequences.melee_gunhit = true
+  check(Scan() == 600 and actor.sequence == 'melee_gunhit', 'the stock Combine sequence uses an underscore')
+  sequences = {MeleeGunhit = true}
+  check(Scan() == 600 and actor.sequence == 'MeleeGunhit', 'custom gun hits remain supported')
+
+  actor.state = 'idle'
+  sequences = {LuggagePush = true}
+  for i = 1, 3 do
+    check(not Scan(), 'missing warning animations cannot count toward a calm push')
+  end
+  sequences.LuggageWarn = true
+  check(not Scan() and actor.sequence == 'LuggageWarn', 'first warning')
+  check(not Scan() and actor.sequence == 'LuggageWarn', 'second warning')
+  veto = true
+  check(not Scan(), 'a vetoed calm push applies no force')
+  veto = false
+  check(Scan() == 250 and actor.sequence == 'LuggagePush', 'a successful calm push applies the smaller impulse')
+end)
+
 bgNPC.Test.Add('teams.friendly_damage_has_no_combat_reaction', function(check)
   for _, kind in ipairs({'npc', 'nextbot'}) do
     for _, allow in ipairs({0, 1}) do

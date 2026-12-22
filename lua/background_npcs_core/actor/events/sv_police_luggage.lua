@@ -10,48 +10,43 @@ local function TargetPlayerPush(npc, target, velocity)
   target:SetVelocity(forward * velocity)
 end
 
-hook.Add('BGN_ActorVisibleAtObject', 'BGN_PolicPlayerPushDanger', function(actor, ent, distance)
-  if distance > 50 or not ent:IsPlayer() or ent:InVehicle() then return end
-  if not ent:Alive() or actor:IsMeleeWeapon() then return end
-  if not actor:HasTeam('police') or actor:HasState('arrest') then return end
-  local LuggagePush = actor:IsValidSequence('LuggagePush')
-  local MeleeGunhit = actor:IsValidSequence('MeleeGunhit')
-  if not LuggagePush and MeleeGunhit then return end
-  if not actor:EqualStateGroup('danger') or not actor:IsSequenceFinished() then return end
-  local data = actor:GetStateData()
-  data.LuggagePushDelay = data.LuggagePushDelay or 0
-  if data.LuggagePushDelay > CurTime() then return end
-  if LuggagePush then
-    actor:ResetSequence()
-    actor:PlayStaticSequence('LuggagePush')
-  else
-    actor:ResetSequence()
-    actor:PlayStaticSequence('MeleeGunhit')
+-- The object scan checks a cone for NPCs and all directions for NextBots.
+-- Neither check rules out a wall between the officer and the player.
+local function CanPush(actor, ent, distance, angle, group)
+  if distance > 50 or (angle and angle > 85) or not ent:IsPlayer() then return false end
+  if not actor:EqualStateGroup(group) or not actor:HasTeam('police') then return false end
+  if actor.hold_fire or actor:HasState('arrest') or actor:HasState('siege') then return false end
+  if not ent:Alive() or ent:InVehicle() or not actor:IsSequenceFinished() then return false end
+  return bgNPC.Vision.HasLineOfSight(actor:GetNPC(), ent, 'push')
+end
+
+hook.Add('BGN_ActorVisibleAtObject', 'BGN_PolicPlayerPushDanger', function(actor, ent, distance, angle)
+  if not CanPush(actor, ent, distance, angle, 'danger') or actor:IsMeleeWeapon() then return end
+  if (actor:GetStateData().LuggagePushDelay or 0) > CurTime() then return end
+
+  local sequence = 'LuggagePush'
+  if not actor:IsValidSequence(sequence) then
+    sequence = actor:IsValidSequence('melee_gunhit') and 'melee_gunhit' or 'MeleeGunhit'
   end
 
-  TargetPlayerPush(actor:GetNPC(), ent, 600)
+  -- A missing or vetoed animation must not deliver a hit on every scan.
+  if actor:PlayStaticSequence(sequence) then TargetPlayerPush(actor:GetNPC(), ent, 600) end
 end)
 
-hook.Add('BGN_ActorVisibleAtObject', 'BGN_PolicPlayerPushCalmly', function(actor, ent, distance)
-  if distance > 50 or not ent:IsPlayer() or ent:InVehicle() or not ent:Alive() then return end
-  if not actor:HasTeam('police') or actor:HasState('arrest') then return end
-  local LuggagePush = actor:IsValidSequence('LuggagePush')
-  local LuggageWarn = actor:IsValidSequence('LuggageWarn')
-  if not LuggagePush and not LuggageWarn then return end
-  if not actor:EqualStateGroup('calm') or not actor:IsSequenceFinished() then return end
+hook.Add('BGN_ActorVisibleAtObject', 'BGN_PolicPlayerPushCalmly', function(actor, ent, distance, angle)
+  if not CanPush(actor, ent, distance, angle, 'calm') then return end
+  if not actor:IsValidSequence('LuggagePush') then return end
   local data = actor:GetStateData()
-  data.LuggageWarn = data.LuggageWarn or 0
-  if data.LuggageWarn == 0 then
-    actor:Voice('police_luggage_1', 'npc/metropolice/vo/firstwarningmove.wav')
-  elseif data.LuggageWarn == 1 then
-    actor:Voice('police_luggage_2', 'npc/metropolice/vo/secondwarning.wav')
-  end
-
-  if data.LuggageWarn < 2 then
-    actor:PlayStaticSequence('LuggageWarn')
-    data.LuggageWarn = data.LuggageWarn + 1
-  else
-    actor:PlayStaticSequence('LuggagePush')
+  local warnings = data.LuggageWarn or 0
+  if warnings < 2 then
+    if not actor:PlayStaticSequence('LuggageWarn') then return end
+    if warnings == 0 then
+      actor:Voice('police_luggage_1', 'npc/metropolice/vo/firstwarningmove.wav')
+    else
+      actor:Voice('police_luggage_2', 'npc/metropolice/vo/secondwarning.wav')
+    end
+    data.LuggageWarn = warnings + 1
+  elseif actor:PlayStaticSequence('LuggagePush') then
     TargetPlayerPush(actor:GetNPC(), ent, 250)
     data.LuggageWarn = 0
   end
