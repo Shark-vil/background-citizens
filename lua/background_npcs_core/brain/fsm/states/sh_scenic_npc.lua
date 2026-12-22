@@ -10,7 +10,6 @@ hook.Add('EntityEmitSound', 'BGN_ScenicDoorSound', function(t)
 end)
 
 if SERVER then
-  local DOOR_CAPABILITIES = CAP_AUTO_DOORS + CAP_OPEN_DOORS
   -- An actor of a scene (systems/scenic/): plays one looped sequence. A calm state (walk, talk, a random
   -- pick of the brain) does not pull it out of the scene, a reaction to danger does.
   bgNPC.States.Register('scenic_npc', 'calm', {
@@ -23,7 +22,7 @@ if SERVER then
       end
 
       if data.door then npc:SetNW2Bool('bgn_scenic_door', true) end
-      if data.door and npc.CapabilitiesRemove then npc:CapabilitiesRemove(DOOR_CAPABILITIES) end
+      if data.door and npc.CapabilitiesRemove then data.door_capabilities = bgNPC.Doors.SuspendNative(npc) end
       actor:PlayStaticSequence(data.seq, true)
     end,
     update = function(actor, state, data)
@@ -47,7 +46,7 @@ if SERVER then
       end
 
       if not back and data.exit_pos and IsValid(npc) then npc:SetPos(data.exit_pos) end
-      if data.door and IsValid(npc) and npc.CapabilitiesAdd and GetConVar('bgn_npc_open_doors'):GetBool() then npc:CapabilitiesAdd(DOOR_CAPABILITIES) end
+      if data.door and IsValid(npc) and npc.CapabilitiesAdd then bgNPC.Doors.ApplyNative(npc, data.door_capabilities) end
       if not back then return end
       -- off the chair or the seat, the way the sit_to_chair states do it
       if IsValid(npc) then

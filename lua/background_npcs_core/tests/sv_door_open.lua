@@ -12,7 +12,11 @@ local function World()
       end
     },
     timer = {Create = function() end, Simple = function(_, fn) pending[#pending + 1] = fn end},
-    cvars = {AddChangeCallback = function() end},
+    cvars = {
+      AddChangeCallback = function(name, callback)
+        if name == 'bgn_npc_open_doors' then hooks.setting = callback end
+      end
+    },
     IsValid = function(value) return istable(value) and value.valid end
   }, {__index = _G})
   local function load(path)
@@ -45,6 +49,69 @@ local function World()
   function actor:PlayStaticSequence() self.animations = self.animations + 1 end
   return env, actor, entities, hooks, pending, load
 end
+
+bgNPC.Test.Add('doors.native_capabilities', function(check)
+  local w, actor, entities, hooks, _, load = World()
+  local allowed = false
+  local doors = CAP_OPEN_DOORS + CAP_AUTO_DOORS
+  local npc = {valid = true, caps = doors + CAP_USE_WEAPONS}
+  function npc:IsNPC() return true end
+  function npc:SetNW2Bool() end
+  function npc:CapabilitiesGet() return self.caps end
+  function npc:CapabilitiesAdd(mask) self.caps = bit.bor(self.caps, mask) end
+  function npc:CapabilitiesRemove(mask) self.caps = bit.band(self.caps, bit.bnot(mask)) end
+  local function Access() return bit.band(npc.caps, doors) end
+  local function Toggle(value)
+    allowed = value
+    hooks.setting(nil, nil, value and '1' or '0')
+  end
+
+  w.GetConVar = function(name)
+    if name ~= 'bgn_npc_open_doors' then return GetConVar(name) end
+    return {GetBool = function() return allowed end}
+  end
+  w.bgNPC.Class = function() return {} end
+  w.bgNPC.Body = {Init = function() end}
+  w.bgNPC.Actors.GetAll = function() return {actor} end
+  local pose
+  w.bgNPC.States = {Register = function(_, _, state) pose = state end}
+  function actor:GetNPC() return npc end
+  function actor:GetBody() return {StopMoving = function() end, SetAlertLevel = function() end} end
+  function actor:HasNoEnemies() return true end
+  function actor:StopWalk() end
+  function actor:StopStaticSequence() end
+  load('actor/body/sv_npc_body.lua')
+  load('brain/fsm/states/sh_scenic_npc.lua')
+  load('systems/siege/sv_siege.lua')
+
+  w.bgNPC.NPCBody.Init({}, actor, npc)
+  check(Access() == 0, 'disabled door opening also removes native capabilities supplied by the class')
+  Toggle(true)
+  check(Access() == doors, 'the setting enables ordinary NPC door use')
+  npc:CapabilitiesRemove(CAP_OPEN_DOORS)
+  local scene = {door = entities[1], seq = 'adoorknock'}
+  pose.start(actor, 'scenic_npc', scene)
+  check(Access() == 0, 'the door scene suppresses native opening')
+  pose.stop(actor, 'scenic_npc', scene)
+  check(Access() == CAP_AUTO_DOORS, 'the scene must not grant an absent capability')
+
+  local siege = w.bgNPC.Siege
+  local data = {entry = {}}
+  siege.Quiet(actor, data)
+  Toggle(false)
+  Toggle(true)
+  check(Access() == 0, 'a setting change cannot unmute an active siege')
+  Toggle(false)
+  siege.Detach(actor, data)
+  check(Access() == 0, 'detaching respects the current door setting')
+  check(bit.band(npc.caps, CAP_USE_WEAPONS) ~= 0, 'weapon access is restored independently')
+  data = {entry = {}}
+  siege.Quiet(actor, data)
+  Toggle(true)
+  check(Access() == 0, 'an initially disabled actor stays quiet until it leaves the siege')
+  siege.Detach(actor, data)
+  check(Access() == doors, 'enabling during the siege takes effect at exit')
+end)
 
 bgNPC.Test.Add('doors.paired_opening', function(check)
   local env, actor, entities, hooks, pending = World()

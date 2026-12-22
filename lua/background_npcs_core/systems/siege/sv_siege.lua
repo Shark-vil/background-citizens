@@ -224,7 +224,11 @@ function Siege.Detach(actor, data)
   actor.siege = nil
   actor:StopStaticSequence()
   local npc, body = actor:GetNPC(), actor:GetBody()
-  if IsValid(npc) and data.capabilities then npc:CapabilitiesAdd(data.capabilities) end
+  if IsValid(npc) and data.capabilities then
+    npc:CapabilitiesAdd(data.capabilities)
+    bgNPC.Doors.ApplyNative(npc, data.door_capabilities)
+  end
+
   if body then
     body:StopMoving()
     body:SetAlertLevel(actor:HasNoEnemies() and 'idle' or 'combat')
@@ -240,9 +244,9 @@ function Siege.Quiet(actor, data)
   actor:GetBody():StopMoving()
   actor:GetBody():SetAlertLevel('alert')
   if npc:IsNPC() then
-    local remove = CAP_USE_WEAPONS + CAP_AUTO_DOORS + CAP_OPEN_DOORS
-    data.capabilities = bit.band(npc:CapabilitiesGet(), remove)
-    npc:CapabilitiesRemove(remove)
+    data.capabilities = bit.band(npc:CapabilitiesGet(), CAP_USE_WEAPONS)
+    npc:CapabilitiesRemove(CAP_USE_WEAPONS)
+    data.door_capabilities = bgNPC.Doors.SuspendNative(npc)
   end
 end
 

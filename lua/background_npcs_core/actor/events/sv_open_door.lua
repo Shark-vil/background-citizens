@@ -7,6 +7,28 @@
 local DOOR_CAPABILITIES = CAP_AUTO_DOORS + CAP_OPEN_DOORS
 bgNPC.Doors = bgNPC.Doors or {}
 
+-- Stock HL2 classes can already have both flags at spawn. Apply the setting
+-- explicitly, also when restoring just the flags held before a scripted pose.
+function bgNPC.Doors.ApplyNative(npc, capabilities)
+  if GetConVar('bgn_npc_open_doors'):GetBool() then
+    npc:CapabilitiesAdd(capabilities or DOOR_CAPABILITIES)
+  else
+    npc:CapabilitiesRemove(DOOR_CAPABILITIES)
+  end
+end
+
+-- While opening is disabled there is no active mask to save. If enabled during
+-- the action, the usual capabilities take effect only after it ends.
+function bgNPC.Doors.SuspendNative(npc)
+  local restore = DOOR_CAPABILITIES
+  if GetConVar('bgn_npc_open_doors'):GetBool() then
+    restore = bit.band(npc:CapabilitiesGet(), DOOR_CAPABILITIES)
+  end
+
+  npc:CapabilitiesRemove(DOOR_CAPABILITIES)
+  return restore
+end
+
 local function OpenDoor(actor, door, animate)
   if hook.Run('BGN_PreOpenDoor', actor, door) then return end
   if animate then actor:PlayStaticSequence('Open_door_away') end
@@ -59,7 +81,7 @@ cvars.AddChangeCallback('bgn_npc_open_doors', function(_, _, value)
     local npc = actor:GetNPC()
     if IsValid(npc) and npc:IsNPC() then
       local posing = actor:HasState('scenic_npc') and actor:GetStateData().door
-      if enable and not posing then
+      if enable and not posing and not actor.siege then
         npc:CapabilitiesAdd(DOOR_CAPABILITIES)
       else
         npc:CapabilitiesRemove(DOOR_CAPABILITIES)
