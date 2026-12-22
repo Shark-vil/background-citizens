@@ -23,6 +23,7 @@ local BLOCK_TIME = 5
 -- states the plan never interrupts: a surrendering actor keeps its enemies until the arrest ends
 local HOLD_STATES = {
   siege = true,
+  call_backup = true,
   calling_police = true,
   arrest_surrender = true,
   hold_door = true,
@@ -64,10 +65,15 @@ end
 function GOAPBrain:AvailableActions()
   local now = CurTime()
   local list, names = {}, {}
+  -- The fallback plan expires as soon as the first missing action is available again.
+  self.replan_at = nil
   for _, action in ipairs(self.actions) do
-    if (self.blocked[action.name] or 0) <= now then
+    local blocked_until = self.blocked[action.name]
+    if not blocked_until or blocked_until <= now then
       list[#list + 1] = action
       names[#names + 1] = action.name
+    elseif not self.replan_at or blocked_until < self.replan_at then
+      self.replan_at = blocked_until
     end
   end
   return list, table.concat(names, ',')
@@ -79,7 +85,8 @@ function GOAPBrain:MakePlan(ws)
   local best_plan, best_goal, best_priority = nil, nil, 0
   for goal_name, priority_of in pairs(self.priorities) do
     local goal = GOAP.goals[goal_name]
-    local priority = priority_of(ws)
+    local priority = 0
+    if not self.door_escape or goal_name == 'shelter' then priority = priority_of(ws) end
     if goal and priority > best_priority and not goal:IsSatisfied(ws) then
       local plan = GOAP.Plan(ws, goal, actions, actions_key)
       if plan and #plan ~= 0 then best_plan, best_goal, best_priority = plan, goal, priority end
@@ -90,7 +97,6 @@ end
 
 function GOAPBrain:Block(action)
   self.blocked[action.name] = CurTime() + BLOCK_TIME
-  self.replan_at = CurTime() + BLOCK_TIME -- the plan made without the action is replaced once it is free again
   self:ResetPlan()
 end
 
@@ -120,10 +126,16 @@ function GOAPBrain:Update()
     return FSMBrain.Update(self)
   end
 
-  if HOLD_STATES[state] then return FSMBrain.Update(self) end
+  -- Reaching cover breaks sight and calling backup can end the numerical disadvantage.
+  -- Let the state finish its timed action, then sense its effects on the first update after it exits.
+  if HOLD_STATES[state] or (state == 'take_cover' and bgNPC.ReachedCover(actor, actor:GetStateData())) then
+    self.sensed_state = state
+    return FSMBrain.Update(self)
+  end
   if not self.fighting then
     if not FIGHT_STATES[state] then
       if state ~= 'fear' and state ~= 'run_from_danger' then return FSMBrain.Update(self) end
+      if not self.priorities.shelter or (self.blocked.hold_door or 0) > CurTime() then return FSMBrain.Update(self) end
       self:Sense()
       if not GOAP.Has(self.ws, 'desperate') or not GOAP.Has(self.ws, 'can_hold_door') then return FSMBrain.Update(self) end
       self.door_escape = true -- borrowing the planner for shelter must not turn a flee reaction into an attack

@@ -383,6 +383,34 @@ bgNPC.Test.Add('pursuit.hidden_enemy_approach', function(check)
   actor.state = 'take_cover'
   w.states.take_cover.update(actor, nil, {})
   check(actor.state == 'defense', 'losing sight ends an existing cover pause')
+  actor.state = 'take_cover'
+  w.states.take_cover.update(actor, nil, {cover = Vector(100, 0, 0), give_up = w.now + 8})
+  check(actor.state == 'defense', 'losing sight on the way to cover ends the approach')
+end)
+
+bgNPC.Test.Add('pursuit.cover_arrival', function(check)
+  local w = World()
+  w.Load('brain/fsm/states/sv_take_cover.lua')
+  local actor, enemy = w.Actor(), w.Entity(600)
+  function actor.npc:SetAngles(angles) self.angles = angles end
+  actor:AddEnemy(enemy)
+  enemy.visible, actor.state = false, 'take_cover'
+  local data = {cover = Vector(45, 0, 0), give_up = w.now + 8}
+  w.states.take_cover.update(actor, nil, data)
+  check(actor.state == 'take_cover' and actor.body.stopped and data.hide_until == w.now + 3, 'a corner that hides the actor on arrival is successful cover')
+  w.now = w.now + 3.1
+  w.states.take_cover.update(actor, nil, data)
+  check(actor.state == 'defense' and actor.cover_until == w.now + 10, 'the completed crouch grants the fight interval')
+end)
+
+bgNPC.Test.Add('pursuit.cover_no_enemies', function(check)
+  local w = World()
+  w.Load('brain/fsm/states/sv_take_cover.lua')
+  local actor = w.Actor()
+  function actor:RandomState() return self.state end
+  actor.state = 'take_cover'
+  w.states.take_cover.update(actor, nil, {hide_until = w.now + 3})
+  check(actor.state == 'none', 'without enemies or a random state a crouching actor still leaves cover')
 end)
 
 bgNPC.Test.Add('pursuit.hidden_group_approach', function(check)

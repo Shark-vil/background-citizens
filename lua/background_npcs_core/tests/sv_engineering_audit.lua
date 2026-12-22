@@ -486,6 +486,108 @@ bgNPC.Test.Add('audit.regeneration', function(check)
   check(npc.hp == 10, 'regeneration never reduces health above its configured ceiling')
 end)
 
+-- Drive the real planner and brain with a controllable clock, facts and state transitions.
+local function PlanningWorld(set)
+  local w = World()
+  w.bgNPC.States = {
+    Register = function() end,
+    Call = function() end
+  }
+
+  w.Load('nav/sh_astar.lua')
+  w.Load('brain/sv_brain.lua')
+  w.Load('brain/fsm/sv_fsm_brain.lua')
+  w.Load('brain/fsm/states/sv_take_cover.lua')
+  w.Load('brain/goap/sv_goap.lua')
+  w.Load('brain/goap/sv_goap_actions.lua')
+  w.Load('brain/goap/sv_goap_brain.lua')
+
+  local actor = {
+    state = 'defense',
+    state_data = {},
+    data = {
+      goap_set = set,
+      at_damage = {defense = 1, fear = 1}
+    }
+  }
+
+  function actor:HasNoEnemies() return false end
+  function actor:GetState() return self.state end
+  function actor:GetStateData() return self.state_data end
+  function actor:EqualStateGroup() return false end
+  function actor:SetState(state)
+    if state ~= self.refused then self.state = state end
+  end
+
+  w.now = 100
+  w.facts = {has_enemy = true, armed = true, is_police = set == 'police'}
+  local goap = w.bgNPC.GOAP
+  function goap.Sense()
+    local _, value = goap.Condition(w.facts)
+    return value
+  end
+
+  actor.brain = w.bgNPC.GOAPBrain(actor)
+  return w, actor, actor.brain
+end
+
+bgNPC.Test.Add('audit.goap_failed_shelter', function(check)
+  local w, actor, brain = PlanningWorld('citizen')
+  w.facts.desperate, w.facts.can_hold_door = true, true
+  actor.state, actor.refused = 'fear', 'hold_door'
+  brain:Update()
+  check(brain.blocked.hold_door == 105, 'the door became unavailable during entry')
+  actor.refused = nil
+  for i = 1, 4 do
+    w.now = 100 + i
+    brain:Update()
+    check(actor.state == 'fear', 'a failed shelter attempt must not turn a fleeing citizen into an attacker')
+  end
+
+  w.now = 105
+  brain:Update()
+  check(actor.state == 'hold_door', 'the fleeing actor can try shelter again after the block')
+end)
+
+bgNPC.Test.Add('audit.goap_overlapping_blocks', function(check)
+  local w, actor, brain = PlanningWorld('police')
+  local actions = w.bgNPC.GOAP.actions
+  w.facts.enemy_visible, w.facts.enemy_armed, w.facts.can_siege = true, true, true
+  brain:Block(actions.take_cover)
+  w.now = 103
+  brain:Block(actions.siege)
+  brain:Update()
+  check(actor.state == 'defense', 'the officer can still attack while both actions are blocked')
+  w.now = 105
+  brain:Update()
+  check(actor.state == 'take_cover', 'a second failure must not extend the first action block')
+  w.now = 108
+  brain:Update()
+  check(actor.state == 'siege', 'an officer still approaching cover can switch to a newly available assault')
+end)
+
+bgNPC.Test.Add('audit.goap_committed_actions', function(check)
+  local w, actor, brain = PlanningWorld('police')
+  w.facts.enemy_visible, w.facts.enemy_armed = true, true
+  brain:Update()
+  check(actor.state == 'take_cover', 'the officer heads for cover')
+  actor.state_data.hide_until = 103
+  w.now, w.facts.enemy_visible = 101, false
+  brain:Update()
+  check(actor.state == 'take_cover', 'breaking line of sight at cover must not cut the crouch short')
+
+  w.now, actor.state = 103, 'defense'
+  w.facts.in_cover, w.facts.outnumbered = true, true
+  brain:Update()
+  check(actor.state == 'call_backup', 'the officer radios from cover')
+  w.now, w.facts.outnumbered = 104, false
+  brain:Update()
+  check(actor.state == 'call_backup', 'reinforcements arriving must not cut off the radio call')
+  actor.state = 'knocked_down'
+  brain:Update()
+  check(actor.state == 'knocked_down', 'the planner respects a forced interruption')
+end)
+
 bgNPC.Test.Add('audit.goap_multi_effects', function(check)
   local w = World()
   w.Load('nav/sh_astar.lua')
