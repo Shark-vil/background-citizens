@@ -28,11 +28,14 @@ bgNPC.Test.Add('scenic.playback_after_npc_freeze', function(check)
   local npc = {
     SetSchedule = function() end,
     IsCurrentSchedule = function() return true end,
+    GetSequence = function() return 7 end,
+    GetCycle = function() return 0.4 end,
     GetPlaybackRate = function() return rate end,
     SetPlaybackRate = function(_, value) rate = value end,
   }
   local actor = {
     is_animated = true,
+    anim_sequence = 7,
     IsAlive = function() return true end,
     GetNPC = function() return npc end,
     HasState = function(_, name) return state == name end,
@@ -51,7 +54,11 @@ bgNPC.Test.Add('scenic.playback_after_npc_freeze', function(check)
   rate = 0.5
   think()
   check(rate == 0.5, 'an already playing scene keeps its speed')
-  state, rate = 'none', 0
+  state, rate = 'take_cover', 0
   think()
-  check(rate == 0, 'the scene-specific recovery leaves other states alone')
+  check(rate == 1, 'the same engine freeze must not stall a scripted crouch outside a scene')
+  state, rate = 'none', 0
+  actor.anim_sequence = nil
+  think()
+  check(rate == 0, 'without a static sequence to play the controller must leave the NPC paused')
 end)
