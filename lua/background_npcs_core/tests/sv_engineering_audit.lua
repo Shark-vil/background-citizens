@@ -345,11 +345,13 @@ bgNPC.Test.Add('audit.recurring_services', function(check)
   local neighbor = {isBgnActor = true, BGN_ACTOR_OBJECT = blocker, GetPos = function() return Vector(32, 0, 0) end}
   w.bgNPC.Util.IsDoor = function() return false end
   w.ents.FindInSphere = function() return {neighbor} end
-  npc.IsBGNNextBot, npc.group = true, COLLISION_GROUP_PLAYER
+  -- The standalone LuaJIT harness does not define the engine's player group.
+  w.COLLISION_GROUP_PLAYER = COLLISION_GROUP_PLAYER or 5
+  npc.IsBGNNextBot, npc.group = true, w.COLLISION_GROUP_PLAYER
   w.walking = true
   w.Resume(door)
   w.Resume(door)
-  check(npc.group == COLLISION_GROUP_PLAYER, 'normal approach keeps the NextBot group')
+  check(npc.group == w.COLLISION_GROUP_PLAYER, 'normal approach keeps the NextBot group')
   w.now = w.now + 2
   w.Resume(door)
   w.Resume(door)
@@ -357,7 +359,7 @@ bgNPC.Test.Add('audit.recurring_services', function(check)
   w.walking, w.now = false, w.now + 3
   w.Resume(door)
   w.Resume(door)
-  check(npc.group == COLLISION_GROUP_PLAYER, 'temporary crowd pass expires')
+  check(npc.group == w.COLLISION_GROUP_PLAYER, 'temporary crowd pass expires')
   w.Resume(voice)
   w.now = 100
   w.Resume(voice)

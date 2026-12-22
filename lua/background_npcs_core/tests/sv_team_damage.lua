@@ -30,6 +30,11 @@ local function World()
       return self.amount
     end
 
+    -- TakeVehicleDamage creates a fresh DamageInfo with no damage flags.
+    function damage:IsDamageType()
+      return false
+    end
+
     function damage:SetAttacker(value)
       self.attacker = value
     end

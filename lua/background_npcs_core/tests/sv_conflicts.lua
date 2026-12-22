@@ -298,6 +298,7 @@ local function World()
   function env.Damage(attacker, amount, kind, inflictor)
     return {
       GetAttacker = function() return attacker end,
+      SetAttacker = function(_, value) attacker = value end,
       GetInflictor = function() return inflictor or attacker end,
       IsDamageType = function(_, flag) return kind == flag end,
       GetDamage = function() return amount or 1 end
@@ -346,25 +347,7 @@ bgNPC.Test.Add('conflicts.payload_owner_before_reaction', function(check)
 
       local payload = w.Entity()
       payload.bgn_siege_owner = officer.npc
-      local damage = {
-        attacker = inflictor_only and NULL or payload
-      }
-
-      function damage:GetAttacker()
-        return self.attacker
-      end
-
-      function damage:SetAttacker(ent)
-        self.attacker = ent
-      end
-
-      function damage:GetInflictor()
-        return payload
-      end
-
-      function damage:GetDamage()
-        return 10
-      end
+      local damage = w.Damage(inflictor_only and NULL or payload, 10, DMG_SLASH, payload)
 
       local owner = w.hooks.EntityTakeDamage.BGN_SiegeOwner
       local reaction = w.hooks.EntityTakeDamage.BGN_ActorTakeDamageEvent

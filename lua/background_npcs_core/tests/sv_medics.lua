@@ -15,7 +15,8 @@ local function World()
   end
 
   w.hook = {
-    Add = function(event, id, fn) hooks[event .. ':' .. id] = fn end
+    Add = function(event, id, fn) hooks[event .. ':' .. id] = fn end,
+    Remove = function(event, id) hooks[event .. ':' .. id] = nil end
   }
 
   w.hooks = hooks
@@ -82,6 +83,7 @@ local function World()
       Receive = function() end
     },
     Config = {
+      GetActor = function() return {spawn_danger = 'medics'} end,
       IsTypeActive = function() return true end
     },
     Actors = {
@@ -109,6 +111,7 @@ local function World()
     }
   }
 
+  setfenv(assert(CompileFile('background_npcs_core/systems/sv_spawn_danger.lua')), w)()
   setfenv(assert(CompileFile('background_npcs_core/systems/sv_medics.lua')), w)()
   -- @return boolean a call was created for the victim
   w.Kill = function(victim)
