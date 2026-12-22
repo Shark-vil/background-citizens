@@ -276,7 +276,7 @@ timer.Create('BGN_ArrestCompliance', .25, 0, function()
   end
 
   for _, target in ipairs(targets) do
-    if not IsValid(target) or target:Health() <= 0 then
+    if not bgNPC.Util.IsLivingEntity(target) then
       ASSET:RemoveTarget(target)
       arrest_targets[target] = nil
     else

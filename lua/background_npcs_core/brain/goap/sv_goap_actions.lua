@@ -62,7 +62,7 @@ GOAP.sensors = {
     if actor.enemies_count < 2 or not actor:HasTeam('police') then return false end
     local pos, enemies, officers = npc:GetPos(), 0, 0
     for _, enemy in ipairs(actor.enemies) do
-      if IsValid(enemy) and enemy:Health() > 0 and enemy:GetPos():DistToSqr(pos) < OUTNUMBERED_DIST_SQR then enemies = enemies + 1 end
+      if bgNPC.Util.IsLivingEntity(enemy) and enemy:GetPos():DistToSqr(pos) < OUTNUMBERED_DIST_SQR then enemies = enemies + 1 end
     end
 
     if enemies < 2 then return false end

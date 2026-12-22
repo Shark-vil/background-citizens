@@ -87,10 +87,11 @@ end
 
 timer.Create('BGN_Negotiation', 0.5, 0, Tick)
 -- Any kill by the negotiated player breaks the talks.
-hook.Add('PostEntityTakeDamage', 'BGN_Negotiation', function(ent, damage)
+hook.Add('PostEntityTakeDamage', 'BGN_Negotiation', function(ent, damage, took)
+  if not took then return end
   local attacker = bgNPC.Combat.ResolveVehicleAttacker(damage:GetAttacker(), damage:GetInflictor())
   local talk = IsValid(attacker) and talks[attacker]
-  if talk and ent ~= attacker and ent:Health() <= 0 and (ent:IsNPC() or ent:IsNextBot() or ent:IsPlayer()) then talk.failed = true end
+  if talk and ent ~= attacker and (ent:IsNPC() or ent:IsNextBot() or ent:IsPlayer()) and not bgNPC.Util.IsLivingEntity(ent) then talk.failed = true end
 end)
 
 local function Reset(target)

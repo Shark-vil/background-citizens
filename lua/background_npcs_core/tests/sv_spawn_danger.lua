@@ -8,15 +8,15 @@ bgNPC.Test.Add('spawner.danger_groups', function(check)
   world.CurTime = function() return now end
   world.IsValid = function(ent) return ent ~= nil and ent.valid end
   world.bgNPC = {
-    Table = bgNPC.Table,
     Combat = {
       ResolveVehicleAttacker = function(attacker) return attacker end,
     },
   }
 
+  setfenv(assert(CompileFile('background_npcs_core/core/sh_util.lua')), world)()
   setfenv(assert(CompileFile('background_npcs_core/systems/sv_spawn_danger.lua')), world)()
   local npc = {valid = true, GetPos = function() return Vector() end}
-  local killer = {valid = true, Health = function() return 100 end}
+  local killer = {valid = true, IsPlayer = function() return false end, Health = function() return 100 end}
   local function kill(data, attacker)
     hooks.BGN_OnKilledActor({
       GetNPC = function() return npc end,
@@ -50,4 +50,15 @@ bgNPC.Test.Add('spawner.danger_groups', function(check)
   kill(ranger)
   hooks.PostCleanupMap()
   check(not blocked(scout, Vector()), 'map cleanup clears active areas')
+
+  local player = {valid = true, alive = true, hp = 100}
+  function player:IsPlayer() return true end
+  function player:Alive() return self.alive end
+  function player:Health() return self.hp end
+  kill(bandit, player)
+  player.hp = 0
+  check(blocked(bandit, Vector()), 'zero HP alone does not clear a living attacker')
+  kill(ranger, player)
+  player.alive, player.hp = false, 100
+  check(not blocked(scout, Vector()), 'an area created at zero HP still tracks attacker death')
 end)

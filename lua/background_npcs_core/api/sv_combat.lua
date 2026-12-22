@@ -99,7 +99,7 @@ function Combat.IsInCombatRadius(actor)
   if not actor or not actor:IsAlive() or not Combat.IsFighting(actor:GetNPC()) then return false end
   local origin = actor:GetPos()
   for _, enemy in ipairs(actor.enemies) do
-    if IsValid(enemy) and enemy:Health() > 0 and origin:DistToSqr(enemy:GetPos()) <= COMBAT_RADIUS ^ 2 then return true end
+    if Util.IsLivingEntity(enemy) and origin:DistToSqr(enemy:GetPos()) <= COMBAT_RADIUS ^ 2 then return true end
   end
   return false
 end

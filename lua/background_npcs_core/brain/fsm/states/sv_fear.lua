@@ -2,7 +2,7 @@
 local function update_state(actor)
   if not actor or not actor:IsAlive() then return end
   local enemy = actor:GetNearEnemy()
-  if not IsValid(enemy) or enemy:Health() <= 0 then return end
+  if not bgNPC.Util.IsLivingEntity(enemy) then return end
   local npc = actor:GetNPC()
   local data = actor:GetStateData()
   data.call_for_help = data.call_for_help or CurTime() + math.random(25, 40)

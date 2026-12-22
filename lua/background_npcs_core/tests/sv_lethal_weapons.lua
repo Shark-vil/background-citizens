@@ -66,7 +66,6 @@ local function World(raw)
     Util = {},
     Modules = {Get = function() return {HasWanted = function() return false end} end},
     Statistics = {GetSum = function() return 0 end, Reset = function() end},
-    Table = {HasValue = function(values, value) return table.HasValue(values, value) end},
     cfg = {melee_weapons = {'weapon_stunstick', 'weapon_crowbar'}},
     Combat = {},
     Actors = {
@@ -88,6 +87,7 @@ local function World(raw)
     setfenv(assert(CompileFile('background_npcs_core/' .. path)), w)()
   end
 
+  Load('core/sh_util.lua')
   Load('api/sv_combat.lua')
   Load('api/sv_police_force.lua')
   Load('config/sh_shot_sound.lua')

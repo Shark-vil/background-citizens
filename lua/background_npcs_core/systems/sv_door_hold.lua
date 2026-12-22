@@ -94,12 +94,12 @@ end
 
 Doors.Floor = Floor
 function Doors.Desperate(actor, enemy)
-  if not IsValid(enemy) or enemy:Health() <= 0 or actor:InVehicle() or not actor.mechanics.states_controller then return false end
+  if not bgNPC.Util.IsLivingEntity(enemy) or actor:InVehicle() or not actor.mechanics.states_controller then return false end
   if actor:GetHealth() < actor:GetMaxHealth() * 0.35 then return true end
   if not actor.weapon and bgNPC.GOAP.sensors.enemy_armed(actor, actor:GetNPC(), enemy) then return true end
   local enemies, allies, pos = 0, 1, actor:GetPos()
   for _, ent in ipairs(actor.enemies) do
-    if IsValid(ent) and ent:Health() > 0 and ent:GetPos():DistToSqr(pos) < 1000 ^ 2 then enemies = enemies + 1 end
+    if bgNPC.Util.IsLivingEntity(ent) and ent:GetPos():DistToSqr(pos) < 1000 ^ 2 then enemies = enemies + 1 end
   end
 
   if enemies < 2 then return false end

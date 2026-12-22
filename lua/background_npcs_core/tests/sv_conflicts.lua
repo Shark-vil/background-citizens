@@ -98,11 +98,7 @@ local function World()
     Vision = {
       HasLineOfSight = function(_, ent) return env.seen and ent.visible ~= false end
     },
-    Util = {
-      IsInView = function() return env.in_view end,
-      CanSeeEntity = function() return env.seen end,
-      Log = function() end
-    },
+    Util = {Log = function() end},
     Statistics = {
       GetSum = function(ent) return ent.kills or 0 end,
       Reset = function(ent) ent.kills = nil end
@@ -120,7 +116,6 @@ local function World()
     Register = function(name, _, state) env.states[name] = state end
   }
 
-  env.bgNPC.Util.Chance = function() return false end
   local wanted = {}
   modules.wanted = {
     AddWanted = function(_, ent) wanted[ent] = true end,
@@ -142,6 +137,11 @@ local function World()
     local chunk = assert(CompileFile('background_npcs_core/' .. path))
     setfenv(chunk, env)()
   end
+
+  env.Load('core/sh_util.lua')
+  env.bgNPC.Util.IsInView = function() return env.in_view end
+  env.bgNPC.Util.CanSeeEntity = function() return env.seen end
+  env.bgNPC.Util.Chance = function() return false end
 
   function env.Entity(kind)
     local ent = {
@@ -169,6 +169,10 @@ local function World()
 
     function ent:Health()
       return self.health
+    end
+
+    function ent:Alive()
+      return self.health > 0
     end
 
     function ent:GetMaxHealth()

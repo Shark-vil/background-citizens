@@ -60,7 +60,7 @@ function Actor:RecalculationTargets()
   self.targets_count = #self.targets
   for i = self.targets_count, 1, -1 do
     local target = self.targets[i]
-    if not IsValid(target) or (target:IsPlayer() and target:Health() <= 0) then self:RemoveTarget(nil, i) end
+    if not IsValid(target) or (target:IsPlayer() and not target:Alive()) then self:RemoveTarget(nil, i) end
   end
   return self.targets
 end

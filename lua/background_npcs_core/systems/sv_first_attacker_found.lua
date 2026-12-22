@@ -4,7 +4,7 @@ local first_attackers = {}
 local FORGET_TIME = 60
 function ASSET:RecordDamage(attacker, target)
   if not bgNPC.Combat.IsAttacker(attacker) or not bgNPC.Combat.IsAttacker(target) or attacker == target or bgNPC.Combat.IsIgnored(attacker) then return end
-  if attacker:Health() <= 0 or target:Health() <= 0 then return end
+  if not bgNPC.Util.IsLivingEntity(attacker) or not bgNPC.Util.IsLivingEntity(target) then return end
   local a, t = hook.Run('BGN_Module_FirstAttackerValidator', attacker, target)
   if IsValid(a) then attacker = a end
   if IsValid(t) then target = t end
@@ -38,7 +38,7 @@ function ASSET:ClearDeath()
   local now = CurTime()
   for i = #first_attackers, 1, -1 do
     local data = first_attackers[i]
-    if not IsValid(data.attacker) or not IsValid(data.victim) or data.attacker:Health() <= 0 or data.victim:Health() <= 0 then
+    if not bgNPC.Util.IsLivingEntity(data.attacker) or not bgNPC.Util.IsLivingEntity(data.victim) then
       table.remove(first_attackers, i)
     else
       if bgNPC.Vision.HasLineOfSight(data.attacker, data.victim, 'conflict') or bgNPC.Vision.HasLineOfSight(data.victim, data.attacker, 'conflict') then data.last_contact = now end

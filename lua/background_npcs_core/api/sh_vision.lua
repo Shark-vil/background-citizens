@@ -52,7 +52,7 @@ end
 function Vision.NPCCanSeePos(ent, pos, fov)
   Assert.Arg(2, pos, 'vector', 'bgNPC.Vision.NPCCanSeePos')
   Assert.Arg(3, fov, 'number|nil', 'bgNPC.Vision.NPCCanSeePos')
-  if not IsValid(ent) or ent:Health() <= 0 then return false end
+  if not bgNPC.Util.IsLivingEntity(ent) then return false end
   if not ent:IsNPC() then return true end
   local direction = pos - ent:GetShootPos()
   local length = direction:Length()

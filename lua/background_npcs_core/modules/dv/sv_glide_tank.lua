@@ -43,7 +43,7 @@ timer.Create('BGN_GlideTankControl', interval, 0, function()
     local actor, ai = provider:GetDriver(), provider:GetVehicleAI()
     if not actor or actor.hold_fire or tank:WaterLevel() >= 2 or tank:GetChassisHealth() <= 0 then continue end
     local enemy = ai.EnemyTarget
-    if not IsValid(enemy) or enemy:Health() <= 0 then continue end
+    if not bgNPC.Util.IsLivingEntity(enemy) then continue end
     local origin = tank:GetTurretOrigin()
     aim.pos = enemy:WorldSpaceCenter()
     if origin:DistToSqr(aim.pos) > 1600 ^ 2 then continue end

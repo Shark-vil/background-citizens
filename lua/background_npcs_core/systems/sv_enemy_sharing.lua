@@ -36,7 +36,7 @@ local function Share(source)
     if source.traffic_offenders and source.traffic_offenders[enemy] then continue end
     if IsValid(enemy) and enemy.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(enemy) then continue end
     -- Police and gangs share known threats even before the enemy attacks again.
-    if IsValid(enemy) and enemy:Health() > 0 and not source:HasTeam(enemy) and (gang or source:HasTeam('police') or bgNPC.Combat.IsFighting(enemy)) then enemies[#enemies + 1] = enemy end
+    if bgNPC.Util.IsLivingEntity(enemy) and not source:HasTeam(enemy) and (gang or source:HasTeam('police') or bgNPC.Combat.IsFighting(enemy)) then enemies[#enemies + 1] = enemy end
   end
 
   if #enemies == 0 then return end
@@ -96,7 +96,7 @@ local function Witness(scared)
     if observer ~= scared and observer:IsAlive() and not observer:InVehicle() and observer:EqualStateGroup('calm') and observer:HasTeam(scared) and bgNPC.Vision.HasLineOfSight(npc, scared_npc, 'share') then
       for i = 1, scared.enemies_count do
         local enemy = scared.enemies[i]
-        if IsValid(enemy) and enemy:Health() > 0 and not observer:HasEnemy(enemy) and not observer:HasTeam(enemy) and npc:GetPos():DistToSqr(enemy:GetPos()) <= RADIUS ^ 2 and bgNPC.Vision.HasLineOfSight(npc, enemy, 'share') then
+        if bgNPC.Util.IsLivingEntity(enemy) and not observer:HasEnemy(enemy) and not observer:HasTeam(enemy) and npc:GetPos():DistToSqr(enemy:GetPos()) <= RADIUS ^ 2 and bgNPC.Vision.HasLineOfSight(npc, enemy, 'share') then
           Warn(observer, enemy, scared_npc)
           if not observer:EqualStateGroup('calm') then break end
         end

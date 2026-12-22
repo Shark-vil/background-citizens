@@ -62,7 +62,7 @@ local function OpeningAllowed(actor, portal)
 end
 
 function Siege.CanStart(actor, enemy)
-  if actor.siege or actor.hold_fire or actor:InVehicle() or not actor.weapon or not IsValid(enemy) or enemy:Health() <= 0 or (cooldown[enemy] or 0) > CurTime() or not Siege.Equipment(actor) or not Sequence(actor, WAIT) then return end
+  if actor.siege or actor.hold_fire or actor:InVehicle() or not actor.weapon or not bgNPC.Util.IsLivingEntity(enemy) or (cooldown[enemy] or 0) > CurTime() or not Siege.Equipment(actor) or not Sequence(actor, WAIT) then return end
   local known = actor.enemy_last_position and actor.enemy_last_position[enemy]
   if not known or CurTime() - (actor.enemy_last_seen and actor.enemy_last_seen[enemy] or 0) > 30 then return end
   local portal = Siege.Find(enemy, known)
@@ -203,7 +203,7 @@ end
 function Siege.Finish(entry)
   if entry.finished then return end
   entry.finished = true
-  local dead = not IsValid(entry.enemy) or entry.enemy:Health() <= 0
+  local dead = not bgNPC.Util.IsLivingEntity(entry.enemy)
   Siege.Say(entry.operator, dead and 'police_siege_clear' or entry.cancelled and 'police_siege_abort' or 'police_siege_withdraw')
   entries[entry.portal.key] = nil
   cooldown[entry.enemy] = CurTime() + 60
@@ -412,7 +412,7 @@ local function Update()
   for _, entry in pairs(entries) do
     local enemy, operator = entry.enemy, entry.operator
     local area = IsValid(enemy) and Siege.Area(enemy:GetPos())
-    if entry.cancelled or not IsValid(enemy) or enemy:Health() <= 0 or not operator:IsAlive() or not operator:HasState('siege') or not operator:HasEnemy(enemy) or not area or not entry.portal.pocket[area:GetID()] or CurTime() > entry.expires then
+    if entry.cancelled or not bgNPC.Util.IsLivingEntity(enemy) or not operator:IsAlive() or not operator:HasState('siege') or not operator:HasEnemy(enemy) or not area or not entry.portal.pocket[area:GetID()] or CurTime() > entry.expires then
       Siege.Finish(entry)
     else
       local candidates = {}

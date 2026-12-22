@@ -48,7 +48,7 @@ bgNPC.States.Register('police_car_breakin', 'guarded', {
     actor:RemoveTarget(data.target)
     for _, enemy in ipairs(data.enemies or {}) do
       -- an arrested player died silently (KillSilent may leave health above 0)
-      if IsValid(enemy) and enemy:Health() > 0 and not (enemy:IsPlayer() and not enemy:Alive()) then actor:AddEnemy(enemy) end
+      if bgNPC.Util.IsLivingEntity(enemy) then actor:AddEnemy(enemy) end
     end
 
     actor:WalkToTarget(nil)

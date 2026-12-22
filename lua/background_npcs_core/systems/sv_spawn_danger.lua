@@ -23,7 +23,7 @@ local function GetDuration(group)
 end
 
 local function IsExpired(area, now)
-  return area.expires <= now or (area.attacker and (not IsValid(area.attacker) or area.attacker:Health() <= 0))
+  return area.expires <= now or (area.attacker and not bgNPC.Util.IsLivingEntity(area.attacker))
 end
 
 -- Used by the spawn veto and medic dispatch with the actor's resolved config.
@@ -82,7 +82,7 @@ hook.Add('BGN_OnKilledActor', 'BGN_SpawnDanger', function(actor, attacker)
     group = group,
     pos = npc:GetPos(),
     expires = CurTime() + duration,
-    attacker = IsValid(attacker) and attacker ~= npc and attacker:Health() > 0 and attacker or nil,
+    attacker = attacker ~= npc and bgNPC.Util.IsLivingEntity(attacker) and attacker or nil,
   }
 end)
 

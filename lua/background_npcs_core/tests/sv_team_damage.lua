@@ -189,6 +189,10 @@ local function World()
       return self.health
     end
 
+    function ent:Alive()
+      return self.health > 0
+    end
+
     function ent:GetMaxHealth()
       return 100
     end
@@ -498,8 +502,17 @@ bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
   check(wanted:GetWanted(suspect) == record, 'sighting a living player at zero HP renews wanted')
   officer:EnemiesRecalculate()
   check(officer:GetEnemy() == suspect, 'a living player at zero HP remains a pursuit target')
+  officer.npc.bgn_last_attack = w.now
+  check(w.bgNPC.Combat.IsInCombatRadius(officer), 'a nearby living suspect counts for combat')
+  local conflict = w.modules.first_attacker
+  conflict:RecordDamage(suspect, officer.npc)
+  check(conflict:IsFirstAttacker(suspect, officer.npc), 'a living suspect can initiate a conflict')
 
   suspect.alive = false
+  suspect.health = 100
+  check(not w.bgNPC.Combat.IsInCombatRadius(officer), 'positive health after death does not sustain combat')
+  conflict:ClearDeath()
+  check(not conflict:IsFirstAttacker(suspect, officer.npc), 'death ends the conflict even with health remaining')
   wanted:ClearDeath()
   officer:EnemiesRecalculate()
   check(not wanted:HasWanted(suspect) and not officer:HasEnemy(suspect), 'death clears wanted and pursuit')

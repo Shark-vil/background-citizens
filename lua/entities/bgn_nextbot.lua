@@ -635,7 +635,8 @@ function ENT:UpdateCombat()
   if actor and (actor.siege or actor.hold_fire) then return end
   if self.alert ~= 'combat' or not stats or stats.carry or not IsValid(enemy) or not IsValid(self.weapon) then return end
   -- a player in a car: the enemy is the car (RedirectEnemyToVehicle), which mostly has no health of its own
-  if (enemy:Health() <= 0 and not enemy:IsVehicle() and not enemy.IsSimfphyscar) or self.sequence_lock then return end
+  if self.sequence_lock then return end
+  if not bgNPC.Util.IsLivingEntity(enemy) and not enemy:IsVehicle() and not enemy.IsSimfphyscar then return end
   local dist_sqr = self:GetPos():DistToSqr(enemy:GetPos())
   if dist_sqr > stats.range * stats.range then return end
   self.enemy_visible = self:CanSeeEnemy(enemy)

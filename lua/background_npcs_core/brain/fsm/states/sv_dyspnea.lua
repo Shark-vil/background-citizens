@@ -25,7 +25,7 @@ bgNPC.States.Register('dyspnea_danger', 'danger', {
       data.isAnimationPlayed = true
     end
 
-    if not IsValid(enemy) or enemy:Health() <= 0 then
+    if not bgNPC.Util.IsLivingEntity(enemy) then
       actor:RandomState()
       return
     end

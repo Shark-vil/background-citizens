@@ -27,7 +27,7 @@ bgNPC.States.Register('hold_door', 'danger', {
   end,
   update = function(actor, _, data)
     local spot, now = data.spot, CurTime()
-    if not IsValid(spot.door) or not IsValid(spot.enemy) or spot.enemy:Health() <= 0 or actor:HasNoEnemies() or now > data.until_time then
+    if not IsValid(spot.door) or not bgNPC.Util.IsLivingEntity(spot.enemy) or actor:HasNoEnemies() or now > data.until_time then
       Leave(actor)
       return
     end

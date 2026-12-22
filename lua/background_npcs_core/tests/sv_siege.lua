@@ -78,6 +78,7 @@ local function World()
     return area
   end
 
+  env.Load('core/sh_util.lua')
   env.Load('systems/siege/sv_portals.lua')
   return env
 end
@@ -202,7 +203,9 @@ bgNPC.Test.Add('siege.reservation_and_wait', function(check)
   w.bgNPC.Siege.Find = function() return portal end
   local enemy = {
     valid = true,
-    Health = function() return 100 end,
+    IsPlayer = function() return true end,
+    Alive = function(self) return not self.dead end,
+    Health = function(self) return self.hp or 100 end,
     GetPos = function() return inside.pos end
   }
 
@@ -285,6 +288,11 @@ bgNPC.Test.Add('siege.reservation_and_wait', function(check)
   check(w.bgNPC.Siege.CanStart(actor, enemy) == nil, 'an officer holding negotiation fire cannot initiate a siege')
   actor.hold_fire = nil
   check(w.bgNPC.Siege.CanStart(actor, enemy) == portal, 'a remembered enemy behind the doorway enables the tactic')
+  enemy.dead = true
+  check(not w.bgNPC.Siege.CanStart(actor, enemy), 'a dead player with residual HP cannot start an assault')
+  enemy.dead, enemy.hp = false, 0
+  check(w.bgNPC.Siege.CanStart(actor, enemy) == portal, 'a living player with zero HP remains a valid target')
+  enemy.hp = 100
   local entry, member = w.bgNPC.Siege.Start(actor)
   check(entry and member and entry.near_count == 1, 'the operator reserves its entrance and position')
   check(member and member.slot.y == 0, 'a narrow corridor uses the center line instead of failing side placement')

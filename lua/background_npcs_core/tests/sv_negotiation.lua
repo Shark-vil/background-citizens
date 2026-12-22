@@ -11,7 +11,9 @@ local function World()
   w.CurTime = function() return w.now end
   w.IsValid = function(ent) return istable(ent) and ent.valid == true end
   w.hook = {
-    Add = function() end
+    Add = function(event, _, fn)
+      if event == 'PostEntityTakeDamage' then w.Damage = fn end
+    end
   }
 
   w.timer = {
@@ -96,6 +98,7 @@ local function World()
 
   w.Actor = Actor
   w.Tick = function() tick() end
+  setfenv(assert(CompileFile('background_npcs_core/core/sh_util.lua')), w)()
   setfenv(assert(CompileFile('background_npcs_core/systems/sv_negotiation.lua')), w)()
   return w
 end
@@ -148,4 +151,37 @@ bgNPC.Test.Add('negotiation.shield_and_timeout', function(check)
   w.now = 250
   w.Tick()
   check(officer.hold_fire, 'the block ends by itself')
+end)
+
+bgNPC.Test.Add('negotiation.player_death', function(check)
+  local w = World()
+  local officer, hostage = w.Actor(0, true, 'defense'), w.Actor(400, false, 'fear')
+  local suspect = {
+    valid = true,
+    IsPlayer = function() return true end,
+    Alive = function() return true end,
+    GetPos = function() return Vector(500, 0, 0) end
+  }
+  officer.enemy, w.blocker = suspect, hostage:GetNPC()
+  local victim = {
+    valid = true, alive = true, hp = 0,
+    IsPlayer = function() return true end,
+    IsNPC = function() return false end,
+    IsNextBot = function() return false end,
+    Alive = function(self) return self.alive end,
+    Health = function(self) return self.hp end
+  }
+  local damage = {GetAttacker = function() return suspect end, GetInflictor = function() return suspect end}
+  w.Tick()
+  w.Damage(victim, damage, true)
+  w.Tick()
+  check(officer.hold_fire and #w.said == 1, 'a surviving player at zero HP does not end negotiations')
+  victim.alive, victim.hp = false, 100
+  w.Damage(victim, damage, false)
+  w.Tick()
+  check(officer.hold_fire and #w.said == 1, 'a rejected hit did not kill the victim')
+  w.Damage(victim, damage, true)
+  w.Tick()
+  w.Tick()
+  check(not officer.hold_fire and w.said[2] == 'police_negotiate_failed', 'a kill ends negotiations regardless of residual HP')
 end)
