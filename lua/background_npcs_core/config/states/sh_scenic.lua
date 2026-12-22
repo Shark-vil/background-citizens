@@ -106,6 +106,7 @@ bgNPC.cfg.scenic = {
     place = 'floor',
     weight = 5,
     ttl = 420,
+    atomic = true,
     members = {
       {
         type = 'citizen',
@@ -114,7 +115,8 @@ bgNPC.cfg.scenic = {
       {
         type = 'medic',
         seq = 'd1_town05_Jacobs_Heal',
-        pos = V(0, -28),
+        -- Kneel on the patient's right, facing the torso behind the wounded pose's origin.
+        pos = V(-10, 23),
         yaw = 90
       },
     },
@@ -263,10 +265,11 @@ bgNPC.cfg.scenic = {
     place = 'floor',
     weight = 6,
     ttl = 420,
+    atomic = true,
     members = {
       {
         type = 'citizen',
-        seq = 'arrestidle'
+        seq = {'arrestidle', 'arrestcurious'}
       },
       {
         type = 'police',
@@ -280,10 +283,11 @@ bgNPC.cfg.scenic = {
     place = 'floor',
     weight = 6,
     ttl = 420,
+    atomic = true,
     members = {
       {
         type = 'citizen',
-        seq = {'arrestcurious', 'scaredidle', 'idle_subtle'},
+        seq = {'scaredidle', 'idle_subtle'},
         yaw = 180
       },
       {

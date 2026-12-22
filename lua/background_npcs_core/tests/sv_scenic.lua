@@ -189,10 +189,35 @@ bgNPC.Test.Add('scenic.pending_reactions', function(check)
   check(item.removed and actor.removed, 'an unsupported idle actor is still cleaned up')
 end)
 
+bgNPC.Test.Add('scenic.paired_poses', function(check)
+  for _, name in ipairs({'healing', 'interrogation', 'arrest_ground', 'arrest_wall', 'couch_couple'}) do
+    check(bgNPC.cfg.scenic[name].atomic, name .. ' needs both actors to start their poses')
+  end
+end)
+
+bgNPC.Test.Add('scenic.healing_position', function(check)
+  local scenic = SceneWorld().bgNPC.Scenic
+  for _, yaw in ipairs({0, 90, 180, 270}) do
+    local spot = {pos = Vector(100, 100, 0), ang = Angle(0, yaw, 0)}
+    local plan = scenic.Plan(bgNPC.cfg.scenic.healing, spot, true)
+    local patient, medic = unpack(plan.members)
+    -- On the stock clips the torso is behind the patient's origin and the hands reach forward.
+    local torso = patient.pos - patient.ang:Forward() * 10
+    local hands = medic.pos + medic.ang:Forward() * 18
+    check(hands:Distance(torso) <= 8, 'the kneeling medic must reach the patient')
+  end
+end)
+
+bgNPC.Test.Add('scenic.interrogation_posture', function(check)
+  local citizen = bgNPC.cfg.scenic.interrogation.members[1]
+  for _, sequence in ipairs(citizen.seq) do
+    check(sequence ~= 'arrestcurious', 'the prone arrest pose does not face the standing interrogation gesture')
+  end
+end)
+
 bgNPC.Test.Add('scenic.wall_search_pair', function(check)
   local scene = bgNPC.cfg.scenic.arrest_wall
   local citizen, officer = scene.members[1], scene.members[2]
-  check(scene.atomic, 'wall search requires both participants')
   check(officer.seq == 'spreadwall', 'the officer always plays the frisk')
   local citizen_offset = citizen.seq_offsets.spreadwallidle.x
   check(officer.pos.x + citizen_offset == 46, 'the officer can reach the citizen at the frisk distance')
