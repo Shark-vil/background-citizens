@@ -151,6 +151,13 @@ end
 -- Sits the NPC on the chair or the custom seat of the spot, the way the sit_to_chair states do.
 -- @return table|nil what the state has to give back when the actor leaves the scene
 local function Sit(actor, spot)
+  -- Another actor may have taken the seat between planning and delayed setup.
+  if spot.seat then
+    if IsValid(spot.seat:GetSitting()) then return end
+  elseif not IsValid(spot.chair) or spot.chair.occupied then
+    return
+  end
+
   local npc = actor:GetNPC()
   local back = {
     old_collision = npc:GetCollisionGroup()
@@ -172,23 +179,10 @@ local function Sit(actor, spot)
     return back
   end
 
-  local chair, data = spot.chair, spot.chair_data
-  if not IsValid(chair) then return end
-  local pos = chair:GetPos() + chair:GetForward() * 35
-  local ang = chair:GetAngles()
-  if data.offsetPosition then pos = data.offsetPosition(npc, chair, pos) end
-  if data.offsetAngle then ang = data.offsetAngle(npc, chair, ang) end
+  local chair = spot.chair
   chair.occupied = true
-  npc:SetCollisionGroup(COLLISION_GROUP_WORLD)
-  npc:SetPos(pos)
-  npc:SetAngles(ang)
-  if not npc.loco then -- NextBot locomotion must remain unparented.
-    npc:SetParent(chair)
-  end
-
-  local phys = chair:GetPhysicsObject()
-  if IsValid(phys) then phys:EnableMotion(false) end
   back.chair = chair
+  back.detach = bgNPC.Seating.PlaceOnChair(npc, chair, spot.chair_data)
   return back
 end
 
