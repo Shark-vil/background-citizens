@@ -103,6 +103,76 @@ bgNPC.Test.Add('scenic.wall_groups', function(check)
   end
 end)
 
+bgNPC.Test.Add('scenic.pending_reactions', function(check)
+  local w = SceneWorld()
+  local scenic = w.bgNPC.Scenic
+  local scene = table.Copy(bgNPC.cfg.scenic.kneeling)
+  local spot = {pos = Vector(), ang = Angle()}
+  local npc = {valid = true}
+  function npc:SetAngles() end
+  function npc:SetPos(pos) self.pos = pos end
+  function npc:GetModel() return 'citizen' end
+
+  function w.bgNPC:SpawnActor()
+    local actor = {mechanics = {}, data = {}, state = 'idle', enemies_count = 0}
+    function actor:GetNPC() return npc end
+    function actor:IsAlive() return not self.removed end
+    function actor:Remove() self.removed = true end
+    function actor:HasState(state) return self.state == state end
+    function actor:IsStateLock() return self.locked end
+    function actor:EqualStateGroup(group) return bgNPC.States.GetGroup(self.state) == group end
+    function actor:IsValidSequence() return not self.unsupported end
+    function actor:IsAnimationPlayed() return self.state == 'scenic_npc' end
+    function actor:SetState(state)
+      self.state = self.redirect == state and 'fear' or state
+      return {state = self.state}
+    end
+
+    return actor
+  end
+
+  local function Pending()
+    npc.pos = nil
+    local item = scenic.Create('kneeling', scene, spot)
+    return item, item.actors[1]
+  end
+
+  local item, actor = Pending()
+  w.start()
+  check(actor:HasState('scenic_npc') and npc.pos, 'ordinary idle can yield to a scene')
+  scenic.Remove(item)
+  check(actor.removed, 'manual clear still removes staged actors')
+
+  for _, cause in ipairs({'fear', 'enemy', 'lock', 'clear', 'none', 'scenic_npc'}) do
+    item, actor = Pending()
+    if cause == 'enemy' then
+      actor.enemies_count = 1
+    elseif cause == 'lock' then
+      actor.locked = true
+    elseif cause == 'clear' or cause == 'fear' then
+      actor.state = 'fear'
+      if cause == 'clear' then scenic.Remove(item) end
+    else
+      actor.redirect = cause -- a state hook takes over during the reset or the pose itself
+    end
+
+    w.start()
+    check(actor:IsAlive() and not actor:HasState('scenic_npc'), 'setup must respect ' .. cause)
+    check(item.removed and #scenic.active == 0, 'an abandoned scene must release its slot')
+    if cause ~= 'scenic_npc' then check(not npc.pos, 'do not reposition a busy actor') end
+  end
+
+  scene.atomic = true
+  item, actor = Pending()
+  actor.state, actor.unsupported = 'fear', true
+  w.start()
+  check(item.removed and actor:IsAlive(), 'atomic failure cannot delete an actor already reacting')
+  item, actor = Pending()
+  actor.unsupported = true
+  w.start()
+  check(item.removed and actor.removed, 'an unsupported idle actor is still cleaned up')
+end)
+
 bgNPC.Test.Add('scenic.wall_search_pair', function(check)
   local scene = bgNPC.cfg.scenic.arrest_wall
   local citizen, officer = scene.members[1], scene.members[2]

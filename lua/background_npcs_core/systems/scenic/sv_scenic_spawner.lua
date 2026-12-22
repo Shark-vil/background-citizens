@@ -210,6 +210,13 @@ end
 -- ---------------------------------------------------------------------------
 -- Scene
 -- ---------------------------------------------------------------------------
+-- Actors can acquire enemies, enter a reaction or be locked by another system
+-- during the spawn delay. From then on the scene may neither move nor remove them.
+local function CanStage(actor)
+  if actor:IsStateLock() or (actor.enemies_count or 0) > 0 then return false end
+  return actor:HasState('none') or actor:EqualStateGroup('calm')
+end
+
 function Scenic.Remove(item)
   if item.removed then return end
   item.removed = true
@@ -218,7 +225,7 @@ function Scenic.Remove(item)
     if actor:HasState('scenic_npc') then
       if actor:IsAlive() then actor:SetState('none', nil, true) end
       actor:Remove()
-    elseif not item.started then
+    elseif not item.started and CanStage(actor) then
       actor:Remove()
     end
   end
@@ -245,38 +252,43 @@ local function Start(item, plan, spot)
     end
   end
 
-  item.started = true
-  if not item.actors[1] then return end
   local sequences = {}
   for i, actor in ipairs(item.actors) do
     local member = plan.members[i]
-    if actor:IsAlive() then sequences[i] = PickSequence(actor, member.def.seq) end
-    if item.scene.atomic and not sequences[i] then
-      local npc = actor:GetNPC()
-      item.failures[#item.failures + 1] = {
-        type = member.def.type,
-        model = IsValid(npc) and npc:GetModel() or 'removed',
-        sequences = member.def.seq,
-        reason = 'sequence'
-      }
+    if actor:IsAlive() and CanStage(actor) then
+      -- Release an ordinary seat acquired during setup. State hooks can redirect even a forced transition.
+      actor:SetState('none', nil, true)
+      sequences[i] = PickSequence(actor, member.def.seq)
+    end
 
-      for _, other in ipairs(item.actors) do
-        other:Remove()
+    if item.scene.atomic then
+      if not CanStage(actor) or not actor:HasState('none') then
+        Scenic.Remove(item)
+        return
       end
 
-      Scenic.Remove(item)
-      return
+      if not sequences[i] then
+        local npc = actor:GetNPC()
+        item.failures[#item.failures + 1] = {
+          type = member.def.type,
+          model = IsValid(npc) and npc:GetModel() or 'removed',
+          sequences = member.def.seq,
+          reason = 'sequence'
+        }
+
+        Scenic.Remove(item)
+        return
+      end
     end
   end
 
+  item.started = true
   local playing = 0
   for i, actor in ipairs(item.actors) do
     local npc = actor:GetNPC()
     local member = plan.members[i]
-    if actor:IsAlive() and IsValid(npc) then
+    if actor:IsAlive() and IsValid(npc) and actor:HasState('none') and CanStage(actor) then
       local seq = sequences[i]
-      -- A brain may start sitting during the setup delay; release its old seat before placing the scene.
-      actor:SetState('none', nil, true)
       local back
       if seq and member.def.seat then
         back = Sit(actor, spot)
@@ -321,7 +333,7 @@ local function Start(item, plan, spot)
           })
         end
 
-        actor:Remove() -- no sequence for this model, or the chair is gone
+        if CanStage(actor) then actor:Remove() end
       end
     end
   end
