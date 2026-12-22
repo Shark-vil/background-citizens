@@ -5,22 +5,38 @@
 	Engine NPCs also open doors themselves (CAP_OPEN_DOORS), only while "bgn_npc_open_doors" is on.
 --]]
 local DOOR_CAPABILITIES = CAP_AUTO_DOORS + CAP_OPEN_DOORS
+bgNPC.Doors = bgNPC.Doors or {}
+
 local function OpenDoor(actor, door, animate)
   if hook.Run('BGN_PreOpenDoor', actor, door) then return end
   if animate then actor:PlayStaticSequence('Open_door_away') end
-  door.bgNPCOpenDoor = true
-  local was_locked = bgNPC.Util.IsDoorLocked(door)
-  if was_locked then door:Fire('unlock', '', 0) end
+  local opening = {locked = bgNPC.Util.IsDoorLocked(door)}
+  door.bgNPCOpenDoor = opening
+  if opening.locked then door:Fire('unlock', '', 0) end
   bgNPC.Doors.OpenFor(door, actor:GetNPC())
   hook.Run('BGN_PostOpenDoor', actor, door)
   timer.Simple(10, function()
-    if IsValid(door) and door.bgNPCOpenDoor and not hook.Run('BGN_PreCloseDoor', door) then
-      door:Fire('close', '', 0)
-      if was_locked then door:Fire('lock', '', 0) end
-      door.bgNPCOpenDoor = false
-      hook.Run('BGN_PostCloseDoor', door)
-    end
+    -- A hold or siege can take over, and the same leaf may already have a new timer.
+    if not IsValid(door) or door.bgNPCOpenDoor ~= opening then return end
+    door.bgNPCOpenDoor = false
+    if hook.Run('BGN_PreCloseDoor', door) then return end
+    door:Fire('close', '', 0)
+    if opening.locked then door:Fire('lock', '', 0) end
+    hook.Run('BGN_PostCloseDoor', door)
   end)
+  return true
+end
+
+-- The look event and the NextBot movement trace have already checked the first
+-- leaf's settings. A veto on that leaf must also stop the paired opening.
+function bgNPC.Doors.OpenPair(actor, door, animate)
+  if door.bgNPCOpenDoor then return end
+  local partner = bgNPC.Doors.FindPartner(door, ents.FindInSphere(door:GetPos(), 150))
+  if not OpenDoor(actor, door, animate) then return end
+  if IsValid(partner) and not partner.bgNPCOpenDoor
+    and bgNPC.Util.CanActorOpenDoor(partner) and not bgNPC.Util.IsDoorOpen(partner) then
+    OpenDoor(actor, partner, false)
+  end
   return true
 end
 
@@ -31,11 +47,7 @@ hook.Add('BGN_ActorLookAtObject', 'BGN_NPCDoorOpeningEvent', function(actor, ent
   for i = 1, #entities do
     local door = entities[i]
     if not door.bgNPCOpenDoor and bgNPC.Util.CanActorOpenDoor(door) and not bgNPC.Util.IsDoorOpen(door) then
-      local partner = bgNPC.Doors.FindPartner(door, ents.FindInSphere(door:GetPos(), 150))
-      if OpenDoor(actor, door, true) and IsValid(partner) and not partner.bgNPCOpenDoor
-        and bgNPC.Util.CanActorOpenDoor(partner) and not bgNPC.Util.IsDoorOpen(partner) then
-        OpenDoor(actor, partner, false)
-      end
+      bgNPC.Doors.OpenPair(actor, door, true)
       break
     end
   end

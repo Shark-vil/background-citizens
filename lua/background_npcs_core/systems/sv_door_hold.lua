@@ -14,6 +14,13 @@ end
 Doors.held = Doors.held or {}
 local held = Doors.held
 local RADIUS = 400
+
+-- A leaf temporarily unlocked for passage still belongs to the original lock.
+function Doors.MustRelock(door)
+  local opening = door.bgNPCOpenDoor
+  return istable(opening) and opening.locked
+end
+
 function Doors.IsClosed(door)
   if not IsValid(door) then return false end
   if door:GetClass() == 'prop_door_rotating' then return door:GetInternalVariable('m_eDoorState') == 0 end
@@ -112,7 +119,8 @@ function Doors.Find(actor, enemy)
   if actor:HasTeam('police') or not Doors.Desperate(actor, enemy) or (actor.door_hold_cooldown or 0) > CurTime() or not Doors.Sequence(actor) then return end
   local candidates, origin = {}, actor:GetPos()
   for _, door in ipairs(ents.FindInSphere(origin, RADIUS)) do
-    if bgNPC.Util.IsDoor(door) and not held[door] and bgNPC.Util.IsDoorOpen(door) and not bgNPC.Util.IsDoorLocked(door) then
+    if bgNPC.Util.IsDoor(door) and not held[door] and bgNPC.Util.IsDoorOpen(door)
+      and not bgNPC.Util.IsDoorLocked(door) and not Doors.MustRelock(door) then
       candidates[#candidates + 1] = {
         door = door,
         dist = origin:DistToSqr(door:GetPos())
@@ -177,7 +185,7 @@ function Doors.Reserve(actor, spot)
 end
 
 function Doors.Close(entry)
-  if not IsValid(entry.door) or bgNPC.Util.IsDoorLocked(entry.door) then return false end
+  if not IsValid(entry.door) or bgNPC.Util.IsDoorLocked(entry.door) or Doors.MustRelock(entry.door) then return false end
   entry.locked = true
   entry.door.bgNPCOpenDoor = false -- cancel the ordinary opener's delayed close/relock
   entry.door:Fire('Lock')

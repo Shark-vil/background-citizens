@@ -686,7 +686,8 @@ end
 -- Movement
 -- ---------------------------------------------------------------------------
 function ENT:OpenDoorsAhead()
-  if self.BGN_ACTOR_OBJECT and self.BGN_ACTOR_OBJECT.siege then return end
+  local actor = self.BGN_ACTOR_OBJECT
+  if not actor or actor.siege or actor:HasState('scenic_npc') then return end
   local start = self:BGN_EyePos()
   local tr = util.TraceLine({
     start = start,
@@ -696,20 +697,13 @@ function ENT:OpenDoorsAhead()
 
   local door = tr.Entity
   if not bgNPC.Util.CanActorOpenDoor(door) then return end
-  -- Leave enough clearance for the leaf even when it can only swing towards us.
   local open = bgNPC.Util.IsDoorOpen(door)
+  if not open and not bgNPC.Doors.OpenPair(actor, door, false) then return end
+  -- Leave enough clearance for the leaf even when it can only swing towards us.
   if door:GetClass() == 'prop_door_rotating' and (not open or door:GetInternalVariable('m_eDoorState') == 1) then
     self.sidestep_pos = self:GetPos() - self:GetForward() * (60 * (1 - tr.Fraction))
     self.sidestep_until = CurTime() + DOOR_CHECK_PERIOD
     self.loco:ClearStuck()
-  end
-  if open then return end
-  local partner = bgNPC.Doors.FindPartner(door, ents.FindInSphere(door:GetPos(), 150))
-  for _, leaf in ipairs({door, partner}) do
-    if bgNPC.Util.CanActorOpenDoor(leaf) and not bgNPC.Util.IsDoorOpen(leaf) then
-      if bgNPC.Util.IsDoorLocked(leaf) then leaf:Fire('Unlock') end
-      bgNPC.Doors.OpenFor(leaf, self)
-    end
   end
 end
 

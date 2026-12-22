@@ -52,6 +52,15 @@ local function CanUseDoors(actor, portal)
   return true
 end
 
+-- Check the whole entrance before committing and again after the wait. An
+-- integration can change ownership while the group is taking its positions.
+local function OpeningAllowed(actor, portal)
+  for _, door in ipairs(portal.doors) do
+    if hook.Run('BGN_PreOpenDoor', actor, door, 'siege') then return false end
+  end
+  return true
+end
+
 function Siege.CanStart(actor, enemy)
   if actor.siege or actor.hold_fire or actor:InVehicle() or not actor.weapon or not IsValid(enemy) or enemy:Health() <= 0 or (cooldown[enemy] or 0) > CurTime() or not Siege.Equipment(actor) or not Sequence(actor, WAIT) then return end
   local known = actor.enemy_last_position and actor.enemy_last_position[enemy]
@@ -137,6 +146,7 @@ function Siege.Start(actor)
   local enemy = actor:GetEnemy()
   local portal = Siege.CanStart(actor, enemy)
   if not portal then return end
+  if Closed(portal) and not OpeningAllowed(actor, portal) then return end
   local kind, sequence = Siege.Equipment(actor)
   local entry = {
     portal = portal,
@@ -275,10 +285,9 @@ function Siege.DoorAction(actor, entry)
 end
 
 function Siege.Open(actor, entry)
-  if not CanUseDoors(actor, entry.portal) then return false end
+  if not CanUseDoors(actor, entry.portal) or not OpeningAllowed(actor, entry.portal) then return false end
   entry.door_delays = entry.door_delays or {}
   for _, door in ipairs(entry.portal.doors) do
-    door.bgNPCOpenDoor = false -- do not let the ordinary opener close the launch corridor later
     if not entry.door_delays[door] then
       local field = door:GetClass() == 'prop_door_rotating' and 'm_flAutoReturnDelay' or 'm_flWait'
       local delay = door:GetInternalVariable(field)
@@ -286,13 +295,14 @@ function Siege.Open(actor, entry)
         entry.door_delays[door] = {
           field = field,
           delay = delay,
-          locked = bgNPC.Util.IsDoorLocked(door)
+          locked = bgNPC.Util.IsDoorLocked(door) or bgNPC.Doors.MustRelock(door)
         }
 
         door:SetSaveValue(field, -1)
       end
     end
 
+    door.bgNPCOpenDoor = false -- the siege now owns the delayed close and relock
     if bgNPC.Util.IsDoorLocked(door) then door:Fire('Unlock') end
     local speed = tonumber(door:GetInternalVariable('m_flSpeed')) or tonumber(door:GetKeyValues().speed)
     if entry.kick and speed and speed > 0 then
@@ -300,11 +310,8 @@ function Siege.Open(actor, entry)
       timer.Simple(0.4, function() if IsValid(door) then door:Fire('SetSpeed', tostring(speed)) end end)
     end
 
-    if door:GetClass() == 'prop_door_rotating' then
-      door:Fire('OpenAwayFrom', '!activator', 0, actor:GetNPC(), actor:GetNPC())
-    else
-      door:Fire('Open', '', 0, actor:GetNPC(), actor:GetNPC())
-    end
+    bgNPC.Doors.OpenFor(door, actor:GetNPC())
+    hook.Run('BGN_PostOpenDoor', actor, door, 'siege')
   end
   return true
 end
@@ -437,7 +444,9 @@ local function Update()
 end
 
 timer.Create('BGN_Siege', 0.25, 0, Update)
-hook.Add('BGN_PreOpenDoor', 'BGN_Siege', function(actor, door)
+-- Suppress ordinary opening during staging, including the operator's look event.
+hook.Add('BGN_PreOpenDoor', 'BGN_Siege', function(actor, door, source)
+  if source == 'siege' then return end
   local entry = actor.siege
   if entry then
     for _, leaf in ipairs(entry.portal.doors) do
