@@ -77,7 +77,7 @@ end
 -- @return table|nil plan { members = { { def, pos, ang } }, props = { { model, pos, ang, solid } } }
 local function Plan(scene, spot, preview)
   local members = {}
-  for _, item in ipairs(Roster(scene, preview)) do
+  for i, item in ipairs(Roster(scene, preview)) do
     local def = item.def
     local pos, ang = ToWorld(spot, item.offset, item.yaw)
     local stand = pos
@@ -92,6 +92,13 @@ local function Plan(scene, spot, preview)
       -- a body leaning on a wall (a gap under a body width) touches it by design, the finder checked the room
       local tight = (scene.gap or 22) < 18
       if not floor or math.abs(floor.z - spot.pos.z) > 20 or Util.IsVectorInWater(floor) or not (tight or Spots.HasRoom(floor)) then return end
+      -- Only copies of the wall pose need their own support. An authored partner
+      -- such as the frisking officer can deliberately stand away from the wall.
+      if scene.place == 'wall' and i > #scene.members then
+        local wall = Spots.WallInDirection(floor, -spot.ang:Forward(), scene.gap or 22)
+        if not wall or wall.pos:DistToSqr(floor) > 4 ^ 2 then return end
+      end
+
       pos = floor + Vector(0, 0, item.offset.z)
       stand = floor
     end

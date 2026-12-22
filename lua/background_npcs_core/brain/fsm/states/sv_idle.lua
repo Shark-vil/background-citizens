@@ -1,4 +1,5 @@
-﻿local SEQUENCES = {'LineIdle01', 'LineIdle02', 'LineIdle03', 'LineIdle04', 'plazastand1', 'plazastand2', 'plazastand3', 'plazastand4', 'idle_subtle', 'd2_coast03_postbattle_idle02'}
+﻿-- plazastand* are transitions out of supported poses, including getting up from a seat.
+local SEQUENCES = {'LineIdle01', 'LineIdle02', 'LineIdle03', 'LineIdle04', 'idle_subtle', 'd2_coast03_postbattle_idle02'}
 -- Stands still with an idle animation for 10-30 seconds. Metropolice hold a stunstick meanwhile.
 bgNPC.States.Register('idle', 'calm', {
   start = function(actor, state, data)

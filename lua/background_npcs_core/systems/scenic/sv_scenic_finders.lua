@@ -283,49 +283,42 @@ function Finders.sky(pos)
   return spot
 end
 
--- The wall must be a flat, full height brush wall at least 90 units wide: a pillar or a fence does not count.
-function Finders.wall(pos, scene)
-  local floor = Floor(pos)
-  if not floor or bgNPC.Util.IsVectorInWater(floor) then return end
-  local gap = scene.gap or 22
+-- Group members need the same flat, full-height wall as the leader. A pillar or fence does not count.
+function Spots.WallInDirection(floor, dir, gap)
   local from = floor + Vector(0, 0, 36)
-  for _, dir in ipairs(Shuffle(WALL_DIRECTIONS)) do
-    local tr = util.TraceLine({
-      start = from,
-      endpos = from + dir * 80,
+  local tr = util.TraceLine({
+    start = from,
+    endpos = from + dir * 80,
+    mask = MASK_SOLID_BRUSHONLY
+  })
+
+  if not tr.Hit or not tr.HitWorld or math.abs(tr.HitNormal.z) >= 0.1 then return end
+  local normal, side = tr.HitNormal, tr.HitNormal:Cross(Vector(0, 0, 1))
+  -- Traces shifted along the wall and up/down must hit the same plane.
+  for _, offset in ipairs({side * 45, side * -45, Vector(0, 0, 30), Vector(0, 0, -24)}) do
+    local start = from + offset
+    local check = util.TraceLine({
+      start = start,
+      endpos = start + dir * 80,
       mask = MASK_SOLID_BRUSHONLY
     })
 
-    if tr.Hit and tr.HitWorld and math.abs(tr.HitNormal.z) < 0.1 then
-      local normal, side = tr.HitNormal, tr.HitNormal:Cross(Vector(0, 0, 1))
-      local flat = true
-      -- the same trace shifted along the wall and up/down must hit the same plane
-      for _, offset in ipairs({side * 45, side * -45, Vector(0, 0, 30), Vector(0, 0, -24)}) do
-        local start = from + offset
-        local check = util.TraceLine({
-          start = start,
-          endpos = start + dir * 80,
-          mask = MASK_SOLID_BRUSHONLY
-        })
+    if not check.Hit or math.abs(check.Fraction - tr.Fraction) * 80 > 4 or check.HitNormal:Dot(normal) < 0.98 then return end
+  end
 
-        if not check.Hit or math.abs(check.Fraction - tr.Fraction) * 80 > 4 or check.HitNormal:Dot(normal) < 0.98 then
-          flat = false
-          break
-        end
-      end
+  local stand = Floor(tr.HitPos + normal * gap)
+  -- A leaning body touches the wall by design. Check room a body width away from it.
+  local room = Floor(tr.HitPos + normal * math.max(gap, 18))
+  if not stand or not room or not Spots.HasRoom(room) then return end
+  return {pos = stand, ang = normal:Angle()}
+end
 
-      if flat then
-        local stand = Floor(tr.HitPos + normal * gap)
-        -- a leaning body touches the wall by design: the room is checked a body width away from it
-        local room = Floor(tr.HitPos + normal * math.max(gap, 18))
-        if stand and room and Spots.HasRoom(room) then
-          return {
-            pos = stand,
-            ang = normal:Angle()
-          }
-        end
-      end
-    end
+function Finders.wall(pos, scene)
+  local floor = Floor(pos)
+  if not floor or bgNPC.Util.IsVectorInWater(floor) then return end
+  for _, dir in ipairs(Shuffle(WALL_DIRECTIONS)) do
+    local spot = Spots.WallInDirection(floor, dir, scene.gap or 22)
+    if spot then return spot end
   end
 end
 
