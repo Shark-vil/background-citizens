@@ -41,19 +41,27 @@ local function Floor(pos)
 end
 
 Spots.Floor = Floor
--- Reject outdoor courtyards and roofs: a room needs a nearby solid ceiling and walls on every side.
+-- Test diagonals last: under a bridge the four cardinal rays can all hit separate supports.
+local room_traces = {Vector(0, 0, 384)}
+for _, dir in ipairs(WALL_DIRECTIONS) do
+  room_traces[#room_traces + 1] = dir * 512
+end
+for yaw = 45, 315, 90 do
+  room_traces[#room_traces + 1] = Angle(0, yaw, 0):Forward() * 512
+end
+
 function Spots.InRoom(pos)
   local from = pos + Vector(0, 0, 48)
-  for _, dir in ipairs({Vector(0, 0, 1), Vector(1, 0, 0), Vector(-1, 0, 0), Vector(0, 1, 0), Vector(0, -1, 0)}) do
+  for _, offset in ipairs(room_traces) do
     local tr = util.TraceLine({
       start = from,
-      endpos = from + dir * (dir.z == 1 and 384 or 512),
+      endpos = from + offset,
       mask = MASK_SOLID_BRUSHONLY
     })
 
     if not tr.Hit or tr.HitSky or tr.StartSolid or not tr.HitWorld then return false end
-    if dir.z == 1 and tr.HitNormal.z > -0.7 then return false end
-    if dir.z == 0 and math.abs(tr.HitNormal.z) > 0.2 then return false end
+    if offset.z > 0 and tr.HitNormal.z > -0.7 then return false end
+    if offset.z == 0 and math.abs(tr.HitNormal.z) > 0.2 then return false end
   end
   return true
 end

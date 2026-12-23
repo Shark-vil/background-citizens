@@ -84,6 +84,25 @@ local function SceneWorld()
   return w
 end
 
+bgNPC.Test.Add('scenic.indoor_enclosure', function(check)
+  local w = SceneWorld()
+  local open_corner = true
+  function w.util.TraceLine(trace)
+    local delta = trace.endpos - trace.start
+    local diagonal = math.abs(delta.x) > 1 and math.abs(delta.y) > 1
+    return {
+      Hit = not (open_corner and diagonal),
+      HitWorld = true,
+      HitNormal = delta.z > 0 and Vector(0, 0, -1) or Vector(1, 0, 0)
+    }
+  end
+
+  local spots = w.bgNPC.Scenic.Spots
+  check(not spots.InRoom(vector_origin), 'a roof and four isolated supports do not enclose a room')
+  open_corner = false
+  check(spots.InRoom(vector_origin), 'an enclosed room can still hold furniture')
+end)
+
 bgNPC.Test.Add('scenic.wall_groups', function(check)
   local w = SceneWorld()
   local scenic = w.bgNPC.Scenic
@@ -124,8 +143,9 @@ bgNPC.Test.Add('scenic.pending_reactions', function(check)
     function actor:EqualStateGroup(group) return bgNPC.States.GetGroup(self.state) == group end
     function actor:IsValidSequence() return not self.unsupported end
     function actor:IsAnimationPlayed() return self.state == 'scenic_npc' end
-    function actor:SetState(state)
+    function actor:SetState(state, data)
       self.state = self.redirect == state and 'fear' or state
+      self.state_data = data
       return {state = self.state}
     end
 
@@ -141,6 +161,7 @@ bgNPC.Test.Add('scenic.pending_reactions', function(check)
   local item, actor = Pending()
   w.start()
   check(actor:HasState('scenic_npc') and npc.pos, 'ordinary idle can yield to a scene')
+  check(not actor.state_data.seated, 'a floor-level pose keeps normal physics')
   scenic.Remove(item)
   check(actor.removed, 'manual clear still removes staged actors')
 
@@ -187,6 +208,15 @@ bgNPC.Test.Add('scenic.pending_reactions', function(check)
   actor.unsupported = true
   w.start()
   check(item.removed and actor.removed, 'an unsupported idle actor is still cleaned up')
+
+  scene = table.Copy(bgNPC.cfg.scenic.ground_sit)
+  scene.members[1].seq = 'sitcouchfeet1'
+  item = scenic.Create('ground_sit', scene, spot)
+  w.start()
+  local pose = item.actors[1].state_data
+  check(npc.pos.z == -16 and pose.seated, 'locomotion must not raise a lowered sequence to the floor')
+  check(pose.exit_pos.z == 0, 'leaving the pose restores standing height')
+  scenic.Remove(item)
 end)
 
 bgNPC.Test.Add('scenic.paired_poses', function(check)

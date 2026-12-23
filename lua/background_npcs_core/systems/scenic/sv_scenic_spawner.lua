@@ -291,13 +291,17 @@ local function Start(item, plan, spot)
     if actor:IsAlive() and IsValid(npc) and actor:HasState('none') and CanStage(actor) then
       local seq = sequences[i]
       local back
+      local seated = member.def.seat or spot.ledge
       if seq and member.def.seat then
         back = Sit(actor, spot)
       else
-        npc:SetPos(member.pos)
-        npc:SetAngles(member.ang)
+        local pos = member.pos
         local offset = seq and member.def.seq_offsets and member.def.seq_offsets[seq:lower()]
-        if offset then npc:SetPos(member.pos + member.ang:Forward() * offset.x + member.ang:Right() * offset.y + Vector(0, 0, offset.z)) end
+        if offset then pos = pos + member.ang:Forward() * offset.x + member.ang:Right() * offset.y + Vector(0, 0, offset.z) end
+        -- NextBot locomotion otherwise pushes lowered ground and couch poses back above the floor.
+        if member.stand and pos.z < member.stand.z then seated = true end
+        npc:SetPos(pos)
+        npc:SetAngles(member.ang)
       end
 
       local state
@@ -311,7 +315,7 @@ local function Start(item, plan, spot)
           back = back,
           door = spot.door,
           exit_pos = not back and member.stand or nil,
-          seated = spot.ledge or member.def.seat
+          seated = seated
         }, true)
       end
 
