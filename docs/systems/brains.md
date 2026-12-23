@@ -148,6 +148,16 @@ Prop-chair seating (`sit_to_chair`) uses the configured chair models and offsets
 approach; within 300 units the body finishes moving to the chair, and seating begins within 60 units.
 This applies to both HL2 NPC and NextBot bodies. Custom map seats use `sit_to_chair_2`.
 
+Both bodies reserve custom seats before approach and release only their own reservations. Only the middle
+chair pose loops. Leaving restores motion on the original chair physics object if it was movable.
+
+Police shoves require a living player on foot within 50 units, frontal contact, clear sight and successful
+animation playback. Calm officers warn twice. Arrest, a fire hold or a siege suppresses the shove.
+
+In Sandbox a thief can take a spare eligible weapon. A BGN NextBot exposes only its active weapon, so it
+has no spare to steal. A hit by a player or either police body can release the loot with its saved clips.
+DarkRP wallet theft applies to players. A missing nMoney2 drop entity leaves the amount with the thief.
+
 ## Choosing a brain
 
 `bgn_brain auto|fsm|goap` (default `fsm`, the classic brain). In `auto` an actor gets the brain from its config field
@@ -210,7 +220,10 @@ the plan and attacked whenever the actor had an enemy, which made fights much mo
   while wanted; an available door shelter has priority 30 when desperate.
   A citizen reports (calls the police) an enemy farther than 700 units even when it is armed, unless it is hurt
   (then it runs) or armed itself (then it fights).
-- The planner (A* over fact bit masks) returns the cheapest action chain for the top goal. Plans are cached.
+- The planner (A* over fact bit masks) returns the cheapest action chain for the top goal. Cached plans and failed searches require the same ordered action instances.
+  Positive numeric weights in `at_protect` count even without `at_damage`. Failed actions retry independently
+  when their blocks expire. Reaching cover and starting a radio call let the timed state finish even if sight
+  or enemy numbers change. A fleeing actor looking for a door considers only the shelter goal.
 - `ignore` in a reaction table keeps its random chance.
 
 Debug: `bgn_goap_debug` prints the set, goal, plan and facts of the actor you look at.

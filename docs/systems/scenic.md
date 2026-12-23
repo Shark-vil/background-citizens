@@ -49,7 +49,7 @@ phase/state HUD; use R or Undo to remove the pair afterwards. A model without `d
 position is reported rather than forcing a different model or bypassing AI movement.
 
 To compare bodies, change `bgn_actor_body npc` / `bgn_actor_body nextbot` in the normal server settings and
-create a new test; NextBots require a NavMesh. The Tool does not change global body/brain settings. AI around
+create a new test. NextBots need a loaded NavMesh or a movement graph. Room assaults require a NavMesh. The Tool does not change global body/brain settings. AI around
 the test remains active, so use a quiet test area. Placement and diagnostics are server-authoritative;
 the client only selects a scene and displays the report. Tests are owned by their creator and removed on disconnect.
 Actors from this Tool or `bgn_scenic_spawn` are excluded from automatic removal/recycling and scenic
@@ -67,6 +67,12 @@ distance/visibility/lifetime cleanup, even after leaving their pose. R, Undo, ex
    of sight of players (`IsHiddenSpawnPosition`).
 
 ## Actors
+
+The server checks again just before staging. An enemy, a state lock or a reaction to danger takes priority.
+Each extra wall-leaning actor needs support at its own position. Door actors suppress automatic opening
+during setup and playback. A moving door cancels the pose.
+`healing`, `interrogation`, `arrest_ground`, `arrest_wall` and `couch_couple` require both actors at startup.
+The medic faces the patient's torso. Prone arrest poses belong to the ground scene.
 
 Members play a repeatable pose or gesture in the `scenic_npc` state (calm group). The scene restores playback
 if the engine freezes an HL2 NPC's animation when disabling its AI. Calm states do not pull them out; a
@@ -96,12 +102,13 @@ Not ported: scenes with custom sounds, rappel, APC, binoculars and characters of
 ## Placement and pose rules
 
 Both couches and the radio desk are automatic again, with `indoors = true`. Placement requires a solid
-ceiling within 384 units and walls in all four horizontal directions within 512 units, plus a dry flat floor.
+ceiling within 384 units and walls in eight horizontal directions (including diagonals) within 512 units, plus a dry flat floor.
 Sky ceilings, open courtyards and furniture whose rotated bounds intersect brush geometry are rejected.
 This conservative check can reject a real room with an open doorway/window; it also applies to the Tool.
 
-`ground_sit` creates one citizen with a supported pose selected from a list. Plain standing scenes (`plaza`, `tired`) were
-removed: their poses (`plazastand*`, `idle_subtle`, `d2_coast03_postbattle_idle02`) now belong to the `idle` state. The raised-arm tired pose is `tired_wall`, facing its support.
+`ground_sit` creates one citizen with a supported pose selected from a list. The ordinary `idle` state uses supported
+`LineIdle01`–`04`, `idle_subtle` and `d2_coast03_postbattle_idle02` loops for citizens. It excludes the
+`plazastand*` transitions out of supported poses. The raised-arm tired pose is `tired_wall`, facing its support.
 
 `arrest_wall` places the officer and citizen 46 units apart at their model origins so the stock frisk
 reaches the citizen's back. Both models must support their respective sequences for the pair to appear.
@@ -110,7 +117,7 @@ reaches the citizen's back. Both models must support their respective sequences 
 and a 24–56 unit drop in front. Short downward traces also require support directly below the pelvis
 and 10 units to either side; the actor faces the lower surface. Thin rails, ordinary stair steps and deep falls are rejected.
 Seated NextBots temporarily stop locomotion and disable the solid mask and gravity, preventing physics from
-lifting them above a chair, custom bench seat or ledge. Stopping the body clears both desired speed and velocity; leaving the scene restores the original mask and gravity.
+lifting them above a chair, custom bench seat or ledge. The same protection applies when the final pose origin is below the standing floor, including lowered ground and couch poses. Stopping the body clears both desired speed and velocity; leaving the scene restores the original mask and gravity.
 
 Member `pos.z` and per-sequence `seq_offsets` are retained; spawning uses a separate safe standing position.
 Leaving the pose restores that standing position, so below-origin seated animations do not strand the actor

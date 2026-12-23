@@ -132,6 +132,11 @@ Rotating prop doors are asked to swing away from the opener. NextBots briefly ba
 Away from doors, a walking actor that moves at most 16 units in 1.5 seconds can temporarily pass through nearby actors within 55 units. Both bodies use the doorway collision group for two seconds, renewed while blocked. Their original groups return when the pass expires outside the doorway.
 
 For adjoining, similarly sized rotating leaves, ordinary opening also tries the other leaf; each leaf must be permitted independently. Pair detection uses closed geometry and skips parented or tilted doors.
+
+On SERVER, a truthy `BGN_PreOpenDoor(actor, door)` veto stops scripted opening before unlocking.
+NextBot path traces use the same check. A siege passes `'siege'` as the third argument and checks all leaves
+again before opening. A siege inherits any pending relock. A shelter cannot claim a temporarily unlocked leaf.
+Native HL2 automatic opening uses engine capabilities and can happen outside the Lua hook.
 On the server, `CanActorOpenDoor` also rejects doors reserved by `hold_door`, including when opening locked
 doors is enabled. GOAP can close and hold an open door when desperate; police can breach that temporary hold.
 See [door shelter and breaching](brains.md#door-shelter-and-breaching).

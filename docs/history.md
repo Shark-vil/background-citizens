@@ -4,6 +4,11 @@
 
 The local prerelease is **2.7.1-pre.2**.
 
+Local V2 fixes beyond the tag cover [GOAP retries, police reactions, seating and theft](systems/brains.md),
+[door permissions and relocking](systems/navigation.md#doors) and [Scenic placement and interruptions](systems/scenic.md).
+Combat, pursuit and threat checks use the engine's player life state, including when a living player has zero HP.
+The default body and brain remain `npc` and `fsm`.
+
 Medics and bandits use the same spawn danger system. Custom actor types can join or define a group with `spawn_danger`. [Actor config](tutorials/Actor-Config-Settings.md#spawn_danger)
 
 Ordinary NPC and NextBot opening now also attempts the adjacent leaf of a double rotating door, subject to each leaf's permissions. See [doors](systems/navigation.md#doors).
