@@ -41,8 +41,9 @@ function Actor:AddEnemy(ent, reaction, always_visible)
   local relationship = reaction == 'fear' and D_FR or D_HT
   self.enemies_count = self.enemies_count + 1
   self.enemies[self.enemies_count] = ent
-  self.enemy_last_seen = self.enemy_last_seen or {}
-  self.enemy_last_seen[ent] = CurTime() -- newly reported enemies get the normal search grace period
+  -- Search grace is not evidence that the observer saw the target.
+  self.enemy_added_at = self.enemy_added_at or {}
+  self.enemy_added_at[ent] = CurTime()
   if SeesEnemy(npc, ent) or (not ent:IsPlayer() and bgNPC.Modules.Get('wanted'):HasWanted(ent)) then
     self:RememberSight(ent)
   end
@@ -111,6 +112,8 @@ function Actor:RemoveEnemy(ent, index)
   end
 
   table.RemoveByValue(self.enemies_always_visible, ent)
+  if self.enemy_added_at then self.enemy_added_at[ent] = nil end
+  if self.enemy_damage_at then self.enemy_damage_at[ent] = nil end
   if self.enemy_last_seen then self.enemy_last_seen[ent] = nil end
   if self.enemy_last_position then self.enemy_last_position[ent] = nil end
   self.enemies_count = #self.enemies
@@ -128,6 +131,10 @@ function Actor:RemoveAllEnemies()
   -- Hooks may reject a removal; make sure the list is consistent anyway.
   if self.enemies_count ~= 0 then
     self.traffic_offenders = nil
+    self.enemy_added_at = nil
+    self.enemy_damage_at = nil
+    self.enemy_last_seen = nil
+    self.enemy_last_position = nil
     self.enemies = {}
     self.enemies_count = 0
     self.enemies_always_visible = {}
@@ -157,8 +164,17 @@ local CALM_ENEMY_FORGET_TIME = 20
 local FEAR_STATES = {'fear', 'run_from_danger', 'dyspnea_danger'}
 local FLIGHT_AFTER_CONTACT = 5
 
+-- Reports carry the original observation time. Damage opens a search
+-- without disclosing a position, even if a different player hits us next.
+function Actor:GetThreatContactTime(enemy)
+  local seen = self.enemy_last_seen and self.enemy_last_seen[enemy]
+  local hit = self.enemy_damage_at and self.enemy_damage_at[enemy]
+  if hit and (not seen or hit > seen) then return hit end
+  return seen
+end
+
 local function LastContact(actor, enemy)
-  local seen = actor.enemy_last_seen and actor.enemy_last_seen[enemy] or 0
+  local seen = actor:GetThreatContactTime(enemy) or (actor.enemy_added_at and actor.enemy_added_at[enemy]) or 0
   if actor.last_attacker == enemy then return math.max(seen, actor.last_attacked_at or 0) end
   return seen
 end
@@ -217,7 +233,8 @@ function Actor:EnemiesRecalculate()
       end
     else
       -- NPC pursuit writes refresh engine memory too; only sightings/reports may extend our search.
-      local last_seen = self.enemy_last_seen and self.enemy_last_seen[enemy] or 0
+      local last_seen = self.enemy_last_seen and self.enemy_last_seen[enemy]
+      last_seen = last_seen or (self.enemy_added_at and self.enemy_added_at[enemy]) or 0
       local scared = enemy:IsPlayer() and not self:HasTeam('police') and self:HasState(FEAR_STATES)
       local timeout = scared and CALM_ENEMY_FORGET_TIME or ENEMY_FORGET_TIME
       if scared then last_seen = LastContact(self, enemy) end
@@ -299,7 +316,7 @@ function Actor:ShareEnemyMemory(source, enemy)
   local pos = source.enemy_last_position and source.enemy_last_position[enemy]
   local seen = source.enemy_last_seen and source.enemy_last_seen[enemy]
   if not pos or not seen or CurTime() - seen > ENEMY_FORGET_TIME then return false end
-  if self.enemy_last_position and self.enemy_last_position[enemy] and self.enemy_last_seen and (self.enemy_last_seen[enemy] or 0) >= seen then return false end
+  if self.enemy_last_seen and (self.enemy_last_seen[enemy] or -math.huge) >= seen then return false end
   self.enemy_last_position = self.enemy_last_position or {}
   self.enemy_last_seen = self.enemy_last_seen or {}
   self.enemy_last_position[enemy], self.enemy_last_seen[enemy] = Vector(pos), seen

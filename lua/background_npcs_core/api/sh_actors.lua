@@ -127,6 +127,9 @@ function Actors.Rebind(actor, npc)
     if other.traffic_offenders and other.traffic_offenders[old] then
       other.traffic_offenders[npc], other.traffic_offenders[old] = true, nil
     end
+    if other.enemy_added_at and other.enemy_added_at[old] then
+      other.enemy_added_at[npc], other.enemy_added_at[old] = other.enemy_added_at[old], nil
+    end
     if other.enemy_last_seen and other.enemy_last_seen[old] then other.enemy_last_seen[npc], other.enemy_last_seen[old] = other.enemy_last_seen[old], nil end
     if other.enemy_last_position and other.enemy_last_position[old] then other.enemy_last_position[npc], other.enemy_last_position[old] = other.enemy_last_position[old], nil end
     if other.body and other.body:GetEnemy() == old then other.body:SetEnemy(npc, other.enemy_last_position and other.enemy_last_position[npc]) end

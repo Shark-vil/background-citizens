@@ -25,6 +25,7 @@ local function ForgetPlayer(victim)
       if enemies then table.RemoveByValue(enemies, victim) end
     end
 
+    if actor.enemy_damage_at then actor.enemy_damage_at[victim] = nil end
     if actor.last_attacker == victim then actor.last_attacker, actor.last_attacked_at = nil, nil end
     local body = actor:GetBody()
     if bgNPC.Table.HasValue(actor.enemies, victim) or (body and body:GetEnemy() == victim) then
