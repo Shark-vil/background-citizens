@@ -245,6 +245,8 @@ Menu.AddPage('behavior', {
     page:Toggle('bgn_module_tactical_groups', '#bgn.settings.extension.tactical_groups')
     page:Toggle('bgn_pick_up_weapons', '#bgn.menu.pick_up_weapons')
     page:Toggle('bgn_react_to_lethal_weapon', '#bgn.settings.extension.react_to_lethal_weapon')
+    page:Toggle('bgn_actor_fov', '#bgn.settings.extension.actor_fov')
+    page:Slider('bgn_actor_fov_memory', '#bgn.settings.extension.actor_fov_memory', 0, 60)
     page:Toggle('bgn_threat_search', '#bgn.settings.extension.threat_search')
     page:Toggle('bgn_nextbot_jump', '#bgn.menu.nextbot_jump')
     page:Slider('bgn_enemy_share_period', '#bgn.menu.enemy_share_period', 0, 10)
@@ -375,6 +377,7 @@ local MODULES = {
     icon = 'wanted.png',
     server = function(page)
       page:Slider('bgn_wanted_detection_radius', '#bgn.settings.wanted.detection_radius', 0, 5000)
+      page:Toggle('bgn_wanted_ignore_fov', '#bgn.settings.wanted.ignore_fov')
       page:Slider('bgn_spawn_radius_visibility', '#bgn.settings.wanted.tracking_distance', 0, 2500, {
         decimals = 1,
         cvar_scale = 2

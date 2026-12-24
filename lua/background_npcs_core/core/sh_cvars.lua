@@ -6,7 +6,7 @@
 	panels bind to it by name), the change is sent to the server. Changes by
 	non-admins are reverted.
 
-		bgNPC.CVars.Register(name, default, help)
+		bgNPC.CVars.Register(name, default, help[, minimum, maximum])
 		bgNPC.CVars.OnChange(name, function(name, old, new) end, id)  -- both realms
 
 	Notices of the changes live in core/sh_notice.lua (loaded first): a server cvar is announced to all players
