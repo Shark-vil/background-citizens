@@ -761,6 +761,51 @@ bgNPC.Test.Add('conflict.fatal_player_hit_after_death_cleanup', function(check)
   check(events == 0 and not witness:HasEnemy(ply), 'a fatal shot cannot recreate hostility after cleanup')
 end)
 
+bgNPC.Test.Add('wanted.vehicle_states_forget_previous_player_life', function(check)
+  for _, scenario in ipairs({{'go_to_police_car', 'PlayerDeath'}, {'police_car_breakin', 'PlayerSilentDeath'}}) do
+    local state, event = unpack(scenario)
+    local w = World()
+    w.Load('actor/events/sv_enemy_events.lua')
+    local prefix = state == 'go_to_police_car' and 'sh_' or 'sv_'
+    w.Load('brain/fsm/states/' .. prefix .. state .. '.lua')
+    local wanted = w.modules.wanted
+    local officer, player, other = w.Actor({'police', 'residents'}), w.Entity('player'), w.Entity('player')
+    officer.state = state
+    officer.state_data = {enemies = {player, other}, target = player}
+    officer.last_attacker = player
+    officer.mechanics.enemies_controller = false
+    function officer:GetBody() return self.body end
+    function officer:WalkToTarget() end
+    wanted:AddWanted(player)
+    player.health = 0
+    w.hook.Run(event, player)
+    local resurrected_wanted = wanted:AddWanted(player)
+    check(not resurrected_wanted and not wanted:HasWanted(player), 'dead players cannot become wanted again')
+    check(officer.last_attacker == nil, 'previous damage evidence was cleared')
+
+    player.health = 100
+    w.now = w.now + 4
+    w.states[state].stop(officer, state, officer:GetStateData())
+    check(not officer:HasEnemy(player) and officer:HasEnemy(other), 'restore only enemies from the current life')
+    officer:AddEnemy(player)
+    check(officer:HasEnemy(player), 'a new offense can make the respawned player an enemy')
+  end
+end)
+
+bgNPC.Test.Add('vision.death_does_not_skip_living_witness', function(check)
+  local w = World()
+  w.Load('api/sh_vision.lua')
+  local victim, dying, witness = w.Actor({'residents'}), w.Actor({'residents'}), w.Actor({'residents'})
+  local actors = w.bgNPC.Actors.GetAll()
+  function dying:IsAlive()
+    table.RemoveByValue(actors, self)
+    return false
+  end
+
+  local seen, witnesses = w.bgNPC.Vision.ActorsThatSee(victim.npc)
+  check(seen and #witnesses == 1 and witnesses[1] == witness, 'an observer removed during the scan must not skip the next witness')
+end)
+
 bgNPC.Test.Add('conflict.player_priority_and_local_cover', function(check)
   local w = World()
   w.Load('systems/sv_police_cover.lua')

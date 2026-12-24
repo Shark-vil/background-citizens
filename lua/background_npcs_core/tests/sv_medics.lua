@@ -286,3 +286,70 @@ bgNPC.Test.Add('medics.artagdoll_npc_verdict', function(check)
   w.dispatch()
   check(call.closed, 'bleeding out closes the call')
 end)
+
+bgNPC.Test.Add('medics.artagdoll_waits_and_retries_blocked_revival', function(check)
+  local w = World()
+  local now = 100
+  w.CurTime = function() return now end
+  local patient, medic = w.Actor({residents = true}), w.Actor({medics = true})
+  w.Actor({residents = true})
+  function patient.npc:SetShouldServerRagdoll() end
+  local rag = {valid = true, GetPos = function() return Vector() end, Remove = function(self) self.valid = false end}
+  local body, state
+  w.enabled = true
+  w.ActiveRagdoll = {Get = function() return body end}
+  w.bgNPC.States = {Register = function(_, _, definition) state = definition end}
+  w.hook.Run = function() end
+  setfenv(assert(CompileFile('background_npcs_core/brain/fsm/states/sv_medic_revive.lua')), w)()
+  check(w.Kill(patient), 'the witnessed actor creates a call')
+  local call = w.bgNPC.Medics.calls[1]
+  w.hooks['CreateEntityRagdoll:BGN_Medics_Ragdoll'](patient.npc, rag)
+  now = now + 1
+  w.dispatch()
+  check(not call.closed and w.bgNPC.Medics.ArtagdollStatus(call) == 'pending', 'delayed controller attachment leaves the call queued')
+  body = {controller = {valid = true}, health = {currentHP = 37}}
+  check(w.bgNPC.Medics.ArtagdollStatus(call) == 'alive', 'stationary patient is eligible once attached')
+
+  call.medic, medic.medic_call = medic, call
+  local data = {call = call, give_up = now + 40, revive_end = now, next_sound = now + 20}
+  function medic:GetStateData() return data end
+  function medic:GetPos() return Vector() end
+  function medic:StopStaticSequence() end
+  function medic:VoiceSay() end
+  local blocked, attempts = true, 0
+  function w.bgNPC:SpawnActor()
+    attempts = attempts + 1
+    if blocked then return end
+    return {GetNPC = function() return {valid = true, SetModel = function() end, SetSkin = function() end, EmitSound = function() end} end}
+  end
+
+  state.update(medic)
+  check(attempts == 9 and not call.done and rag.valid, 'blocked revival keeps the living patient and call')
+  blocked, now = false, now + 1
+  state.update(medic)
+  check(attempts == 9, 'retry waits before testing spawn positions again')
+  now = now + 1
+  state.update(medic)
+  check(attempts == 10 and call.done and not rag.valid, 'a successful retry completes the call and removes the treated body')
+end)
+
+bgNPC.Test.Add('medics.unreachable_call_can_change_responder', function(check)
+  local w = World()
+  local patient = w.Actor({residents = true})
+  local first, second = w.Actor({residents = true}), w.Actor({residents = true})
+  for _, medic in ipairs({first, second}) do
+    function medic:EqualStateGroup() return false end
+    function medic:HasState() return false end
+    function medic:GetPos() return self.npc:GetPos() end
+  end
+
+  function second.npc:GetPos() return Vector(20, 0, 0) end
+  w.bgNPC.Actors.GetByType = function() return {first, second} end
+  check(w.Kill(patient), 'the witnessed death creates a call')
+  local call = w.bgNPC.Medics.calls[1]
+  w.dispatch()
+  check(call.medic == first, 'nearest responder takes the call')
+  w.bgNPC.Medics.ReleaseResponder(first, true)
+  w.dispatch()
+  check(not first.medic_call and call.medic == second and second.medic_call == call, 'dispatch hands the call to another medic after a route timeout')
+end)

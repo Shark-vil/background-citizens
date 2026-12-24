@@ -126,6 +126,16 @@ function NPCBody:GetEnemy()
   return IsValid(self.ent) and self.ent:GetEnemy() or NULL
 end
 
+-- The engine keeps a target and sight memory independently of its current enemy.
+function NPCBody:ForgetEnemy(enemy)
+  local npc = self.ent
+  if not IsValid(npc) then return end
+  if npc:GetEnemy() == enemy then npc:SetEnemy(NULL) end
+  -- SetTarget rejects NULL. The world entity releases the old target without an entity to pursue.
+  if npc:GetTarget() == enemy then npc:SetTarget(game.GetWorld()) end
+  npc:ClearEnemyMemory(enemy)
+end
+
 function NPCBody:GetEnemyLastTimeSeen(ent)
   if not IsValid(self.ent) or not IsValid(ent) then return 0 end
   return self.ent:GetEnemyLastTimeSeen(ent)

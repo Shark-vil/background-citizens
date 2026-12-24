@@ -30,6 +30,7 @@ function Actor:AddEnemy(ent, reaction, always_visible)
   if bgNPC.Modes.IsPeaceful() then return end
   if istable(ent) then ent = ent:GetNPC() end
   if not IsValid(ent) or bgNPC.Combat.IsIgnored(ent) then return end
+  if ent:IsPlayer() and not ent:Alive() then return end
   -- also an actor seated in a car: its body is a Decent Vehicle entity
   if not bgNPC.Combat.IsAttacker(ent) then return end
   if not self:IsAlive() then return end
@@ -95,8 +96,12 @@ function Actor:RemoveEnemy(ent, index)
     self.combat_enemy = nil
   end
   if body and IsValid(ent) then
-    if body:GetEnemy() == ent then body:SetEnemy(NULL) end
     body:SetDisposition(ent, self:HasTeam(ent) and D_LI or D_NU)
+    if body.ForgetEnemy then
+      body:ForgetEnemy(ent)
+    elseif body:GetEnemy() == ent then
+      body:SetEnemy(NULL)
+    end
   end
 
   if index and self.enemies[index] == ent then

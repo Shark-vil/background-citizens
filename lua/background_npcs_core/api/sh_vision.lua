@@ -138,6 +138,11 @@ end
 -- @return boolean, table
 function Vision.ActorsThatSee(ent)
   if not IsValid(ent) then return false, {} end
-  local result = Actors.Filter(function(actor) return ActorSees(actor, ent) end)
+  local actors, result = Actors.GetAll(), {}
+  -- IsAlive can unregister a dying observer. Iterate backwards so the next witness is still visited.
+  for i = #actors, 1, -1 do
+    local actor = actors[i]
+    if actor and actor:GetNPC() ~= ent and ActorSees(actor, ent) then result[#result + 1] = actor end
+  end
   return #result ~= 0, result
 end

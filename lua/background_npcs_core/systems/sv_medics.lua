@@ -16,6 +16,7 @@
 local Medics = {}
 bgNPC.Medics = Medics
 local CORPSE_TIME = 90
+local ARTAGDOLL_ATTACH_TIME = 2
 local EXIT_DIST_SQR = 700 ^ 2 -- the ambulance stops this close to the body
 local VEHICLE_WAIT = 2 -- the medic enters the spawned ambulance after a short delay
 local STOPPED_EXIT_TIME = 5 -- an ambulance standing this long gets out even far from the body
@@ -45,10 +46,12 @@ local function IsHopeless(npc)
   return math.random(100) <= GetConVar('bgn_medic_hopeless_chance'):GetInt()
 end
 
--- @return boolean a medic is on the way to (or at) the body at pos and has not given the verdict yet
+-- Keeps police inspection off the original death scene while a patient is in the rescue queue.
 function Medics.IsHandling(pos)
   for _, call in ipairs(calls) do
-    if call.medic and not call.verdict and not call.done and not call.closed and call.pos:DistToSqr(pos) < BODY_GONE_DIST_SQR then return true end
+    local death_pos = call.death_pos or call.pos
+    if (call.medic or call.artagdoll) and not call.gone and not call.verdict and not call.done and not call.closed
+      and death_pos:DistToSqr(pos) < BODY_GONE_DIST_SQR then return true end
   end
   return false
 end
@@ -89,15 +92,24 @@ local function ArtagdollEnabled(players)
   return enabled and enabled:GetBool() and group and group:GetBool()
 end
 
-local function LiveArtagdollPatient(call)
+-- Returns pending, alive, dead or gone. An alive sample also follows the ragdoll's position.
+function Medics.ArtagdollStatus(call)
   local ply, rag = call.player, call.ragdoll
-  if not IsValid(rag) or not ArtagdollEnabled(ply) then return false end
-  if ply and (not IsValid(ply) or ply:Alive() or ply:GetRagdollEntity() ~= rag) then return false end
-  local body = ActiveRagdoll.Get(rag)
-  local health = body and body.health
-  if not health or health.dead or not health.currentHP or health.currentHP <= 0 or not IsValid(body.controller) then return false end
-  call.pos = rag:GetPos()
-  return true
+  if not ArtagdollEnabled(ply) then return 'gone' end
+  if ply and (not IsValid(ply) or ply:Alive() or ply:GetRagdollEntity() ~= rag) then return 'gone' end
+  if rag ~= nil and not IsValid(rag) then return 'gone' end
+  if IsValid(rag) then
+    local body = ActiveRagdoll.Get(rag)
+    local health = body and body.health or (DMS_Health and DMS_Health.Active and DMS_Health.Active[rag])
+    if health and (health.dead or (health.currentHP and health.currentHP <= 0)) then return 'dead' end
+    if health and health.currentHP and body and IsValid(body.controller) then
+      call.pos = rag:GetPos()
+      return 'alive'
+    end
+  end
+
+  if CurTime() < call.time + ARTAGDOLL_ATTACH_TIME then return 'pending' end
+  return 'gone'
 end
 
 -- Capture innocence before PlayerDeath clears wanted and combat memory.
@@ -163,9 +175,29 @@ end)
 local function Release(medic)
   medic.medic_call = nil
   medic.drive_target_pos = nil
+  medic.medic_vehicle_wait = nil
+  medic.medic_stopped_since = nil
   -- Respond marks the medic eternal even while it is fleeing or fighting; only medic_revive (and the car) resets it,
   -- so a medic that never got to it stayed immune to the remover and piled up over the limit
   if not medic:InVehicle() and not medic:HasState('medic_revive') then medic.eternal = false end
+end
+
+-- A timed-out route releases the responder and excludes it from this call's next dispatch.
+function Medics.ReleaseResponder(medic, unreachable)
+  local call = medic.medic_call
+  if call then
+    if unreachable then
+      call.unreachable = call.unreachable or {}
+      call.unreachable[medic] = true
+    end
+    if call.medic == medic then
+      call.medic, call.partner = call.partner, nil
+    elseif call.partner == medic then
+      call.partner = nil
+    end
+  end
+
+  Release(medic)
 end
 
 -- The medic reviving the body of a call (not its partner)
@@ -176,17 +208,7 @@ end
 
 -- Below LOW_HEALTH: leaves the call and runs, by car when one of its own is near (go_to_police_car)
 local function Flee(medic, attacker)
-  local call = medic.medic_call
-  if call then
-    if call.medic == medic then
-      -- the partner takes over, or another medic is found
-      call.medic, call.partner = call.partner, nil
-    elseif call.partner == medic then
-      call.partner = nil
-    end
-  end
-
-  Release(medic)
+  Medics.ReleaseResponder(medic)
   medic:AddEnemy(attacker, 'fear')
   medic:SetState('go_to_police_car', {
     after_state = 'fear'
@@ -250,14 +272,14 @@ end)
 bgNPC.Net.Receive('bgn.medic_body_gone', function(_, pos)
   if not isvector(pos) then return end
   for _, call in ipairs(calls) do
-    if not call.ragdoll and not call.done and call.pos:DistToSqr(pos) < BODY_GONE_DIST_SQR then call.gone = true end
+    if not call.artagdoll and not call.ragdoll and not call.done and call.pos:DistToSqr(pos) < BODY_GONE_DIST_SQR then call.gone = true end
   end
 end)
 
 -- Brings the dead actor back: a new actor of the same type with the same look on the body's place,
 -- or next to it when the place is taken (a car, another actor). The body stays when nowhere fits.
 function Medics.Revive(call)
-  if call.artagdoll and not LiveArtagdollPatient(call) then return end
+  if call.artagdoll and Medics.ArtagdollStatus(call) ~= 'alive' then return end
   if Medics.IsBlocked(call.pos) then return end
   if call.player then
     local ply = call.player
@@ -315,8 +337,9 @@ function Medics.CanSpawn()
   return count < bgNPC.Config.GetTypeLimit(MEDIC_TYPE)
 end
 
-local function IsFree(medic)
+local function IsFree(medic, call)
   return medic:IsAlive() and not medic.medic_call and not medic:EqualStateGroup('danger')
+    and not (call.unreachable and call.unreachable[medic])
 end
 
 -- The medic and its partner (when free) take the call; the partner only assists
@@ -324,7 +347,7 @@ local function Assign(medic, call)
   call.medic = medic
   medic.medic_call = call
   local partner = medic.medic_partner
-  if partner and IsFree(partner) then
+  if partner and IsFree(partner, call) then
     call.partner = partner
     partner.medic_call = call
   end
@@ -370,7 +393,7 @@ local function FindMedic(call)
   if not bgNPC.Config.IsTypeActive(MEDIC_TYPE) then return end
   local best, best_dist
   for _, medic in ipairs(bgNPC.Actors.GetByType(MEDIC_TYPE)) do
-    if IsFree(medic) then
+    if IsFree(medic, call) then
       local dist = medic:GetPos():DistToSqr(call.pos)
       if not best or dist < best_dist then best, best_dist = medic, dist end
     end
@@ -460,9 +483,8 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
   local now = CurTime()
   for i = #calls, 1, -1 do
     local call = calls[i]
-    -- Artagdoll attaches the controller in two delayed callbacks.
-    local pending = call.artagdoll and now - call.time < .2
-    if call.artagdoll and not pending and not call.done and not LiveArtagdollPatient(call) then call.gone = true end
+    local status = call.artagdoll and not call.done and Medics.ArtagdollStatus(call)
+    if status == 'dead' or status == 'gone' then call.gone = true end
     local medic = call.medic
     local body_removed = call.ragdoll ~= nil and not IsValid(call.ragdoll)
     if call.done or call.gone or body_removed or call.time + CORPSE_TIME < now then
@@ -470,7 +492,7 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
       table.remove(calls, i)
       if medic and medic.medic_call == call then Release(medic) end
       if call.partner and call.partner.medic_call == call then Release(call.partner) end
-    elseif pending or Medics.IsBlocked(call.pos) then
+    elseif status == 'pending' or Medics.IsBlocked(call.pos) then
       for _, responder in pairs({call.medic, call.partner}) do
         if responder:IsAlive() and responder.medic_call == call then
           Release(responder)
@@ -481,8 +503,11 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
 
       call.medic, call.partner = nil, nil
     elseif not medic or not medic:IsAlive() then
-      medic = FindMedic(call)
-      if medic then Assign(medic, call) end
+      if medic and medic.medic_call == call then Medics.ReleaseResponder(medic) end
+      if not call.medic or not call.medic:IsAlive() then
+        medic = FindMedic(call)
+        if medic then Assign(medic, call) end
+      end
     else
       Respond(medic, call)
     end

@@ -58,7 +58,7 @@ end)
 
 local function IsBusy(body)
   for _, call in ipairs(bgNPC.Medics and bgNPC.Medics.calls or {}) do
-    if call.medic and SameDeath(call, body) then return true end
+    if (call.medic or call.artagdoll) and not call.gone and not call.closed and SameDeath(call, body) then return true end
   end
 
   for _, officer in ipairs(bgNPC.Actors.GetByTeam('police')) do

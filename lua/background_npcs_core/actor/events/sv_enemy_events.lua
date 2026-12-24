@@ -18,7 +18,18 @@ local function ForgetPlayer(victim)
   local actors = bgNPC.Actors.GetAll()
   for i = 1, #actors do
     local actor = actors[i]
-    if actor and actor:HasEnemy(victim) then actor:RemoveEnemy(victim) end
+    if not actor then continue end
+    -- Vehicle states restore their saved enemies when they stop, even after a respawn.
+    if actor:HasState('go_to_police_car') or actor:HasState('police_car_breakin') then
+      local enemies = actor:GetStateData().enemies
+      if enemies then table.RemoveByValue(enemies, victim) end
+    end
+
+    if actor.last_attacker == victim then actor.last_attacker, actor.last_attacked_at = nil, nil end
+    local body = actor:GetBody()
+    if bgNPC.Table.HasValue(actor.enemies, victim) or (body and body:GetEnemy() == victim) then
+      actor:RemoveEnemy(victim)
+    end
   end
 end
 
