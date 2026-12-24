@@ -134,6 +134,7 @@ local function World()
       Log = function() end
     },
     Vision = {
+      SeesPlayer = function() return true end,
       HasLineOfSight = function() return true end,
       AnyActorSees = function() return true end
     },
@@ -544,12 +545,50 @@ bgNPC.Test.Add('teams.stale_resident_wanted_is_removed', function(check)
   check(not w.modules.wanted:HasWanted(citizen.npc), 'the regular cleanup removes a stale resident wanted entry')
 end)
 
+bgNPC.Test.Add('wanted.window_sill', function(check)
+  local w = World()
+  w.Load('api/sh_vision.lua')
+  local officer = w.Actor({'police', 'residents'}).npc
+  officer.EyePos = officer.GetPos
+  officer.GetForward = function() return Vector(1, 0, 0) end
+  local ply = w.Entity('player', 500)
+  function ply:WorldSpaceCenter() return self.pos + Vector(0, 0, 36) end
+  function ply:EyePos() return self.pos + Vector(0, 0, 64) end
+  function ply:InVehicle() return false end
+  function ply:GetVehicle() return NULL end
+  local eye_trace = {Hit = true, Entity = ply}
+  w.util = {
+    TraceLine = function(ray)
+      if ray.mask == MASK_VISIBLE_AND_NPCS and ray.endpos == ply:EyePos() then
+        return eye_trace
+      end
+      return {Hit = true, HitWorld = true}
+    end
+  }
+
+  local vision = w.bgNPC.Vision
+  check(vision.SeesPlayer(officer, ply, 'wanted'), 'the head above a sill is visible through a window')
+  check(not vision.HasLineOfSight(officer, ply, 'combat'), 'visual mask does not leak into physical traces')
+  eye_trace = {Hit = false, Fraction = 1, Entity = NULL}
+  w.now = w.now + 1
+  check(vision.SeesPlayer(officer, ply, 'wanted'), 'a clear ray can reach the eyes without hitting the player hull')
+  eye_trace = {Hit = true, HitWorld = true}
+  w.now = w.now + 1
+  check(not vision.SeesPlayer(officer, ply, 'wanted'), 'a wall still blocks both samples')
+end)
+
 bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
   local w = World()
   w.values.bgn_wanted_detection_radius = 1500
   w.Load('api/sh_vision.lua')
   local officer = w.Actor({'police', 'residents'})
   officer.npc.EyePos = officer.npc.GetPos
+  officer.npc.GetForward = function() return Vector(1, 0, 0) end
+  w.ents = {FindInBox = function() return {officer.npc} end}
+  w.bgNPC.Tasks = {
+    Exists = function() return false end,
+    Add = function(_, fn) fn(nil, nil, function() end) end
+  }
   officer.body.IsValid = function() return true end
   officer.Voice = function() end
   local suspect = w.Entity('player', 1000)
@@ -558,8 +597,12 @@ bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
   function suspect:Alive() return self.alive end
   function suspect:GetVehicle() return NULL end
   suspect.alive = true
+  local traces = 0
   w.util = {
-    TraceLine = function() return {Hit = true, Entity = suspect} end
+    TraceLine = function()
+      traces = traces + 1
+      return {Hit = true, Entity = suspect}
+    end
   }
 
   local wanted = w.modules.wanted
@@ -568,6 +611,9 @@ bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
   w.update_wanted()
   check(wanted:GetWanted(suspect) == record, 'sighting a living player at zero HP renews wanted')
   officer:EnemiesRecalculate()
+  check(traces == 2, 'wanted detection and enemy memory reuse a sight sample within each frame')
+  officer.npc.GetForward = function() return Vector(-1, 0, 0) end
+  check(not w.bgNPC.Vision.SeesPlayer(officer.npc, suspect) and traces == 2, 'turning away rejects cached sightings before tracing')
   check(officer:GetEnemy() == suspect, 'a living player at zero HP remains a pursuit target')
   officer.npc.bgn_last_attack = w.now
   check(w.bgNPC.Combat.IsInCombatRadius(officer), 'a nearby living suspect counts for combat')

@@ -435,6 +435,41 @@ bgNPC.Test.Add('pursuit.hidden_group_approach', function(check)
   check(member:GetEnemy() == enemy and leader:GetEnemy() == enemy, 'group motion, body selection and planning resolve the same enemy')
 end)
 
+bgNPC.Test.Add('pursuit.hidden_wanted_player', function(check)
+  local w = World()
+  local civilian, officer, ply = w.Actor(), w.Actor(), w.Entity(300)
+  function ply:IsPlayer() return true end
+  function ply:Alive() return true end
+  function ply:GetVehicle() return NULL end
+  ply.WorldSpaceCenter = ply.GetPos
+  civilian.npc.EyePos = civilian.npc.GetPos
+  officer.npc.EyePos = officer.npc.GetPos
+  function officer:HasTeam(team) return team == 'police' end
+  w.bgNPC.Modules.Get = function() return {HasWanted = function() return true end} end
+  civilian.state = 'run_from_danger'
+  civilian:AddEnemy(ply)
+  local seen = Vector(ply.pos)
+  w.now = 102
+  ply.visible, ply.pos = false, Vector(50, 0, 0)
+  officer:AddEnemy(ply)
+  check(not officer.enemy_last_position, 'reinforcements cannot locate a hidden player from wanted status alone')
+  check(officer:ShareEnemyMemory(civilian, ply) and officer.enemy_last_seen[ply] == 100, 'radio preserves observation age')
+  civilian:EnemiesRecalculate()
+  local threat, position = civilian:GetFearThreat()
+  check(threat == ply and position == seen, 'flight uses the observed position')
+
+  w.now = 106
+  check(not civilian:GetFearThreat(), 'losing sight allows a rest')
+  local other = w.Entity(400)
+  civilian:AddEnemy(other)
+  check(civilian:GetFearThreat() == other, 'the hidden player cannot mask another threat')
+  w.now = 121
+  civilian:EnemiesRecalculate()
+  officer:EnemiesRecalculate()
+  check(not civilian:HasEnemy(ply) and civilian:HasEnemy(other), 'only the hidden player is forgotten')
+  check(officer:HasEnemy(ply) and officer.enemy_last_position[ply] == seen, 'police retain the search without tracking through cover')
+end)
+
 bgNPC.Test.Add('pursuit.wanted_target_is_known', function(check)
   local w = World()
   local actor, target = w.Actor(), w.Entity(900)

@@ -5,6 +5,20 @@ local H = Actor.Helpers
 -- ---------------------------------------------------------------------------
 -- Enemies
 -- ---------------------------------------------------------------------------
+-- Only personal sightings update the observed position. Radio reports copy
+-- the source timestamp in ShareEnemyMemory instead.
+function Actor:RememberSight(enemy)
+  self.enemy_last_seen = self.enemy_last_seen or {}
+  self.enemy_last_position = self.enemy_last_position or {}
+  self.enemy_last_seen[enemy] = CurTime()
+  self.enemy_last_position[enemy] = enemy:GetPos()
+end
+
+local function SeesEnemy(npc, enemy)
+  if enemy:IsPlayer() then return bgNPC.Vision.SeesPlayer(npc, enemy, 'memory') end
+  return bgNPC.Vision.HasLineOfSight(npc, enemy, 'memory')
+end
+
 -- @param ent entity enemy (NPC, NextBot or player)
 -- @param reaction string|nil 'fear' makes the NPC afraid instead of hostile
 -- @param always_visible boolean|nil the enemy is never forgotten when out of sight
@@ -28,10 +42,8 @@ function Actor:AddEnemy(ent, reaction, always_visible)
   self.enemies[self.enemies_count] = ent
   self.enemy_last_seen = self.enemy_last_seen or {}
   self.enemy_last_seen[ent] = CurTime() -- newly reported enemies get the normal search grace period
-  -- a wanted target is known to the city even out of sight, otherwise a fresh reinforcement would stand still
-  if bgNPC.Vision.HasLineOfSight(npc, ent, 'memory') or bgNPC.Modules.Get('wanted'):HasWanted(ent) then
-    self.enemy_last_position = self.enemy_last_position or {}
-    self.enemy_last_position[ent] = ent:GetPos()
+  if SeesEnemy(npc, ent) or (not ent:IsPlayer() and bgNPC.Modules.Get('wanted'):HasWanted(ent)) then
+    self:RememberSight(ent)
   end
 
   if always_visible then
@@ -138,6 +150,39 @@ end
 local ENEMY_FORGET_TIME = 60
 local CALM_ENEMY_FORGET_TIME = 20
 local FEAR_STATES = {'fear', 'run_from_danger', 'dyspnea_danger'}
+local FLIGHT_AFTER_CONTACT = 5
+
+local function LastContact(actor, enemy)
+  local seen = actor.enemy_last_seen and actor.enemy_last_seen[enemy] or 0
+  if actor.last_attacker == enemy then return math.max(seen, actor.last_attacked_at or 0) end
+  return seen
+end
+
+-- A hidden player must not mask another active threat or steer a fleeing
+-- civilian from behind a wall. Unknown positions still allow a short fright.
+function Actor:GetFearThreat()
+  local nearest, position, distance
+  for _, enemy in ipairs(self.enemies) do
+    if bgNPC.Util.IsLivingEntity(enemy) then
+      local pos
+      if enemy:IsPlayer() then
+        if CurTime() - LastContact(self, enemy) <= FLIGHT_AFTER_CONTACT then
+          pos = self.enemy_last_position and self.enemy_last_position[enemy]
+          if not pos and not nearest then nearest = enemy end
+        end
+      else
+        pos = enemy:GetPos()
+      end
+
+      if pos then
+        local d = self:GetPos():DistToSqr(pos)
+        if not distance or d < distance then nearest, position, distance = enemy, pos, d end
+      end
+    end
+  end
+  return nearest, position
+end
+
 -- Removes dead enemies, forgets enemies that were not seen for a long time
 -- and points the body at the selected combat target.
 function Actor:EnemiesRecalculate()
@@ -152,11 +197,8 @@ function Actor:EnemiesRecalculate()
     if not alive or self:HasTeam(enemy) then
       if not alive and IsValid(enemy) and self:HasTeam('police') then self:Voice('police_target_down') end
       self:RemoveEnemy(nil, i)
-    elseif enemy.bgn_always_visible or bgNPC.Vision.HasLineOfSight(self.npc, enemy, 'memory') then
-      self.enemy_last_seen = self.enemy_last_seen or {}
-      self.enemy_last_seen[enemy] = CurTime()
-      self.enemy_last_position = self.enemy_last_position or {}
-      self.enemy_last_position[enemy] = enemy:GetPos()
+    elseif enemy.bgn_always_visible or SeesEnemy(self.npc, enemy) then
+      self:RememberSight(enemy)
       -- A frightened actor stops fearing an actor that has not fought for a while, even in plain sight.
       if not enemy:IsPlayer() and self:HasState(FEAR_STATES) and not bgNPC.Combat.IsFighting(enemy) and not bgNPC.Modules.Get('wanted'):HasWanted(enemy) then
         self.enemy_calm_since = self.enemy_calm_since or {}
@@ -171,7 +213,11 @@ function Actor:EnemiesRecalculate()
     else
       -- NPC pursuit writes refresh engine memory too; only sightings/reports may extend our search.
       local last_seen = self.enemy_last_seen and self.enemy_last_seen[enemy] or 0
-      if not bgNPC.Modules.Get('wanted'):HasWanted(enemy) and not bgNPC.Table.HasValue(self.enemies_always_visible, enemy) and last_seen + ENEMY_FORGET_TIME < CurTime() then
+      local scared = enemy:IsPlayer() and not self:HasTeam('police') and self:HasState(FEAR_STATES)
+      local timeout = scared and CALM_ENEMY_FORGET_TIME or ENEMY_FORGET_TIME
+      if scared then last_seen = LastContact(self, enemy) end
+      if last_seen + timeout < CurTime() and (scared or not bgNPC.Modules.Get('wanted'):HasWanted(enemy))
+        and not bgNPC.Table.HasValue(self.enemies_always_visible, enemy) then
         if self:HasTeam('police') then self:Voice('police_target_lost') end
         self:RemoveEnemy(enemy)
       end

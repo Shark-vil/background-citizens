@@ -5,7 +5,7 @@ local Combat, Modes = bgNPC.Combat, bgNPC.Modes
 local function ReactToShot(actor, shooter)
   if not actor:IsAlive() or actor:HasTeam(shooter) then return end
   local npc = actor:GetNPC()
-  if npc == shooter or not bgNPC.Vision.HasLineOfSight(npc, shooter, 'shot') then return end
+  if npc == shooter or not bgNPC.Vision.HasLineOfSight(npc, shooter, 'shot', true) then return end
   local reaction = actor:GetReactionForProtect(shooter)
   actor:SetReaction(reaction)
   if hook.Run('BGN_PreDamageToAnotherActor', actor, shooter, npc, reaction) then return end

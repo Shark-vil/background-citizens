@@ -645,7 +645,7 @@ function ENT:UpdateCombat()
   local dist_sqr = self:GetPos():DistToSqr(enemy:GetPos())
   if dist_sqr > stats.range * stats.range then return end
   self.enemy_visible = self:CanSeeEnemy(enemy)
-  if not self:BGN_IsMoving() then self.loco:FaceTowards(enemy:GetPos()) end
+  if self.enemy_visible and not self:BGN_IsMoving() then self.loco:FaceTowards(enemy:GetPos()) end
   if self.enemy_visible then
     local now = CurTime()
     if self.aim_target ~= enemy or now - (self.enemy_seen_at or 0) > REACQUIRE_TIME then

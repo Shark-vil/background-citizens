@@ -20,19 +20,33 @@ function Vision.CarOf(ent)
 end
 
 -- Checks a direct line of sight from the watcher's eyes to the entity's center.
+-- Visual perception ignores glass and can see a head above a sill. Keep
+-- physical checks (e.g. obstruction, combat) solid by default.
 -- A car the entity sits in counts as the entity.
+-- @param visual boolean|nil use the visibility mask instead of solid collision
 -- @return boolean visible, entity hit entity
-function Vision.HasLineOfSight(watcher, ent, channel)
+function Vision.HasLineOfSight(watcher, ent, channel, visual)
   if not bgNPC.Util.IsLivingEntity(watcher) or not bgNPC.Util.IsLivingEntity(ent) then return false end
   -- a NextBot has no view offset, its EyePos is at the feet and low cover would block the view
   trace_data.start = watcher.BGN_EyePos and watcher:BGN_EyePos() or watcher:EyePos()
   trace_data.endpos = ent:WorldSpaceCenter()
   local watcher_car, watcher_parent = Vision.CarOf(watcher)
   trace_data.filter = watcher_car and {watcher, watcher_car, watcher_parent or watcher_car, watcher.Seat} or watcher
+  trace_data.mask = visual and MASK_VISIBLE_AND_NPCS or MASK_SOLID
   local tr = util.TraceLine(trace_data)
+  -- Only retry an obstructed player trace. The common open-street path stays one ray.
+  if visual and tr.HitWorld and ent:IsPlayer() and not ent:InVehicle() then
+    trace_data.endpos = ent:EyePos()
+    tr = util.TraceLine(trace_data)
+  end
   local hit = tr.Entity
   local visible = false
-  if tr.Hit then
+  if not tr.Hit then
+    -- Source can reach the player's eyes without intersecting their hull.
+    -- A clear endpoint confirms sight only, never a physical hit.
+    visible = visual == true and ent:IsPlayer() and not ent:InVehicle()
+      and tr.Fraction == 1 and not tr.StartSolid and not tr.AllSolid
+  else
     if hit == ent then
       visible = true
     else
@@ -44,6 +58,38 @@ function Vision.HasLineOfSight(watcher, ent, channel)
   local debug = bgNPC.DebugInspector
   if SERVER and debug and debug.Sight then debug.Sight(watcher, ent, visible, channel or 'los', tr) end
   return visible, hit
+end
+
+-- Perception only. Shooting and arrests always trace independently. A body
+-- replacement or movement invalidates the sample even within the same frame.
+local samples = setmetatable({}, {__mode = 'k'})
+if SERVER then
+  hook.Add('PlayerSpawn', 'BGN_ResetPlayerSight', function(ply) samples[ply] = nil end)
+end
+
+function Vision.SeesPlayer(npc, ply, channel)
+  if not bgNPC.Util.IsLivingEntity(npc) or not bgNPC.Util.IsLivingEntity(ply) then return false end
+  local eye = npc.BGN_EyePos and npc:BGN_EyePos() or npc:EyePos()
+  local center = ply:WorldSpaceCenter()
+  -- An NPC can keep aiming at its engine enemy after its body has turned away.
+  local forward = npc:GetForward()
+  if forward:Dot(center - eye) <= 0 then return false end
+
+  local observers = samples[ply]
+  if not observers then
+    observers = setmetatable({}, {__mode = 'k'})
+    samples[ply] = observers
+  end
+
+  local sample = observers[npc]
+  local now = CurTime()
+  if sample and sample.expires > now and sample.eye == eye and sample.center == center then return sample.visible end
+  sample = sample or {}
+  sample.eye, sample.center = eye, center
+  sample.expires = now + 0.35
+  sample.visible = Vision.HasLineOfSight(npc, ply, channel, true)
+  observers[npc] = sample
+  return sample.visible
 end
 
 -- Checks whether the position is inside the NPC's field of view.

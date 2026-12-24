@@ -7,7 +7,7 @@ function Combat.ReactToTrafficHit(driver, victim)
   for _, officer in ipairs(bgNPC.Actors.GetInRadius(driver:GetPos(), 2500)) do
     local npc = officer:GetNPC()
     if npc ~= driver and npc ~= victim and officer:IsAlive() and officer:HasTeam('police') and not officer:HasEnemy(driver)
-      and bgNPC.Vision.HasLineOfSight(npc, driver, 'witness') then
+      and bgNPC.Vision.HasLineOfSight(npc, driver, 'witness', true) then
       officer:SetReaction('defense')
       if not hook.Run('BGN_PreDamageToAnotherActor', officer, driver, victim, 'defense') then
         local reaction = officer:GetLastReaction()

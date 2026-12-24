@@ -74,7 +74,7 @@ local function FindSuspect(actor, incident)
   local pos = npc:GetPos()
   -- the trace is the last check: only for a suspect close and in view
   for _, ent in ipairs(incident.weapon and ents.FindInSphere(pos, FIND_DIST) or {incident.killer}) do
-    if IsValid(ent) and ThreatSearch.IsSuspect(actor, incident, ent) and pos:DistToSqr(ent:GetPos()) <= FIND_DIST ^ 2 and InView(npc, ent:WorldSpaceCenter()) and bgNPC.Vision.HasLineOfSight(npc, ent, 'threat_search') then return ent end
+    if IsValid(ent) and ThreatSearch.IsSuspect(actor, incident, ent) and pos:DistToSqr(ent:GetPos()) <= FIND_DIST ^ 2 and InView(npc, ent:WorldSpaceCenter()) and bgNPC.Vision.HasLineOfSight(npc, ent, 'threat_search', true) then return ent end
   end
 end
 

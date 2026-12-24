@@ -335,7 +335,7 @@ function Combat.CanWitness(actor, attacker, check_view)
     local forward = npc.GetAimVector and npc:GetAimVector() or npc:GetForward()
     if forward:Dot(attacker:WorldSpaceCenter() - eye) <= 0 then return false end
   end
-  return bgNPC.Vision.HasLineOfSight(npc, attacker, 'witness')
+  return bgNPC.Vision.HasLineOfSight(npc, attacker, 'witness', true)
 end
 
 -- Decides which side of a fight (target or attacker) the actor should treat as an enemy.

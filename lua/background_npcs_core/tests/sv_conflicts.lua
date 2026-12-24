@@ -96,6 +96,7 @@ local function World()
       GetByTeam = function() return {} end
     },
     Vision = {
+      SeesPlayer = function(_, ent) return env.seen and ent.visible ~= false end,
       HasLineOfSight = function(_, ent) return env.seen and ent.visible ~= false end
     },
     Util = {Log = function() end},
@@ -449,7 +450,10 @@ bgNPC.Test.Add('police_call.proximity_only', function(check)
 
   check(state.pre_start(caller) == 'fear', 'an already wanted target cannot start a call')
   wanted[enemy] = nil
-  check(state.pre_start(caller) == nil, 'an unknown target can start a call')
+  check(state.pre_start(caller, nil, caller.state_data) == 'fear', 'a hidden player cannot trigger a fresh call')
+  w.seen = true
+  check(state.pre_start(caller, nil, caller.state_data) == nil, 'a visible unknown target can start a call')
+  w.seen = false
   caller.GetEnemy = function() return nil end
   check(state.pre_start(caller) == 'fear', 'a call cannot start before its target is available')
   caller.GetEnemy = function() return enemy end
@@ -479,6 +483,9 @@ bgNPC.Test.Add('police_call.proximity_only', function(check)
   }
 
   enemy.pos = Vector(299, 0, 0)
+  state.update(caller)
+  check(caller.state == 'calling_police', 'a hidden player behind a wall does not interrupt a call')
+  w.seen = true
   state.update(caller)
   check(caller.state == 'fear', 'a threat closer than 300 still interrupts')
   caller.state = 'calling_police'

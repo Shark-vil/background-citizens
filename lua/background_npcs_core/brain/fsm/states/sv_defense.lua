@@ -67,7 +67,10 @@ bgNPC.States.Register('defense', 'danger', {
     if actor:HasTeam('police') then
       local enemy = actor:GetEnemy()
       local npc = actor:GetNPC()
-      if IsValid(enemy) and enemy:GetPos():DistToSqr(npc:GetPos()) < 250000 then actor:Voice('police_contact', 'npc/metropolice/vo/defender.wav') end
+      if IsValid(enemy) and enemy:GetPos():DistToSqr(npc:GetPos()) < 250000
+        and (not enemy:IsPlayer() or bgNPC.Vision.SeesPlayer(npc, enemy, 'contact')) then
+        actor:Voice('police_contact', 'npc/metropolice/vo/defender.wav')
+      end
     end
   end,
   update = function(actor)

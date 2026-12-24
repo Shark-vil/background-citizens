@@ -7,15 +7,18 @@ bgNPC.States.Register('run_from_danger', 'danger', {
     end
 
     local data = actor:GetStateData()
-    local enemy = actor:GetNearEnemy()
+    local enemy, enemy_pos = actor:GetFearThreat()
+    if not enemy then
+      actor:SetState('dyspnea_danger')
+      return
+    end
     data.call_for_help = data.call_for_help or CurTime() + math.random(20, 30)
-    if not bgNPC.Util.IsLivingEntity(enemy) then return end
+    if not enemy_pos then return end
     -- per entry: the first path is built at once (a shared CheckMoveUpdate timer left the actor standing up to 5 s)
     if (data.next_path_update or 0) > CurTime() then return end
     data.next_path_update = CurTime() + 5
     local npc = actor:GetNPC()
     local npc_pos = npc:GetPos()
-    local enemy_pos = enemy:GetPos()
     local dist = npc_pos:DistToSqr(enemy_pos)
     if data.call_for_help < CurTime() then
       actor:CallForHelp(enemy)

@@ -1309,18 +1309,48 @@ bgNPC.Test.Add('audit.wanted_missing_observer', function(check)
     return {
       IsAlive = function() return alive end,
       GetNPC = function() return npc end,
-      HasTeam = function() return false end,
+      HasTeam = function(_, team) return team == 'residents' end,
       EqualStateGroup = function() return true end,
       HasState = function() return false end,
       IsCivilian = function(actor) return not actor:HasTeam('police') end,
+      HasEnemy = function() return false end,
       AddEnemy = function() detections = detections + 1 end
     }
   end
 
+  enemy.EntIndex = function() return 1 end
+  asset.GetWanted = function() return wanted end
+  w.bgNPC.Tasks.Exists = function() return false end
+  local visible = true
+  w.bgNPC.Vision = {SeesPlayer = function() return visible end}
+  w.bgNPC.Actors.Get = function(npc) return w.IsValid(npc) and npc.actor end
   local observers = {Observer(false, true), Observer(true, false), Observer(true, true)}
+  w.ents = {FindInBox = function()
+    local list = {}
+    for i, observer in ipairs(observers) do
+      list[i] = observer:GetNPC()
+      list[i].actor = observer
+    end
+    return list
+  end}
   w.bgNPC.Actors.GetByTeam = function() return observers end
   w.Load('systems/wanted/sv_wanted_actions.lua')
-  local update = w.timers.BGN_Timer_CheckingTheWantesStatusOfTargets
+  local function update()
+    w.timers.BGN_Timer_CheckingTheWantesStatusOfTargets()
+    if enemy:IsPlayer() then w.Resume('BGN_WantedSight_1') end
+  end
+  local damage = w.hooks['BGN_ConfirmedDamage:BGN_WantedModule_UpdateWantedTimeForAttacker']
+  asset.HasWanted = function(_, target) return target == enemy end
+  local other = {IsPlayer = function() return false end}
+  damage(other, enemy)
+  check(refreshes == 0, 'incoming damage cannot renew a player pursuit')
+  damage(enemy, other)
+  check(refreshes == 1, 'confirmed outgoing damage renews a player pursuit')
+  refreshes = 0
+  visible = false
+  update()
+  check(detections == 0 and refreshes == 0, 'proximity through cover cannot extend a player pursuit')
+  visible = true
   update()
   check(detections == 1 and refreshes == 1, 'only a living observer with a current entity can refresh wanted status')
   observers[3] = nil
