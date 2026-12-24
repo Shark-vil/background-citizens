@@ -20,6 +20,27 @@ function Combat.ReactToTrafficHit(driver, victim)
   end
 end
 
+local function CanStartReaction(actor)
+  -- Newly spawned pedestrians may still be waiting for their first activity.
+  return actor:EqualStateGroup('calm') or (actor:HasState('none') and not actor:InVehicle())
+end
+
+-- An arrest can start before or after the witnesses react to the same hit.
+-- Once the ceasefire has cleared their enemies, let the eyewitnesses cower
+-- briefly without adding the suspect back or reporting a second crime.
+local function FrightenWitnessesDuringArrest(killer, witnesses)
+  if not bgNPC.Modules.Get('player_arrest'):IsProtected(killer) then return end
+  local until_time = CurTime() + 5
+  for actor, npc in pairs(witnesses) do
+    if not actor:IsAlive() or actor:GetNPC() ~= npc or not actor:HasNoEnemies() then continue end
+    if actor:HasState('fear') then
+      actor:GetStateData().cower_until = until_time
+    elseif CanStartReaction(actor) then
+      actor:SetState('fear', {cower_until = until_time})
+    end
+  end
+end
+
 hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', function(hit_attacker, hit_target)
   if hit_attacker.bgn_traffic_hit and Combat.IsOrdinaryDriver(hit_attacker) then
     Combat.ReactToTrafficHit(hit_attacker, hit_target)
@@ -32,6 +53,8 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
   local shooter = bgNPC.Actors.Get(hit_attacker)
   local from_police = shooter and shooter:HasTeam('police')
   local police_kill = fatal and from_police
+  local witnesses
+  if fatal and hit_attacker:IsPlayer() and GetConVar('bgn_arrest_mode'):GetBool() then witnesses = {} end
   local police_hit_unarmed = not fatal and from_police and Combat.IsUnarmedPedestrian(hit_target)
   local actors = bgNPC.Actors.GetInRadius(hit_attacker:GetPos(), 2500)
   for i = 1, #actors do
@@ -46,9 +69,14 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
     if is_team_attacker and fatal then continue end
     if is_team_attacker and police_hit_unarmed and actor:IsCivilian() then continue end
     if not is_team_target and not is_team_attacker and not actor:HasTeam('residents') and not actor:HasTeam('police') then continue end
-    local calm = actor:EqualStateGroup('calm')
-    -- When only the victim is an ally, ResolveEnemy always picks the attacker.
-    if is_team_target and not calm and actor:HasEnemy(attacker) then continue end
+    local calm = CanStartReaction(actor)
+    local civilian_loss = witnesses and is_team_target and actor:IsCivilian() and not actor:HasTeam('medics') and not actor:InVehicle()
+    -- A previous shot may already have frightened this witness. Only a
+    -- witnessed death needs the ceasefire fallback, never a second reaction roll.
+    if is_team_target and not calm and actor:HasEnemy(attacker) then
+      if civilian_loss and Combat.CanWitness(actor, attacker) then witnesses[actor] = npc end
+      continue
+    end
     if not bgNPC.Combat.CanWitness(actor, attacker) then continue end
     if not is_team_target and is_team_attacker then
       local save_attacker = attacker
@@ -79,14 +107,19 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
     reaction = actor:GetLastReaction()
     -- blocked by the fight delay (Actor:GetReactionForProtect): no enemy, busy or not, like the other callers
     if actor.protect_blocked_enemy == enemy then continue end
-    if actor:EqualStateGroup('calm') then
-      if reaction == 'ignore' or reaction == 'none' then continue end
-      -- if reaction == 'ignore' then continue end
+    if calm and (reaction == 'ignore' or reaction == 'none') then continue end
+    if civilian_loss then witnesses[actor] = npc end
+
+    -- Fear and phone calls inspect the selected enemy on entry.
+    actor:AddEnemy(enemy, reaction)
+    if calm and actor:HasEnemy(enemy) and CanStartReaction(actor) then
       actor:RemoveAllTargets()
       actor:SetState(reaction)
     end
-
-    actor:AddEnemy(enemy, reaction)
     hook.Run('BGN_PostDamageToAnotherActor', actor, attacker, target, reaction)
+  end
+
+  if witnesses and next(witnesses) then
+    timer.Simple(0, function() FrightenWitnessesDuringArrest(hit_attacker, witnesses) end)
   end
 end)

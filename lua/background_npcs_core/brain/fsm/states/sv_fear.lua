@@ -99,6 +99,9 @@ bgNPC.States.Register('fear', 'danger', {
 
       update_animation(actor)
       update_state(actor)
+    elseif (actor:GetStateData().cower_until or 0) > CurTime() then
+      -- A witnessed killing can outlast the combat target during a ceasefire.
+      update_animation(actor)
     else
       actor:RandomState()
     end

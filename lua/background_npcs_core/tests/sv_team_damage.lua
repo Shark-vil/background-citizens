@@ -646,6 +646,62 @@ bgNPC.Test.Add('arrest.disarm_before_hostility', function(check)
   check(officer.prepared and officer:HasEnemy(ply), 'a killer never faces an idle baton')
 end)
 
+bgNPC.Test.Add('witness.first_activity_and_call', function(check)
+  local w = World()
+  local victim, witness = w.Actor({'residents'}), w.Actor({'residents'})
+  local ply = w.Entity('player')
+  witness.state = 'none'
+  function witness:SetState(state)
+    check(self:HasEnemy(ply), 'the call needs its suspect on entry')
+    self.state = state
+  end
+  w.hook.Run('BGN_ConfirmedDamage', ply, victim.npc, 10)
+  check(witness:HasState('calling_police'), 'a new pedestrian reacts before choosing a random activity')
+end)
+
+bgNPC.Test.Add('arrest.civilian_witnesses', function(check)
+  for _, arrest_first in ipairs({true, false}) do
+    local w = World()
+    w.Load('brain/fsm/states/sv_fear.lua')
+    w.Load('actor/events/sv_enemy_events.lua')
+    w.values.bgn_arrest_mode, w.values.bgn_arrest_time_limit = 1, 20
+    local arrest, ply = w.modules.player_arrest, w.Entity('player')
+    local victim, witness = w.Actor({'residents'}), w.Actor({'residents'})
+    local hidden, lead = w.Actor({'residents'}), w.Actor({'police', 'residents'})
+    victim.npc.health = 0
+    function w.bgNPC.Combat.CanWitness(actor) return actor == witness end
+    function witness:SetState(state, data)
+      self.state, self.state_data = state, data or {}
+    end
+    function witness:PlayStaticSequence() self.cowered = true end
+    function witness:FoldWeapon() end
+    function witness:ClearSchedule() end
+    function lead:GetFirstTarget() return ply end
+    function lead:HasTarget(ent) return ent == ply end
+    function w.bgNPC.Actor:GetBody() return self.body end
+    function w.bgNPC.Actor:StateLock(locked) self.state_lock = locked end
+    local pending
+    function w.timer.Simple(_, callback) pending = callback end
+    local function StartArrest()
+      arrest:AddTarget(ply, lead)
+      lead.state = 'arrest'
+      w.hook.Run('BGN_SetState', lead, 'arrest')
+    end
+
+    if arrest_first then StartArrest() end
+    w.hook.Run('BGN_ConfirmedDamage', ply, victim.npc, 100)
+    if not arrest_first then StartArrest() end
+    if pending then pending() end
+    check(witness:HasState('fear') and not witness:HasEnemy(ply), 'a protected killer frightens a witness without becoming a combat target')
+    check(hidden:HasState('idle'), 'the arrest itself cannot frighten a bystander behind a wall')
+    w.states.fear.update(witness)
+    check(witness.cowered, 'the next update still shows the witness reaction')
+    w.now = w.now + 6
+    w.states.fear.update(witness)
+    check(witness:HasState('idle'), 'an unthreatened witness recovers')
+  end
+end)
+
 bgNPC.Test.Add('arrest.observer_handoff', function(check)
   local w = World()
   w.values.bgn_arrest_mode, w.values.bgn_arrest_time_limit = 1, 20

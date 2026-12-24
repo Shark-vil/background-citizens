@@ -52,7 +52,9 @@ Before blaming an initiator, every actor applies the common-enemy rule: if the d
 
 Damage witnesses must see the attacker within 2500 units, with LOS and, for attacking actors, FOV. Seeing only the victim or knowing wanted status does not bypass this. Other teams protect their allies; residents/police also resolve conflicts between outsiders. Enemy assignment and wanted status are separate. `CallForHelp` shares a threat with teammates within 1000 units who see the caller, even when those teammates cannot see the enemy. The caller must personally see a player to report them.
 
-Non-calm witnesses that already know the selected enemy skip the repeat reaction to confirmed damage. Calm witnesses can still react to a known enemy.
+Calm witnesses and newly spawned pedestrians awaiting their first activity can react to a known enemy. They register the enemy before entering fear or starting a police call. Busy witnesses skip the repeat reaction roll for a known enemy.
+
+When a player kills an ally in sight of civilian pedestrians and police begin a protected arrest, the ceasefire removes the player from combat. Witnesses without other enemies cower for five seconds before resuming ordinary activity. This reaction excludes medics and requires no new police report.
 
 Records expire after 60 seconds without damage or LOS between the participants (either direction, no FOV). Death, completed arrest and wanted removal clear every record involving that entity in either role. DV body replacement transfers both roles and the impunity counter. This memory is server-only, not a client snapshot.
 

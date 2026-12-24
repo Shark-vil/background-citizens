@@ -158,8 +158,9 @@ local function PostInitialize(actor, not_sync_actor_on_client, not_auto_added_to
     if start_random_state == nil then start_random_state = data.at_random ~= nil end
     if start_random_state or data.start_state then
       timer.Simple(1, function()
-        -- A spawn order can arrive after the officer has already engaged a suspect.
-        if actor.npc ~= npc or not actor:IsAlive() or actor.enemies_count > 0 or actor.state_data.state == 'arrest' then return end
+        -- Witnesses can already be cowering without a combat enemy during an arrest.
+        if actor.npc ~= npc or not actor:IsAlive() or actor.enemies_count > 0 then return end
+        if actor:HasState('arrest') or actor:EqualStateGroup('danger') then return end
         if start_random_state then
           actor:RandomState()
         else
