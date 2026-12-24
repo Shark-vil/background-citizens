@@ -73,14 +73,14 @@ local function BodyIsHidden(ply, pos)
   return true
 end
 
--- Vehicle camera visibility for both real pedestrians and ghosts without an entity.
+-- Use the same visible body points for pedestrians, vehicle cameras and ghosts.
 function bgNPC.CanSeeSpawnBody(ply, pos)
   return bgNPC.InSpawnView(ply, pos) and not BodyIsHidden(ply, pos)
 end
 
 -- Recheck the old body too when recycling after an asynchronous search.
 function bgNPC.CanSeeSpawnActor(ply, npc)
-  if not ply:InVehicle() then return bgNPC.Util.CanSeeEntity(ply, npc, true) end
+  if not IsValid(npc) then return false end
   return bgNPC.CanSeeSpawnBody(ply, npc:GetPos())
 end
 

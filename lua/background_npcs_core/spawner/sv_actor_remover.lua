@@ -158,23 +158,10 @@ bgNPC.Tasks.Add('bgn_actors_remover_process', function(yield, wait)
 end)
 
 hook.Add('BGN_ResetEnemiesForActor', 'BGN_ClearLevelOnlyNPCs', function(actor)
-  if not actor:HasTeam('police') then return end
-  if actor.eternal then return end
-  local wanted_level = bgNPC.Config.GetWantedLevel(actor:GetData())
-  if wanted_level then
-    local asset = bgNPC.Modules.Get('wanted')
-    local wanted_list = asset:GetAllWanted()
-    local success = false
-    for i = 1, #wanted_list do
-      local WantedClass = wanted_list[i]
-      local target = WantedClass.target
-      if IsValid(target) and WantedClass.level >= wanted_level then
-        success = true
-        break
-      end
-    end
-
-    if not success then actor.toRemove = true end
+  -- Combat may have protected an unseen reinforcement longer than the
+  -- cleanup delay. Start its normal grace period when the last enemy leaves.
+  if actor:HasTeam('police') and bgNPC.Config.GetWantedLevel(actor:GetData()) then
+    actor.__last_player_interaction = CurTime()
   end
 end)
 

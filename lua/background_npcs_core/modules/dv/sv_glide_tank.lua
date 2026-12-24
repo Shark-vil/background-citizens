@@ -32,14 +32,11 @@ timer.Create('BGN_GlideTankControl', interval, 0, function()
     if not tank.isBgnVehicle then continue end
     local provider = BGN_VEHICLE:GetVehicleProvider(tank)
     if not provider or provider.actor_type ~= 'tank_driver' then continue end
-    local level = bgNPC.Config.GetWantedLevel(bgNPC.Config.GetActor('tank_driver'))
-    if not level or not bgNPC:GetWantedSpawnCenter(level) then
-      tank:Remove()
-      continue
-    end
-
     if IsValid(tank:GetDriver()) then continue end
     if tank:GetInputBool(1, 'attack') then tank:SetInputBool(1, 'attack', false) end
+    -- Stand down in place. Normal DV cleanup owns the vehicle and its crew.
+    local level = bgNPC.Config.GetWantedLevel(bgNPC.Config.GetActor('tank_driver'))
+    if not level or not bgNPC:GetWantedSpawnCenter(level) then continue end
     local actor, ai = provider:GetDriver(), provider:GetVehicleAI()
     if not actor or actor.hold_fire or tank:WaterLevel() >= 2 or tank:GetChassisHealth() <= 0 then continue end
     local enemy = ai.EnemyTarget

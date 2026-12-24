@@ -93,8 +93,54 @@ bgNPC.Test.Add('spawner.vehicle_camera_cover', function(check)
   ply.InVehicle = function() return false end
   check(not seen(driver, point), 'on foot the ordinary ghost sight cone still applies')
   ply.GetVelocity = function() return velocity end
-  api.Vision = {PlayerCanSeePos = function() return false end}
+  api.Vision = {PlayerCanSeePos = function() return true end}
+  env.util.TraceLine = function(ray)
+    check(ray.mask == MASK_VISIBLE and ray.filter == ply, 'on-foot cleanup uses visual cover')
+    return {Hit = ray.endpos.z <= wall, HitPos = point * 0.5}
+  end
+  wall = 45
+  check(api.CanSeeSpawnActor(ply, npc), 'a visible head protects an actor on foot')
+  wall = 100
+  check(not api.CanSeeSpawnActor(ply, npc), 'opaque cover hides the entire pedestrian')
+  api.Vision.PlayerCanSeePos = function() return false end
   check(api:FindSpawnPosition() == point, 'fast movement outside vehicles also prioritizes the route')
   velocity = Vector(0, 200, 800)
   check(not api.SpawnTravelVelocity(ply), 'vertical speed does not trigger fast travel')
+end)
+
+bgNPC.Test.Add('spawner.reinforcement_stand_down', function(check)
+  local callbacks = {}
+  local function register(id, _, _, fn) callbacks[id] = fn end
+  local tank = {isBgnVehicle = true, firing = true}
+  function tank:GetDriver() return NULL end
+  function tank:GetInputBool() return self.firing end
+  function tank:SetInputBool(_, _, value) self.firing = value end
+  function tank:Remove() self.removed = true end
+  local api = {
+    Tasks = {Add = function() end, Remove = function() end},
+    Config = {GetWantedLevel = function(data) return data.wanted_level end, GetActor = function() return {wanted_level = 5} end},
+    GetWantedSpawnCenter = function() return nil end
+  }
+  local env = setmetatable({
+    bgNPC = api,
+    CurTime = function() return 100 end,
+    GetConVar = function() return {} end,
+    timer = {Create = register},
+    hook = {Add = function(_, id, fn) callbacks[id] = fn end},
+    Glide = {},
+    BGN_VEHICLE = {GetVehicleProvider = function() return {actor_type = 'tank_driver'} end},
+    ents = {FindByClass = function() return {tank} end}
+  }, {__index = _G})
+  for _, path in ipairs({'spawner/sv_actor_remover', 'modules/dv/sv_glide_tank'}) do
+    setfenv(assert(CompileFile('background_npcs_core/' .. path .. '.lua')), env)()
+  end
+  local actor = {__last_player_interaction = 1, HasTeam = function() return true end}
+  function actor:GetData() return self end
+  callbacks.BGN_ClearLevelOnlyNPCs(actor)
+  check(actor.__last_player_interaction == 1, 'ordinary patrol keeps its previous timer')
+  actor.wanted_level = 4
+  callbacks.BGN_ClearLevelOnlyNPCs(actor)
+  check(actor.__last_player_interaction == 100 and not actor.toRemove, 'reinforcement receives a fresh unseen interval')
+  callbacks.BGN_GlideTankControl()
+  check(not tank.firing and not tank.removed, 'the crew ceases fire and leaves removal to vehicle cleanup')
 end)
