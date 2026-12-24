@@ -147,6 +147,37 @@ bgNPC.Test.Add('navigation: NPC pursuit checks BGN connectivity before nodegraph
   check(not world.command and not actor.walkProvider, 'removed targets cancel the old movement')
 end)
 
+bgNPC.Test.Add('navigation: repeated NPC orders respect the graph search interval', function(check)
+  local world, nav, _, actor = NavigationWorld()
+  world.mode = 'custom'
+  nav.Load()
+  world.unlink_walk()
+  -- Both endpoints must have walk links, otherwise the provider rejects the goal before A*.
+  local island = world.graph:AddNode(world.goal + Vector(100, 0, 0))
+  world.graph:Link(world.graph:FindNearest(world.goal, 1), island, 'walk')
+  local searches = 0
+  local find = world.graph.FindPath
+  function world.graph:FindPath(...)
+    searches = searches + 1
+    return find(self, ...)
+  end
+
+  for i = 0, 209 do
+    world.now = i / 10
+    actor:WalkToTarget(world.target)
+    actor:UpdateMovement()
+  end
+  check(searches == 3 and #actor.walkPath == 0, 'unreachable follow retries only at 0, 10 and 20 seconds')
+  for i = 210, 419 do
+    world.now = i / 10
+    actor:WalkToPos(world.goal)
+    actor:UpdateMovement()
+  end
+  check(searches == 4, 'an unchanged fixed destination is planned only once')
+  actor:WalkToPos(world.corner)
+  check(searches == 5 and #actor.walkPath > 0, 'a different destination is planned immediately')
+end)
+
 bgNPC.Test.Add('navigation: NextBot follows graph segments without computing a NavMesh path', function(check)
   local world = NavigationWorld()
   local computed, approached = 0, nil
