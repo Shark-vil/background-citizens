@@ -973,3 +973,34 @@ bgNPC.Test.Add('wanted.players_actors_and_foreign', function(check)
   w.hook.Run('BGN_OnKilledActor', citizen, foreign)
   check(wanted[foreign], 'a foreign killer needs no witness')
 end)
+
+bgNPC.Test.Add('wanted.escalation_counts_only_kills_since_assignment', function(check)
+  local w, _, _, _, values = World()
+  w.bgNPC.cfg = {wanted = {levels = {5, 5, 10, 10, 15}}}
+  w.bgNPC.CVars = {OnChange = function() end}
+  values.bgn_wanted_level = 1
+  w.Load('systems/wanted/sh_wanted_class.lua')
+  w.Load('systems/wanted/sv_wanted_actions.lua')
+
+  local victim = w.Actor({residents = true})
+  local player = w.Entity('player')
+  local wanted = w.bgNPC.Modules.Get('wanted')
+  w.seen = false
+  for count = 1, 7 do
+    player.kills = count
+    w.hook.Run('BGN_OnKilledActor', victim, player)
+  end
+  check(not wanted:HasWanted(player), 'unseen kills do not start wanted status')
+
+  local record = wanted:AddWanted(player)
+  w.hook.Run('BGN_OnKilledActor', victim, player)
+  check(record.level == 1, 'a kill already recorded at assignment cannot raise the level')
+  for count = 8, 11 do
+    player.kills = count
+    w.hook.Run('BGN_OnKilledActor', victim, player)
+    check(record.level == 1, 'kills before assignment do not count towards a second star')
+  end
+  player.kills = 12
+  w.hook.Run('BGN_OnKilledActor', victim, player)
+  check(record.level == 2, 'five kills during active wanted status count even without witnesses')
+end)

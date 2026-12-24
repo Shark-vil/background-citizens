@@ -72,6 +72,8 @@ A foreign entity (neither player nor actor) becomes wanted without a witness if 
 
 Completed witness calls and police radio backup remain wanted sources. Resident/medic and existing ignored/arrested exclusions remain protected. Arrest escalation is described on the [arrest page](arrest.md#escalation-during-an-arrest). Wanted assignment still informs all police immediately.
 
+Once wanted status starts, subsequent actor kills count toward higher stars even without witnesses. Kills already recorded when wanted status was assigned contribute no progress toward the next star.
+
 <a id="behavior-decision-tree"></a>
 
 ## Behavior decision tree

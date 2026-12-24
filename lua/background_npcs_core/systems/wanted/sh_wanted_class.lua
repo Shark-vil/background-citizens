@@ -22,7 +22,8 @@ function ASSET:Instance(ent)
   public.level = 1
   public.escalated_at = CurTime()
   public.level_max = 5
-  public.next_kill_update = bgNPC.cfg.wanted.levels[1]
+  -- Reports and arrest escalation can start a pursuit with earlier kills in the statistics.
+  public.next_kill_update = bgNPC.Statistics.GetSum(ent) + bgNPC.cfg.wanted.levels[1]
   function public:Rebind(target)
     ent, self.target = target, target
   end
