@@ -12,6 +12,15 @@ NPCs try the BGN route first and try the map's nodegraph if the BGN graph cannot
 Actors can join or leave a graph at a visible waypoint for a destination off the graph. A failed
 calm route has no untyped shortcut. Engine NPCs use their ordinary schedules to reach each waypoint.
 
+On foot, repeated orders to the same fixed graph destination reuse the current plan. Following an
+entity refreshes the graph route every 10 seconds, even after a failed search. Changing the route
+source or replacing the graph invalidates the plan.
+
+On NavMesh, a NextBot follows the reachable part of an incomplete path. It retries the same goal
+after 3–3.9 seconds, staggered by bot, while the order remains active. A new enemy, a goal change
+of at least 10 units or forced stuck recovery can bypass the delay. Complete paths keep their
+one-second refresh interval.
+
 The active provider in `bgn_nav_info` is the map source used for point queries and the editor. An
 individual actor can select another provider under the rules above.
 

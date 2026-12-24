@@ -178,23 +178,31 @@ bgNPC.Test.Add('navigation: repeated NPC orders respect the graph search interva
   check(searches == 5 and #actor.walkPath > 0, 'a different destination is planned immediately')
 end)
 
-bgNPC.Test.Add('navigation: NextBot follows graph segments without computing a NavMesh path', function(check)
+local function NextBotWorld()
   local world = NavigationWorld()
-  local computed, approached = 0, nil
   local path = {
+    computed = 0,
+    updates = 0,
     SetMinLookAheadDistance = function() end,
     SetGoalTolerance = function() end,
     GetCurrentGoal = function() end,
-    IsValid = function() return true end,
-    Invalidate = function() end,
-    Update = function() end,
-    Compute = function() computed = computed + 1 end
+    IsValid = function(self) return self.valid end,
+    Invalidate = function(self) self.valid = false end,
+    GetAge = function(self) return world.now - self.started end,
+    Update = function(self) self.updates = self.updates + 1 end,
+    Compute = function(self)
+      self.computed = self.computed + 1
+      self.started = world.now
+      self.valid = not self.no_path
+      return self.valid and not self.partial
+    end
   }
   world.Path = function() return path end
   world.AddCSLuaFile = function() end
   world.ENT = {}
   setfenv(assert(CompileFile('entities/bgn_nextbot.lua')), world)()
   local bot = setmetatable({
+    EntIndex = function() return 23 end,
     GetParent = function() return NULL end,
     GetNW2Bool = function() return false end,
     GetPos = function() return world.start end,
@@ -202,7 +210,8 @@ bgNPC.Test.Add('navigation: NextBot follows graph segments without computing a N
     CheckProgress = function() end,
     OpenDoorsAhead = function() end,
     loco = {
-      Approach = function(_, pos) approached = pos end,
+      Approach = function(_, pos) world.approached = pos end,
+      SetVelocity = function() end,
       SetDesiredSpeed = function() end,
       FaceTowards = function() end,
       ClearStuck = function() end,
@@ -210,12 +219,63 @@ bgNPC.Test.Add('navigation: NextBot follows graph segments without computing a N
     }
   }, {__index = world.ENT})
   local tick = coroutine.wrap(function() bot:RunBehaviour() end)
+  return world, bot, path, tick
+end
+
+bgNPC.Test.Add('navigation: NextBot follows graph segments without computing a NavMesh path', function(check)
+  local world, bot, path, tick = NextBotWorld()
   bot:BGN_MoveTo(world.corner, false, false)
   tick()
-  check(approached == world.corner and computed == 0, 'graph mode approaches the segment directly')
+  check(world.approached == world.corner and path.computed == 0, 'graph mode approaches the segment directly')
   bot:BGN_MoveTo(world.corner, true, true)
   tick()
-  check(computed == 1, 'source switches invalidate the path even when the goal stays the same')
+  check(path.computed == 1, 'source switches invalidate the path even when the goal stays the same')
+end)
+
+bgNPC.Test.Add('navigation: NextBot keeps partial progress and retries a blocked goal', function(check)
+  local world, bot, path, tick = NextBotWorld()
+  path.partial = true
+  bot:BGN_MoveTo(world.goal, true, true)
+  tick()
+  world.now = 1.2
+  tick()
+  check(path.computed == 1 and path.updates == 2, 'continue along a partial route past normal refresh')
+  path:Invalidate()
+  for i = 13, 29 do
+    world.now = i / 10
+    bot:BGN_MoveTo(world.goal, true, true)
+    tick()
+  end
+  check(path.computed == 1 and not bot:BGN_IsMoving(), 'exhausting the partial route cannot cause a retry every tick')
+  world.now = 4.1
+  path.no_path = true
+  tick()
+  check(path.computed == 1, 'an exhausted one-shot command does not restart on its own')
+  bot:BGN_MoveTo(world.goal, true, true)
+  tick()
+  world.now = 4.6
+  bot:BGN_MoveTo(world.goal, true, true)
+  tick()
+  check(path.computed == 2, 'retry is bounded even when Compute returns no path')
+  path.no_path = false
+  bot:BGN_MoveTo(world.corner, true, true)
+  tick()
+  check(path.computed == 3, 'a moved destination bypasses retry delay')
+  bot.path_dirty = true
+  tick()
+  check(path.computed == 4, 'stuck recovery can force an immediate search')
+  bot:BGN_SetEnemy(world.target)
+  tick()
+  bot:BGN_SetEnemy(world.target)
+  tick()
+  check(path.computed == 5, 'a new enemy cancels the delay once')
+  bot:BGN_Stop()
+  path.partial = false
+  bot:BGN_MoveTo(world.corner, true, true)
+  tick()
+  world.now = 5.7
+  tick()
+  check(path.computed == 7, 'stopping clears the delay and complete paths refresh normally')
 end)
 
 bgNPC.Test.Add('navigation: explicit sources and body-specific auto selection', function(check)

@@ -23,7 +23,9 @@ local WALK_SPEED = 75
 local RUN_SPEED = 210
 local MIN_MOVE_SPEED = 30 -- units per second; slower than that stands in the idle pose
 local GOAL_TOLERANCE = 30
+local GOAL_CHANGE_SQR = 10 ^ 2
 local REPATH_PERIOD = 1
+local PARTIAL_RETRY_PERIOD = 3
 local PATH_UPDATE_PERIOD = 0.2
 local PATH_UPDATE_NEAR_SQR = 64 ^ 2 -- close to a segment end the follower must pick the next one
 local DOOR_CHECK_PERIOD = 0.5
@@ -285,9 +287,13 @@ end
 
 function ENT:BGN_MoveTo(pos, run, use_navmesh)
   self.move_run = run or false
-  if self.move_navmesh == use_navmesh and self.move_goal and self.move_goal:DistToSqr(pos) < 100 then return end
+  if self.move_navmesh == use_navmesh and self.move_goal and self.move_goal:DistToSqr(pos) < GOAL_CHANGE_SQR then return end
+  -- The movement service repeats orders even if the last partial path ended.
+  local retry = self.path_retry
+  if use_navmesh and retry and CurTime() < retry.at and retry.goal:DistToSqr(pos) < GOAL_CHANGE_SQR then return end
   self.move_goal = pos
   self.move_navmesh = use_navmesh
+  self.path_retry = nil
   self.path_dirty = true
   self.progress_pos = nil -- standing before a new goal is not a lack of progress
   self.stuck_since, self.sidestep_until = nil, nil
@@ -296,6 +302,7 @@ end
 
 function ENT:BGN_Stop()
   self.move_goal = nil
+  self.path_retry = nil
   self.loco:SetDesiredSpeed(0)
   self.loco:SetVelocity(vector_origin)
   if self.path then self.path:Invalidate() end
@@ -306,7 +313,12 @@ function ENT:BGN_IsMoving()
 end
 
 function ENT:BGN_SetEnemy(ent)
-  self.enemy = ent or NULL
+  ent = ent or NULL
+  if self.enemy ~= ent and self.path_retry then
+    self.path_retry = nil
+    self.path_dirty = true
+  end
+  self.enemy = ent
 end
 
 function ENT:BGN_GetEnemy()
@@ -802,7 +814,9 @@ function ENT:CheckProgress()
     if self.move_navmesh and self.stalls >= PULL_OUT_STALLS and goal and pos:DistToSqr(goal) > PULL_OUT_GOAL_SQR and self:PullOut() then return end
     self.sidestep_pos = pos + self:GetRight() * (math.random(2) == 1 and SIDESTEP_DIST or -SIDESTEP_DIST)
     self.sidestep_until = now + SIDESTEP_TIME
-    self.path_dirty = true
+    -- Replan on the first stall. Repeated sidesteps at the same unreachable
+    -- destination must not defeat the partial-path retry interval.
+    if self.stalls == 1 or not self.path_retry then self.path_dirty = true end
   else
     self.stalls = 0
   end
@@ -821,6 +835,29 @@ function ENT:OnContact(ent)
   self.loco:SetVelocity(self.loco:GetVelocity() + away * CONTACT_PUSH)
 end
 
+-- Compute can return false with a usable path to the closest reachable spot.
+-- Keep following it. Even when exhausted, wait before searching for the same
+-- goal again. Explicit recovery and new orders still take effect immediately.
+local function UpdateNavMeshPath(bot, path, goal)
+  if not bot.path_dirty then
+    if bot.path_retry then
+      if CurTime() < bot.path_retry.at then return end
+    elseif path:IsValid() and path:GetAge() <= REPATH_PERIOD then
+      return
+    end
+  end
+
+  bot.path_dirty = false
+  bot.next_path_update = 0
+  if path:Compute(bot, goal) then
+    bot.path_retry = nil
+  else
+    -- Spread retries of officers who started pursuing on the same tick.
+    local offset = (bot:EntIndex() % 10) * 0.1
+    bot.path_retry = {goal = goal, at = CurTime() + PARTIAL_RETRY_PERIOD + offset}
+  end
+end
+
 function ENT:RunBehaviour()
   local path = Path('Follow')
   path:SetMinLookAheadDistance(300)
@@ -831,12 +868,7 @@ function ENT:RunBehaviour()
     local goal = self.move_goal
     if goal and not IsValid(self:GetParent()) and not self:GetNW2Bool('bgn_vehicle_entered') and not self.sequence_lock then
       self.loco:SetDesiredSpeed(self.move_run and RUN_SPEED or WALK_SPEED)
-      if self.move_navmesh and (self.path_dirty or not path:IsValid() or path:GetAge() > REPATH_PERIOD) then
-        self.path_dirty = false
-        path:Compute(self, goal)
-        self.next_path_update = 0
-        if not path:IsValid() then self.move_goal = nil end
-      end
+      if self.move_navmesh then UpdateNavMeshPath(self, path, goal) end
 
       if (self.sidestep_until or 0) > CurTime() then
         self.loco:Approach(self.sidestep_pos, 1)
@@ -876,7 +908,13 @@ function ENT:RunBehaviour()
         next_door_check = CurTime() + DOOR_CHECK_PERIOD
         self:OpenDoorsAhead()
       end
-      if self:GetPos():DistToSqr(goal) <= GOAL_TOLERANCE ^ 2 then self.move_goal = nil end
+      if self:GetPos():DistToSqr(goal) <= GOAL_TOLERANCE ^ 2 then
+        self.move_goal = nil
+        self.path_retry = nil
+      elseif self.path_retry and not path:IsValid() and not self.path_dirty then
+        -- An exhausted path must not restart a cancelled one-shot order by itself.
+        self.move_goal = nil
+      end
     end
 
     coroutine.yield()
