@@ -193,6 +193,8 @@ Sources: `api/sv_combat.lua`, `actor/events/sv_self_damage.lua`, `actor/events/s
 
 Hostile players have priority. When an actor fighting a player accidentally hits a non-target actor, health damage still applies without starting another fight. A fatal police hit can provoke the victim’s allies. Armed residents can defend themselves and their allies against the player even when officers join.
 
+Civilian bystanders ignore an unarmed pedestrian actor when police share the suspect, when the civilian detects the suspect through wanted status, or when they see an officer land a nonfatal hit. The check uses the active weapon on the NPC or NextBot body. Civilians still react to an actual attack. Zombies and occupants of vehicles remain eligible threats without an active weapon.
+
 Repeated attacks on police within five seconds divert about a quarter of nearby pursuing officers (within 1200 units, at least one out of two). A lone officer stays on the player. The assignment lasts five seconds after the last qualifying hit. Other wanted records remain active.
 
 This SERVER flow applies after the entry paths above. FSM runs the state; GOAP may plan an existing fight. Full tactic limits belong to [brains](brains.md).

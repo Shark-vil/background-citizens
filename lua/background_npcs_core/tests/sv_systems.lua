@@ -84,6 +84,41 @@ bgNPC.Test.Add('conversations.cast', function(check)
   check(Cast(script, police, {citizen}) == nil, 'a role nobody can take: no conversation')
 end)
 
+bgNPC.Test.Add('conversations.thief_pursuit', function(check)
+  local function Participant()
+    return {
+      body = {},
+      GetNPC = function(self) return self.body end,
+      AddEnemy = function(self, enemy, reaction)
+        if not self.reject_enemy then self.enemy, self.reaction = enemy, reaction end
+      end,
+      HasEnemy = function(self, enemy) return self.enemy == enemy end,
+      RemoveEnemy = function(self) self.enemy = nil end,
+      SetState = function(self, state, data)
+        if self.reject_state then return end
+        self.state, self.data = state, data
+        return {}
+      end
+    }
+  end
+
+  local officer, thief = Participant(), Participant()
+  local script
+  for _, entry in ipairs(bgNPC.cfg.conversations) do
+    if entry.id == 'police_thief' then script = entry break end
+  end
+  check(script.final == 'pursue', 'the thief dialogue always ends in a pursuit')
+  FINALS[script.final]({officer, thief})
+  check(officer.state == 'defense' and officer.enemy == thief.body, 'the officer pursues the suspect')
+  check(thief.state == 'run_from_danger' and thief.enemy == officer.body and thief.reaction == 'fear'
+    and thief.data.keep_running, 'the thief flees rather than returning to fight')
+
+  officer, thief = Participant(), Participant()
+  officer.reject_state = true
+  FINALS.pursue({officer, thief})
+  check(not officer.enemy and not thief.state, 'a rejected pursuit leaves neither participant in combat')
+end)
+
 bgNPC.Test.Add('nextbot.swep_stats', function(check)
   local s = SwepStats({
     Damage = 30,

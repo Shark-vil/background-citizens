@@ -11,8 +11,10 @@ local function CanShare(actor)
 end
 
 -- The enemy reaches a teammate: a calm one reacts first, the blocked flag is only fresh for an actor asked just now.
-local function Warn(other, enemy, source_npc)
+local function Warn(other, enemy, source)
   if enemy.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(enemy) then return end
+  if source:HasTeam('police') and other:IsCivilian() and bgNPC.Combat.IsUnarmedPedestrian(enemy) then return end
+  local source_npc = source:GetNPC()
   local asked = other:EqualStateGroup('calm')
   if asked then
     other:RemoveAllTargets()
@@ -66,7 +68,7 @@ local function Share(source)
               other:SetState(other:IsWanted() and 'retreat' or 'defense')
             end
           else
-            Warn(other, enemy, npc)
+            Warn(other, enemy, source)
           end
 
           other:ShareEnemyMemory(source, enemy)
@@ -97,7 +99,7 @@ local function Witness(scared)
       for i = 1, scared.enemies_count do
         local enemy = scared.enemies[i]
         if bgNPC.Util.IsLivingEntity(enemy) and not observer:HasEnemy(enemy) and not observer:HasTeam(enemy) and npc:GetPos():DistToSqr(enemy:GetPos()) <= RADIUS ^ 2 and bgNPC.Vision.HasLineOfSight(npc, enemy, 'share') then
-          Warn(observer, enemy, scared_npc)
+          Warn(observer, enemy, scared)
           if not observer:EqualStateGroup('calm') then break end
         end
       end

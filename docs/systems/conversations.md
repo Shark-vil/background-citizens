@@ -36,8 +36,11 @@ table.insert(bgNPC.cfg.conversations, {
 | *(none)* | they go back to their business; a player may interrupt |
 | `fight` | roles 1 and 2 start a fist fight |
 | `attack` | role 2 opens fire on role 1 (and role 1 fights back) |
-| `flee` | role 2 runs from role 1. Police as role 1: half the time the suspect gives up and is arrested, otherwise the police open fire |
+| `flee` | with police in role 1, the suspect surrenders half the time and is pursued otherwise. Other pairs start a fist fight |
+| `pursue` | role 1 attacks and role 2 immediately flees. Used when the thief distracts the officer and runs |
 | `run_off` | role 1 runs off somewhere |
+
+Once the pursuit starts, the regular [arrest rules](arrest.md) apply. An unarmed thief can still give up after an officer hits them.
 
 The self-test `conversations.scripts` checks that every script has as many phrases as lines.
 

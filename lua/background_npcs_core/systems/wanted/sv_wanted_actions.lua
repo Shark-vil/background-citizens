@@ -173,6 +173,7 @@ end)
 
 local function UpdateWantedAndSetReaction(actor, enemy)
   if actor:HasTeam(enemy) then return end
+  if not enemy:IsPlayer() and actor:IsCivilian() and bgNPC.Combat.IsUnarmedPedestrian(enemy) then return end
   -- a wanted player given a second chance to give up (sv_surrender.lua): don't turn the arrest into a fight
   local arrest = bgNPC.Modules.Get('player_arrest')
   if arrest:IsProtected(enemy) or (actor:HasState('arrest') and arrest:CanArrest(enemy)) then return end

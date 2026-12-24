@@ -23,9 +23,10 @@ bgNPC.States.Register('run_from_danger', 'danger', {
     end
 
     if math.random(0, 100) <= 5 then actor:FearScream() end
+    -- The suspect has already decided to bolt in the dialogue finale.
     if dist > 1000000 and (not data.dyspnea_delay or data.dyspnea_delay < CurTime()) then
       actor:SetState('dyspnea_danger')
-    elseif dist < 40000 and (enemy:IsPlayer() or bgNPC.Util.Chance(10)) and bgNPC.Util.IsInView(enemy, npc_pos) then
+    elseif not data.keep_running and dist < 40000 and (enemy:IsPlayer() or bgNPC.Util.Chance(10)) and bgNPC.Util.IsInView(enemy, npc_pos) then
       actor:SetState('fear')
     else
       local min, max = 700, 1000

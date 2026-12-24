@@ -1312,6 +1312,7 @@ bgNPC.Test.Add('audit.wanted_missing_observer', function(check)
       HasTeam = function() return false end,
       EqualStateGroup = function() return true end,
       HasState = function() return false end,
+      IsCivilian = function(actor) return not actor:HasTeam('police') end,
       AddEnemy = function() detections = detections + 1 end
     }
   end

@@ -282,6 +282,13 @@ function Combat.HasPlayerEnemy(actor)
   return false
 end
 
+-- Used when civilians learn of a police suspect without seeing the suspect attack.
+-- Vehicles and zombies can threaten bystanders without a weapon entity.
+function Combat.IsUnarmedPedestrian(ent)
+  local actor = bgNPC.Actors.Get(ent)
+  return actor ~= nil and not actor:InVehicle() and not actor:HasTeam('zombies') and not actor:HasActiveWeapon()
+end
+
 -- Incidental hits still hurt. Leave team damage, deliberate attacks and ordinary NPC fights alone.
 function Combat.IsCrossfire(shooter, victim)
   if not shooter or not victim or shooter:HasTeam(victim) or shooter:HasEnemy(victim:GetNPC()) then return false end

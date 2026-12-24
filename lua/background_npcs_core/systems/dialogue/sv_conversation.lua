@@ -213,17 +213,28 @@ function FINALS.attack(cast)
   cast[1]:SetState('defense', nil, true)
 end
 
-function FINALS.flee(cast)
+-- Mutual enemies keep the pursuit active. The runner takes the flight path immediately.
+function FINALS.pursue(cast)
   local hunter, prey = cast[1], cast[2]
-  if hunter:HasTeam('police') then
-    if Chance(50) then return Conv.ArrestAll(hunter, {prey:GetNPC()}) end
-    hunter:AddEnemy(prey:GetNPC())
-    hunter:SetState('defense', nil, true)
-    hunter:Voice('police_combat')
+  local suspect = prey:GetNPC()
+  local alreadyHostile = hunter:HasEnemy(suspect)
+  hunter:AddEnemy(suspect)
+  if not hunter:HasEnemy(suspect) then return end
+  if not hunter:SetState('defense', nil, true) then
+    if not alreadyHostile then hunter:RemoveEnemy(suspect) end
+    return
   end
 
-  -- a threat that is not an arrest: the hunter chases the prey and fights with fists
-  Conv.BrawlStart(hunter, prey:GetNPC())
+  local pursuer = hunter:GetNPC()
+  prey:AddEnemy(pursuer, 'fear')
+  if prey:HasEnemy(pursuer) then prey:SetState('run_from_danger', {keep_running = true}, true) end
+end
+
+function FINALS.flee(cast)
+  local hunter, prey = cast[1], cast[2]
+  if not hunter:HasTeam('police') then return Conv.BrawlStart(hunter, prey:GetNPC()) end
+  if Chance(50) then return Conv.ArrestAll(hunter, {prey:GetNPC()}) end
+  FINALS.pursue(cast)
 end
 
 function FINALS.run_off(cast)

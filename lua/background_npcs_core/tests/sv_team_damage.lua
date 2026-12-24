@@ -287,6 +287,10 @@ local function World()
       return self:HasTeam('residents') and not self:HasTeam('police')
     end
 
+    function a:HasActiveWeapon()
+      return self.armed == true
+    end
+
     function a:InVehicle()
       return self.car ~= nil
     end
@@ -725,6 +729,26 @@ bgNPC.Test.Add('conflict.crossfire_and_temporary_membership', function(check)
   w.now = w.now + 6
   w.check_allies()
   check(not ally:HasTeam(ply), 'quiet on both sides ends the pact')
+end)
+
+bgNPC.Test.Add('conflict.civilians_ignore_unarmed_police_suspect', function(check)
+  local w = World()
+  w.bgNPC.Combat.CanWitness = function() return true end
+  local officer, witness = w.Actor({'police', 'residents'}), w.Actor({'residents'})
+  local suspect = w.Actor({'bandits'}, 'nextbot')
+  officer:AddEnemy(suspect.npc)
+  w.hook.Run('BGN_ConfirmedDamage', officer.npc, suspect.npc, 3)
+  check(not witness:HasEnemy(suspect.npc) and witness:HasState('idle'), 'a police blow alone does not make an unarmed suspect a threat to a bystander')
+
+  suspect.armed = true
+  w.hook.Run('BGN_ConfirmedDamage', officer.npc, suspect.npc, 3)
+  check(witness:HasEnemy(suspect.npc), 'an active weapon permits a response to a police fight')
+
+  suspect.armed = false
+  witness:RemoveAllEnemies()
+  witness:SetState('idle')
+  w.hook.Run('EntityTakeDamage', witness.npc, w.Damage(suspect.npc))
+  check(witness:HasEnemy(suspect.npc) and witness:HasState('fear'), 'a directly attacked civilian still reacts to an unarmed actor')
 end)
 
 bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
