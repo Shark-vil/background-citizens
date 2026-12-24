@@ -61,9 +61,12 @@ local function ConfirmDamage(target, attacker, amount, inflictor, damage)
   if amount <= 0 or not bgNPC.Combat.IsAttacker(target) then return end
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)
   if not bgNPC.Combat.IsAttacker(attacker) or attacker == target or bgNPC.Combat.IsIgnored(attacker) then return end
-  local actor = bgNPC.Actors.Get(target)
+  -- PostEntityTakeDamage follows PlayerDeath. Never recreate the dead victim's arrest or hostility.
+  if target:IsPlayer() and not target:Alive() then return end
+  local actor = bgNPC.Actors.Get(target) or target.BGN_ACTOR_OBJECT
   if actor and actor:HasTeam(attacker) then return end
   if actor and actor:HasState('brawl') and actor:GetStateData().enemy == attacker then return end
+  if actor and bgNPC.Util.IsLivingEntity(target) and bgNPC.Combat.IsCrossfire(bgNPC.Actors.Get(attacker), actor) then return end
   ASSET:RecordDamage(attacker, target)
   if bgNPC.Modes.IsFriend() and (attacker:IsPlayer() or target:IsPlayer()) then return end
   -- Later help calls and police reports must follow the same rule as direct witnesses.

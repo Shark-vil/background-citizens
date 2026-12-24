@@ -2,6 +2,7 @@
 local arrest_targets = {}
 function ASSET:AddTarget(target, policeActor)
   if not IsValid(target) or (not target:IsPlayer() and not target:IsNPC() and not target:IsNextBot()) then return false end
+  if target:IsPlayer() and not target:Alive() then return false end
   if not policeActor or policeActor:HasTeam(target) or arrest_targets[target] then return false end
   for _, pending in pairs(arrest_targets) do
     if pending.arrested and pending.officers and pending.officers[policeActor] and pending.policeActor == policeActor then return false end
@@ -61,6 +62,10 @@ function ASSET:UpdatePolice(target)
   local ArrestComponent = self:GetTarget(target)
   if not ArrestComponent then return end
   local policeActor = ArrestComponent.policeActor
+  if ArrestComponent.surrender and ArrestComponent.arrested then
+    self:CheckSurrenderOfficer(target, ArrestComponent)
+    return
+  end
   if policeActor and policeActor:IsAlive() then return end
   for officer in pairs(ArrestComponent.officers or {}) do
     if officer:IsAlive() and officer:HasState('arrest') and officer:HasTarget(target) then

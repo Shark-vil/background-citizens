@@ -32,6 +32,8 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_PlayerArrest', function(attacker, target)
   if not GetConVar('bgn_arrest_mode'):GetBool() then return end
   if attacker.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(attacker) then return end
   if WantedModule:HasWanted(attacker) then return end
+  -- A helped patrol has already recognized the kill. Other factions still get the damage event.
+  if target.BGN_ACTOR_OBJECT and target.BGN_ACTOR_OBJECT.assisted_law then return end
   local TargetActor = bgNPC.Actors.Get(target)
   local AttackerActor = bgNPC.Actors.Get(attacker)
   -- players and actors (NextBot actors too, not IsNPC): a gangster in a shoot-out may give up
@@ -173,7 +175,7 @@ bgNPC.States.Register('arrest', 'guarded', {
         SetHold(ArrestComponent, actor, true)
         if not was_detention then
           actor:Voice('police_arrest_warning', bgNPC.cfg.arrest['warning_sound'])
-          if target:IsPlayer() then target:ChatPrint(bgNPC.cfg.arrest['warning_text']) end
+          if target:IsPlayer() then target:ChatPrint(bgNPC.cfg.arrest.GetText(target, 'warning_text')) end
         end
       else
         SetHold(ArrestComponent, actor, false)
@@ -182,7 +184,7 @@ bgNPC.States.Register('arrest', 'guarded', {
 
       if not ArrestComponent.detention and ArrestComponent.notify_order_time < CurTime() then
         ArrestComponent.notify_order_time = CurTime() + 3
-        if target:IsPlayer() then target:ChatPrint(bgNPC.cfg.arrest['order_text']) end
+        if target:IsPlayer() then target:ChatPrint(bgNPC.cfg.arrest.GetText(target, 'order_text')) end
         actor:Voice('police_arrest_order', bgNPC.cfg.arrest['order_sound'])
       elseif ArrestComponent.detention then
         local time = ArrestComponent.arrest_time - CurTime()
@@ -234,7 +236,7 @@ bgNPC.States.Register('arrest', 'guarded', {
           end
         else
           if target:IsPlayer() and ArrestComponent.notify_arrest_time < CurTime() then
-            target:ChatPrint(string.Replace(bgNPC.cfg.arrest['arrest_notify'], '%time%', math.floor(time)))
+            target:ChatPrint(string.Replace(bgNPC.cfg.arrest.GetText(target, 'arrest_notify'), '%time%', math.floor(time)))
             ArrestComponent.notify_arrest_time = CurTime() + 1
           end
         end
@@ -261,7 +263,8 @@ bgNPC.States.Register('arrest', 'guarded', {
     if ArrestComponent then
       SetHold(ArrestComponent, actor, false)
       if ArrestComponent.officers then ArrestComponent.officers[actor] = nil end
-      if ArrestComponent.policeActor == actor and ArrestComponent.arrested and not actor.arrest_release then
+      -- The compliance timer hands an interrupted second chance to another nearby officer.
+      if ArrestComponent.policeActor == actor and ArrestComponent.arrested and not actor.arrest_release and not ArrestComponent.surrender then
         ArrestModule:RemoveTarget(actor:GetFirstTarget())
       end
     end

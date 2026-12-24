@@ -79,6 +79,7 @@ local function World()
 
   w.timer = {
     Create = function(id, _, _, fn)
+      if id == 'BGN_ConflictAllies' then w.check_allies = fn end
       if id == 'BGN_ArrestCompliance' then w.compliance = fn end
       if id == 'BGN_Timer_CheckingTheWantesStatusOfTargets' then w.update_wanted = fn end
     end,
@@ -640,14 +641,103 @@ bgNPC.Test.Add('arrest.evading_requires_firearm', function(check)
   check(combat.CanPoliceUseStunstick(officer, ply), 'reset releases the escalation')
 end)
 
+bgNPC.Test.Add('conflict.fatal_player_hit_after_death_cleanup', function(check)
+  local w = World()
+  local ply = w.Entity('player')
+  local officer = w.Actor({'police', 'residents'})
+  local witness = w.Actor({'police', 'residents'})
+  local events = 0
+  w.hook.Add('BGN_ConfirmedDamage', 'count', function() events = events + 1 end)
+  ply.health = 0
+  w.hook.Run('PlayerDeath', ply)
+  w.hook.Run('PostEntityTakeDamage', ply, w.Damage(officer.npc), true)
+  ply.health = 100
+  check(events == 0 and not witness:HasEnemy(ply), 'a fatal shot cannot recreate hostility after cleanup')
+end)
+
+bgNPC.Test.Add('conflict.player_priority_and_local_cover', function(check)
+  local w = World()
+  w.Load('systems/sv_police_cover.lua')
+  local ply, shooter = w.Entity('player', 500), w.Actor({'bandits'})
+  local officers = {}
+  for i = 1, 8 do
+    local officer = w.Actor({'police', 'residents'}, 'npc', i * 10)
+    officer.state = 'defense'
+    officer:AddEnemy(shooter.npc)
+    officer:AddEnemy(ply)
+    officer.last_attacker, officer.last_attacked_at = shooter.npc, w.now
+    officer.squad = {enemy = shooter.npc}
+    check(officer:GetEnemy() == ply, 'player outranks a recent attacker and NPC squad target')
+    officers[i] = officer
+  end
+  local function CountCover()
+    local count = 0
+    for _, officer in ipairs(officers) do
+      if officer:GetEnemy() == shooter.npc then count = count + 1 end
+    end
+    return count
+  end
+  shooter:AddEnemy(officers[1].npc)
+  w.hook.Run('BGN_ConfirmedDamage', shooter.npc, officers[1].npc, 3)
+  check(CountCover() == 0, 'one hit cannot divert a patrol')
+  w.now = w.now + 1
+  w.hook.Run('BGN_ConfirmedDamage', shooter.npc, officers[1].npc, 3)
+  check(CountCover() == 2, 'two of eight officers answer sustained fire')
+  w.now = w.now + 5
+  check(CountCover() == 0, 'officers return to the pursuit after five seconds')
+end)
+
+bgNPC.Test.Add('conflict.crossfire_and_temporary_membership', function(check)
+  local w = World()
+  local combat = w.bgNPC.Combat
+  w.Load('systems/sv_conflict_allies.lua')
+  function w.modules.team_parent:HasParent(ply, actor) return combat.IsTemporaryAlly(ply, actor) end
+  local ply = w.Entity('player')
+  local officer, gang = w.Actor({'police', 'residents'}), w.Actor({'bandits', 'gang_crows'})
+  local ally, rival = w.Actor({'bandits', 'gang_crows'}), w.Actor({'bandits', 'gang_wolves'})
+  gang.data.gang, ally.data.gang, rival.data.gang = 'crows', 'crows', 'wolves'
+  officer:AddEnemy(ply)
+  local damage = w.Damage(officer.npc)
+  check(not w.hook.Run('EntityTakeDamage', gang.npc, damage), 'a stray shot still hurts')
+  w.hook.Run('PostEntityTakeDamage', gang.npc, damage, true)
+  check(not gang:HasEnemy(officer.npc) and not ally:HasEnemy(officer.npc), 'crossfire does not start a war')
+  gang:AddEnemy(officer.npc)
+  combat.CanWitness = function() return true end
+  local thanks = 0
+  function gang:GetType() return 'gangster_crows' end
+  w.bgNPC.Conversation = {
+    Say = function(actor, id)
+      check(actor == gang and id == 'gangster_thanks', 'the participant uses a gang line')
+      thanks = thanks + 1
+    end
+  }
+  combat.RecordAssistance(officer, ply)
+  check(thanks == 1 and gang:HasTeam(ply) and ally:HasTeam(ply) and not rival:HasTeam(ply), 'only the helped gang joins')
+  combat.RecordAssistance(ally, ply)
+  check(not gang:HasTeam(ply), 'killing a member ends the pact')
+  combat.RecordAssistance(officer, ply)
+  gang:RemoveAllEnemies()
+  w.now = w.now + 6
+  w.check_allies()
+  check(ally:HasTeam(ply), 'the player is still hunted')
+  check(not ally:HasTeam(w.Entity('player')), 'another player does not inherit the alliance')
+  officer:RemoveAllEnemies()
+  w.now = w.now + 6
+  w.check_allies()
+  check(not ally:HasTeam(ply), 'quiet on both sides ends the pact')
+end)
+
 bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   local w = World()
   w.values.bgn_arrest_mode = 1
   local ply, officer = w.Entity('player'), w.Actor({'police'}, 'npc', 100)
   local safe, lethal = w.Entity('weapon_fists'), w.Entity('weapon_pistol')
-  local weapons, active, blocked, tick = {safe, lethal}, safe, true
+  local weapons, active, blocked, tick = {safe, lethal}, lethal, false
   function ply:Alive() return true end
   function ply:InVehicle() return false end
+  w.Load('config/states/sh_arrest.lua')
+  function ply:GetInfo() return 'ru' end
+  function ply:ChatPrint(text) self.order = text end
   function ply:GetWeapons() return weapons end
   function ply:GetActiveWeapon() return active end
   officer.mechanics.states_controller, officer.mechanics.targets_controller = true, true
@@ -661,8 +751,8 @@ bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   local wanted, arrest = w.modules.wanted, w.modules.player_arrest
   local record = wanted:AddWanted(ply)
   tick()
-  check(not record.rearrest, 'an unsafe holstered weapon blocks the offer')
-  weapons = {safe}
+  check(not record.rearrest, 'an equipped firearm blocks the offer')
+  active, blocked = safe, true
   tick()
   check(not record.rearrest, 'a blocked path does not spend the attempt')
   blocked = false
@@ -671,7 +761,10 @@ bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   check(not record.rearrest, 'exactly 30 percent still waits for the kill window')
   w.now = w.now + 1
   tick()
-  check(record.rearrest and arrest:CanArrest(ply), '60 seconds qualifies without a gesture')
+  check(record.rearrest and arrest:CanArrest(ply), '60 seconds qualifies with a holstered firearm')
+  check(ply.order == 'Опусти свою голову!', 'the offer gives an immediate order in the recipient language')
+  w.bgNPC.cfg.arrest.order_text = 'Custom order'
+  check(w.bgNPC.cfg.arrest.GetText(ply, 'order_text') == 'Custom order', 'server overrides take precedence')
   w.hook.Run('PlayerTick', ply)
   check(arrest:CanArrest(ply), 'holding a safe weapon preserves the attempt')
   arrest:GetTarget(ply).officers = {[officer] = true}

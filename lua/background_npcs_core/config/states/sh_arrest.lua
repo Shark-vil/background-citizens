@@ -1,6 +1,6 @@
 ﻿bgNPC.cfg.arrest = {}
 -- TEXT --
-local text = bgNPC.Util.Lang({
+local translations = {
   ['default'] = {
     ['order_text'] = 'Put your head down!',
     ['warning_text'] = 'Stay in this position, don\'t move!',
@@ -11,7 +11,16 @@ local text = bgNPC.Util.Lang({
     ['warning_text'] = 'Оставайтесь в этом положении, и не двигайтесь!',
     ['arrest_notify'] = 'Задержание через %time% сек.'
   }
-})
+}
+
+local text = bgNPC.Util.Lang(translations)
+
+-- Resolve stock orders for the recipient while keeping custom server text intact.
+function bgNPC.cfg.arrest.GetText(ply, key)
+  local configured = bgNPC.cfg.arrest[key]
+  if configured ~= text[key] then return configured end
+  return bgNPC.Util.Lang(translations, ply)[key]
+end
 
 bgNPC.cfg.arrest['order_text'] = text['order_text']
 bgNPC.cfg.arrest['warning_text'] = text['warning_text']

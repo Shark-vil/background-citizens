@@ -25,6 +25,7 @@ end
 
 function ASSET:HasParent(ply, actor)
   if not IsValid(ply) or not isfunction(ply.SteamID) or not isfunction(ply.SteamID64) then return false end
+  if bgNPC.Combat.IsTemporaryAlly(ply, actor) then return true end
   if ply.bgn_team and actor:HasTeam(ply.bgn_team) then return true end
   if self:HasTeam(ply, actor) or self:HasUserGroup(ply, actor) then return true end
   local steamid = ply:SteamID()

@@ -781,6 +781,10 @@ bgNPC.Test.Add('conflicts.common_enemy_hostility', function(check)
   check(C.IsAttackingEnemy(police, player, gangster.npc), 'an unknown neutral attacker may attack the known enemy')
   police:AddEnemy(gangster.npc)
   check(not C.IsAttackingEnemy(police, player, gangster.npc) and C.ResolveEnemy(police, player, gangster.npc) == gangster.npc, 'an existing enemy is not forgiven')
+  gangster:AddEnemy(player)
+  check(C.ResolveEnemy(police, player, gangster.npc) == nil, 'a hit on a common hostile player is assistance even during a rivalry')
+  check(police:HasEnemy(gangster.npc), 'the old rivalry still exists')
+  gangster.enemies[player] = nil
   police.enemies[gangster.npc] = nil
   gangster:AddEnemy(police.npc)
   check(not C.IsAttackingEnemy(police, player, gangster.npc), 'reverse enemy lists prevent the exception')

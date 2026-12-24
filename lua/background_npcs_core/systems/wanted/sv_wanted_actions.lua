@@ -86,6 +86,7 @@ end)
 
 hook.Add('BGN_OnKilledActor', 'BGN_WantedModule_UpdateWantedOnKilledActor', function(actor, attacker)
   if bgNPC.Modes.IsPeaceful() or not enable_wanted_mode or not IsValid(attacker) then return end
+  if actor.assisted_law then return end
   local AttackerActor = bgNPC.Actors.Get(attacker)
   if AttackerActor and AttackerActor:HasTeam('residents') then return end
   if asset:HasWanted(attacker) then

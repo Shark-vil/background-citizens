@@ -26,6 +26,11 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
     return
   end
 
+  -- The spawner can unregister the victim before the fatal hit reaches witnesses.
+  local victim = hit_target.BGN_ACTOR_OBJECT or hit_target
+  local fatal = not bgNPC.Util.IsLivingEntity(hit_target)
+  local killer = fatal and bgNPC.Actors.Get(hit_attacker)
+  local police_kill = killer and killer:HasTeam('police')
   local actors = bgNPC.Actors.GetInRadius(hit_attacker:GetPos(), 2500)
   for i = 1, #actors do
     local actor = actors[i]
@@ -33,9 +38,10 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
     local attacker, target = hit_attacker, hit_target
     local npc = actor:GetNPC()
     if npc == target or npc == attacker then continue end
-    local is_team_target = actor:HasTeam(target)
+    local is_team_target = actor:HasTeam(victim)
     local is_team_attacker = actor:HasTeam(attacker)
     if is_team_target and is_team_attacker then continue end
+    if is_team_attacker and fatal then continue end
     if not is_team_target and not is_team_attacker and not actor:HasTeam('residents') and not actor:HasTeam('police') then continue end
     local calm = actor:EqualStateGroup('calm')
     -- When only the victim is an ally, ResolveEnemy always picks the attacker.
@@ -47,11 +53,23 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
       target = save_attacker
     end
 
-    local enemy = bgNPC.Combat.ResolveEnemy(actor, target, attacker)
+    local enemy
+    if is_team_target then
+      enemy = attacker
+    else
+      enemy = bgNPC.Combat.ResolveEnemy(actor, target, attacker)
+    end
     if not IsValid(enemy) then continue end
     if not calm and actor:HasEnemy(enemy) then continue end
     -- picked after the witness check: a planning brain plans per pick
-    local reaction = actor:GetReactionForProtect(enemy)
+    local reaction
+    if is_team_target and police_kill and actor:HasTeam('bandits') then
+      -- Losing a gang member to police triggers self-defence, even during the fight cooldown.
+      actor.protect_blocked_enemy = nil
+      reaction = actor:GetReactionForDamage(enemy)
+    else
+      reaction = actor:GetReactionForProtect(enemy)
+    end
     actor:SetReaction(reaction)
     local hook_result = hook.Run('BGN_PreDamageToAnotherActor', actor, attacker, target, reaction)
     if hook_result then continue end

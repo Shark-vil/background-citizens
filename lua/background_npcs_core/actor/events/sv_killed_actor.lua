@@ -55,11 +55,18 @@ end)
 
 hook.Add('OnNPCKilled', 'BGN_OnKilledActor', function(npc, attacker, inflictor)
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)
-  if not attacker then return end
   local actor = bgNPC.Actors.Get(npc)
-  local killed_data
-  if not actor and not bgNPC.Actors.Get(attacker) then return end
-  killed_data = {
+  -- Credit the kill before clearing the enemy lists, independent of hook iteration order.
+  if actor and not actor.OnNPCKilled and not EntityRemovedLock and IsValid(attacker) then
+    actor.assisted_law = bgNPC.Combat.RecordAssistance(actor, attacker)
+  end
+  local actors = bgNPC.Actors.GetAll()
+  for i = #actors, 1, -1 do
+    local observer = actors[i]
+    if observer:HasEnemy(npc) then observer:RemoveEnemy(npc) end
+  end
+  if not attacker or (not actor and not bgNPC.Actors.Get(attacker)) then return end
+  local killed_data = {
     attacker = GetEntityName(attacker),
     team = attacker:IsPlayer() and attacker:Team() or -1,
     inflictor = GetEntityInflictorName(inflictor),

@@ -275,6 +275,19 @@ function Combat.IsEnemyOfTeam(target_actor, attacker)
   return false
 end
 
+function Combat.HasPlayerEnemy(actor)
+  for _, enemy in ipairs(actor.enemies) do
+    if IsValid(enemy) and enemy:IsPlayer() and enemy:Alive() and not actor:HasTeam(enemy) then return true end
+  end
+  return false
+end
+
+-- Incidental hits still hurt. Leave team damage, deliberate attacks and ordinary NPC fights alone.
+function Combat.IsCrossfire(shooter, victim)
+  if not shooter or not victim or shooter:HasTeam(victim) or shooter:HasEnemy(victim:GetNPC()) then return false end
+  return Combat.HasPlayerEnemy(shooter)
+end
+
 -- A shared target excuses this hit only; it never clears hostility between its observers.
 function Combat.IsAttackingEnemy(actor, target, attacker)
   if not IsValid(target) or not IsValid(attacker) or target == actor:GetNPC() or not actor:HasEnemy(target) or actor:HasEnemy(attacker) then return false end
@@ -330,6 +343,8 @@ function Combat.ResolveEnemy(actor, target, attacker)
   local is_attacker_team = actor:HasTeam(attacker)
   local is_target_team = actor:HasTeam(target)
   if is_attacker_team and is_target_team then return end
+  -- A hostile gang can help against a common player without erasing its own crimes.
+  if target:IsPlayer() and attacker_actor and actor:HasEnemy(target) and attacker_actor:HasEnemy(target) then return end
   -- Whoever hit a teammate is always the enemy, regardless of who started the conflict.
   if is_attacker_team then return target end
   if is_target_team then return attacker end

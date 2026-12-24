@@ -63,6 +63,7 @@ local function WitnessedHarm(victim, attacker, amount)
   local allied = Actors.Get(victim) or victim.BGN_ACTOR_OBJECT
   local suspect = Combat.ResolveVehicleAttacker(attacker)
   if not allied or not IsValid(suspect) or suspect == victim or not Combat.IsAttacker(suspect) then return end
+  if bgNPC.Util.IsLivingEntity(victim) and Combat.IsCrossfire(Actors.Get(suspect), allied) then return end
   for _, officer in ipairs(Actors.GetInRadius(victim:GetPos(), 2500)) do
     if officer:IsAlive() and officer:HasTeam('police') and officer:HasTeam(allied) and not officer:HasTeam(suspect) and not Combat.IsAttackingEnemy(officer, victim, suspect) then
       local npc = officer:GetNPC()

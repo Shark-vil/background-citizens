@@ -192,30 +192,55 @@ function Actor:EnemiesRecalculate()
   body:SetEnemy(vehicle or enemy, self.enemy_last_position and self.enemy_last_position[enemy])
 end
 
+-- Preserve the normal combat order within each tier. Only officers assigned to
+-- suppress sustained NPC fire may leave a living player to the rest of the patrol.
 function Actor:GetEnemy()
   local function Valid(enemy)
     return bgNPC.Util.IsLivingEntity(enemy) and self:HasEnemy(enemy)
   end
 
+  local now = CurTime()
+  local cover = self.cover_attacker
+  if cover then
+    local target = cover:GetNPC()
+    if now < self.cover_until and Valid(target) then
+      self.combat_enemy = target
+      return target
+    end
+    self.cover_attacker = nil
+  end
+
   local enemy = self.last_attacker
-  if not Valid(enemy) or CurTime() - (self.last_attacked_at or 0) > 5 then
+  if now - (self.last_attacked_at or 0) > 5 or not Valid(enemy) then
     enemy = self.siege and self.siege.enemy
     if not Valid(enemy) then enemy = self.squad and self.squad.enemy end
     if not Valid(enemy) then enemy = self.combat_enemy end
-    if not Valid(enemy) then
-      enemy = NULL
-      local distance
+    if not Valid(enemy) then enemy = nil end
+  end
+
+  -- Keep a stable player target when an NPC hits us or the squad changes focus.
+  local previous = self.combat_enemy
+  if not enemy or not enemy:IsPlayer() then
+    if IsValid(previous) and previous:IsPlayer() and Valid(previous) then
+      enemy = previous
+    elseif not enemy or self.enemies_count > 1 then
+      local player, player_distance, nearest, distance
       for _, candidate in ipairs(self.enemies) do
-        if Valid(candidate) then
+        if bgNPC.Util.IsLivingEntity(candidate) and not self:HasTeam(candidate) then
           local d = self:GetPos():DistToSqr(candidate:GetPos())
-          if not distance or d < distance then enemy, distance = candidate, d end
+          if candidate:IsPlayer() then
+            if not player_distance or d < player_distance then player, player_distance = candidate, d end
+          elseif not distance or d < distance then
+            nearest, distance = candidate, d
+          end
         end
       end
+      enemy = player or enemy or nearest
     end
   end
 
-  self.combat_enemy = IsValid(enemy) and enemy or nil
-  return enemy
+  self.combat_enemy = enemy
+  return enemy or NULL
 end
 
 function Actor:ShareEnemyMemory(source, enemy)

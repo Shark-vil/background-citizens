@@ -97,6 +97,8 @@ end
 
 local function Join(actor, entry, near)
   if actor.siege or actor.hold_fire or Siege.Inside(actor, entry) or not actor:IsAlive() or actor:InVehicle() or not actor.weapon or actor:IsMeleeWeapon() or not actor:HasEnemy(entry.enemy) or not actor:HasTeam(entry.operator) or not Sequence(actor, WAIT) or not actor:HasState({'defense', 'take_cover'}) then return end
+  local selected = actor:GetEnemy()
+  if not entry.enemy:IsPlayer() and IsValid(selected) and selected:IsPlayer() then return end
   local portal = entry.portal
   for i = 1, 16 do
     local rank = near and i or (entry.rear_count + i)
@@ -416,6 +418,15 @@ local function Update()
   for _, entry in pairs(entries) do
     local enemy, operator = entry.enemy, entry.operator
     local area = IsValid(enemy) and Siege.Area(enemy:GetPos())
+    if IsValid(enemy) and not enemy:IsPlayer() then
+      for member in pairs(entry.members) do
+        local selected = member:IsAlive() and member:GetEnemy()
+        if IsValid(selected) and selected:IsPlayer() then
+          entry.cancelled = true
+          break
+        end
+      end
+    end
     if entry.cancelled or not bgNPC.Util.IsLivingEntity(enemy) or not operator:IsAlive() or not operator:HasState('siege') or not operator:HasEnemy(enemy) or not area or not entry.portal.pocket[area:GetID()] or CurTime() > entry.expires then
       Siege.Finish(entry)
     else

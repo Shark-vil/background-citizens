@@ -92,9 +92,15 @@ local function Build(candidates)
 end
 
 local function Assign(squad)
-  local enemy = squad.leader:GetEnemy()
-  if not IsValid(enemy) then return end
   local members = squad.members
+  local enemy = squad.leader:GetEnemy()
+  -- A leader distracted by another NPC must not redirect the whole formation.
+  for i = 2, #members do
+    if IsValid(enemy) and enemy:IsPlayer() then break end
+    local target = members[i]:GetEnemy()
+    if IsValid(target) and target:IsPlayer() then enemy = target end
+  end
+  if not IsValid(enemy) then return end
   local center = Vector()
   local sees = false
   for _, member in ipairs(members) do
