@@ -8,6 +8,8 @@ local function World()
 
   local actors, callbacks = {}, {}
   w.values = {
+    bgn_actor_fov = 1,
+    bgn_actor_fov_memory = 5,
     bgn_module_tactical_groups = 1
   }
 
@@ -433,6 +435,40 @@ bgNPC.Test.Add('pursuit.hidden_group_approach', function(check)
   check(leader.squad and leader.squad.slot == known, 'the column approaches the known position without a 550-unit standoff')
   check(member.enemy_last_position[enemy] == known, 'the group passes its observed position to a member that never saw the target')
   check(member:GetEnemy() == enemy and leader:GetEnemy() == enemy, 'group motion, body selection and planning resolve the same enemy')
+end)
+
+local function PlayerTarget(w, x)
+  local ply = w.Entity(x)
+  function ply:IsPlayer() return true end
+  function ply:Alive() return self.health > 0 end
+  function ply:GetVehicle() return NULL end
+  ply.WorldSpaceCenter = ply.GetPos
+  return ply
+end
+
+bgNPC.Test.Add('pursuit.fov_flight', function(check)
+  local w = World()
+  local actor, ply = w.Actor(), PlayerTarget(w, 75)
+  actor.npc.EyePos = actor.npc.GetPos
+  actor.state = 'run_from_danger'
+  actor:AddEnemy(ply)
+  ply.pos = Vector(-75, 0, 0)
+  for second = 101, 166 do
+    w.now = second
+    actor:EnemiesRecalculate()
+  end
+  check(actor:GetFearThreat() == ply, 'turning away during flight must not end an open pursuit')
+  ply.visible = false
+  w.now = 167
+  actor:EnemiesRecalculate()
+  check(actor.enemy_last_seen[ply] == 166, 'cover blocks rear sight')
+  ply.visible = true
+  w.now = 171
+  actor:EnemiesRecalculate()
+  check(actor.enemy_last_seen[ply] == 171, 'attention includes the fifth second')
+  w.now = 177
+  actor:EnemiesRecalculate()
+  check(not actor:GetFearThreat(), 'after six seconds a rear approach goes unnoticed')
 end)
 
 bgNPC.Test.Add('pursuit.hidden_wanted_player', function(check)
