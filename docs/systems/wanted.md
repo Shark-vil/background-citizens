@@ -12,9 +12,17 @@ Sources: `systems/wanted/`, `config/states/sh_wanted.lua`. The server owns wante
 | `bgn_wanted_impunity_limit` | `5` | Impunity threshold used by wanted actions. |
 | `bgn_wanted_impunity_reduction_period` | `10` | Seconds between impunity reductions. |
 
-With Glide, Decent Vehicle support and road waypoints, the server can deploy one Rhino crew at wanted level 5. The crew drives toward its nearest level-5 enemy and uses road waypoints when the direct path is blocked. It can turn the hull in place, and fires when the turret is aligned and the shot is clear. The server cvar `bgn_glide_tank_miss_chance` (0–100, default 60) is the chance per shell that the crew aims to either side. A shell can damage nearby targets on impact. Its splash cannot damage its own Rhino or that vehicle's occupants. The tank is removed once no target remains at level 5.
+With Glide, Decent Vehicle support and road waypoints, the server can deploy one Rhino crew at wanted level 5. The crew drives toward its nearest level-5 enemy and uses road waypoints when the direct path is blocked. It can turn the hull in place, and fires when the turret is aligned and the shot is clear. The server cvar `bgn_glide_tank_miss_chance` (0–100, default 60) is the chance per shell that the crew aims to either side. A shell can damage nearby targets on impact. Its splash cannot damage its own Rhino or that vehicle's occupants. When no level-5 target remains, the crew ceases fire. Normal vehicle cleanup handles the tank and crew.
 
-Kills, witnesses, police calls and arrest refusal feed wanted handling. Ignored/arrested players and resident/medic actors are excluded from new wanted entries. Actor wanted identity survives DV body replacement. While any resident is within 600 units of the target or sees it within `bgn_wanted_detection_radius`, the timer is reset every second and does not run, for players and actors alike; a car the target sits in counts as the target for the sight check. The default detection radius is 1500 units. A non-player target leaves the wanted list after 15 consecutive seconds outside every living player’s view zone without police detection or active pursuit. The zone uses player field of view and half of `bgn_spawn_radius_visibility`, ignoring obstacles. An officer in `defense` with that combat target resets this grace period. Pursuit alone does not refresh the normal wanted timer.
+Kills, witnesses, police calls and arrest refusal feed wanted handling. Ignored/arrested players and resident/medic actors are excluded from new wanted entries. Actor wanted identity survives DV body replacement.
+
+**Players.** Confirmed outgoing damage or a sighting by a living non-allied resident (including police) refreshes the timer. The player must be in front of the observer within `bgn_wanted_detection_radius` (default 1500 units). Walls and floors block sight at any distance. Engine-transparent windows allow sightings even when only the head is visible above a sill. Arrests still require a clear approach. A trace hitting the target vehicle counts as a sighting. Incoming damage, radio backup and following a reported position do not extend the timer.
+
+Once per second the server queries nearby entities with `ents.FindInBox` and checks exact distances. The `bgNPC.Tasks` scheduler spreads each player scan across ticks. Memory and alerts can reuse a trace for up to 0.35 seconds when both endpoints stay still. Facing is checked each time. Firing and arrest checks remain independent.
+
+**Reinforcements.** When officers summoned by wanted level lose their last enemy, their normal unseen interval starts again (`bgn_actor_unseen_time`, default 30 seconds). Seeing any pedestrian’s feet, chest or head through a window protects them from removal and relocation. The usual [cleanup rules](menu.md) apply, including the fast travel exception.
+
+**Other targets.** Residents still detect them within 600 units through cover or within the configured radius with line of sight. A non-player target leaves the wanted list after 15 consecutive seconds outside every living player’s view zone without police detection or active pursuit. The zone uses player field of view and half of `bgn_spawn_radius_visibility`, ignoring obstacles. An officer in `defense` with that combat target resets this grace period. Pursuit alone does not refresh the normal wanted timer.
 
 Residents and police sharing a team cannot become enemies through an ordinary hit or kill. Friendly hits do not start fear, help, arrest or crime reporting; `bgn_team_damage` controls health damage only. A police witness can pursue an allied driver locally for a [traffic collision](vehicles.md). `AddWanted` rejects resident actors, and regular cleanup removes stale resident entries. `SetTeam`/`AddTeam` reconcile mutual enemy lists immediately; becoming a resident clears wanted, and joining the primary officer's team clears that actor's arrest.
 
@@ -42,7 +50,7 @@ SERVER keeps one directed record per pair in the existing `first_attacker` modul
 
 Before blaming an initiator, every actor applies the common-enemy rule: if the damaged target is already in that observer's enemy list, the hit does not make its attacker an enemy. This exception is refused when observer and attacker already list one another as enemies in either direction, or there is `D_HT` between observer and attacker in either direction (configured relationships, body dispositions and available entity `Disposition` methods). It creates no permanent alliance and clears no enemy entries. For example, a neutral gangster shooting a player already hunted by police is not blamed for the first hit, even without wanted status. Factual pair initiator memory is still kept; a later attack on an uninvolved ally is a separate offense. `IsEnemyOfTeam` includes the observer's own enemy list as well as its teammates.
 
-Damage witnesses must see the attacker within 2500 units, with LOS and, for attacking actors, FOV. Seeing only the victim or knowing wanted status does not bypass this. Other teams protect their allies; residents/police also resolve conflicts between outsiders. Enemy assignment and wanted status are separate. `CallForHelp` shares a threat with teammates within 1000 units who see the caller, without requiring enemy visibility or FOV; periodic sharing keeps its existing team/gang rules.
+Damage witnesses must see the attacker within 2500 units, with LOS and, for attacking actors, FOV. Seeing only the victim or knowing wanted status does not bypass this. Other teams protect their allies; residents/police also resolve conflicts between outsiders. Enemy assignment and wanted status are separate. `CallForHelp` shares a threat with teammates within 1000 units who see the caller, even when those teammates cannot see the enemy. The caller must personally see a player to report them.
 
 Non-calm witnesses that already know the selected enemy skip the repeat reaction to confirmed damage. Calm witnesses can still react to a known enemy.
 
@@ -98,7 +106,7 @@ Damage attempt
    └─ Emit BGN_ConfirmedDamage
       ├─ Police handler → try to start/continue arrest
       ├─ Witness handler → determine a local enemy and reaction
-      └─ Wanted handler → refresh an existing wanted timer
+      └─ Wanted handler → refresh the attacker’s timer, otherwise the victim’s if the victim is not a player
 ```
 
 The last three items are subscribers, not a guaranteed order between hook handlers. Pair recording and existing-arrest harm checks precede that notification. Fatal hits need not create a new live-pair record; death/wanted callbacks have their own paths. See the [arrest tree](arrest.md#arrest-decision-tree).
@@ -159,7 +167,7 @@ Initial wanted request from built-in gameplay
 ├─ Arrest refusal/escape/harm/kill → follow the arrest tree
 ├─ Completed witness phone call → report eligible known enemies
 │  └─ Police already know the enemy or it is already wanted / hook veto / failed call → no new report
-├─ Police radio backup → its existing conditions
+├─ Police radio backup → a new player pursuit requires visual contact
 └─ An ACTOR was killed
    ├─ Peaceful mode, wanted disabled, or invalid killer → stop this kill handler
    ├─ Killer is still a residents ACTOR → stop; ordinary kills do not remove this team
@@ -203,7 +211,7 @@ This SERVER flow applies after the entry paths above. FSM runs the state; GOAP m
 Accepted enemy
 ├─ Observe all visible known enemies; share positions with original observation times
 │  ├─ Hidden ordinary enemy: more than 60 s without a sighting/report → forget
-│  │  └─ Engine pursuit writes do not refresh this timer; wanted/always-visible exceptions remain
+│  │  └─ Engine pursuit writes do not refresh this timer; see actor brains for wanted, always-visible and fear exceptions
 │  └─ Body replaced → move position/time, combat target and recent-attacker references
 ├─ Prefer hostile players. Within a tier: attacker within 5 s → siege → squad → previous target → nearest living enemy
 │  ├─ Metrocop equipment uses this target; no combat enemy → arrest-target fallback
@@ -222,4 +230,4 @@ These are cooperating state/timer paths, not a single atomic tick. They do not b
 
 SERVER rejects a new call without a valid selected enemy or when police already know it (including an active wanted entry). Damage/protection reaction selection also checks the event's enemy before `AddEnemy`, so a newly reported wanted attacker cannot bypass the entry check. The reaction becomes `fear`.
 
-Once `calling_police` has started, losing LOS, the target becoming wanted or belonging to police do not abort its 7–15 second countdown. The threat-related cancellation is distance strictly below 300 units to the selected `GetEnemy()` target; exactly 300 does not cancel. Allied `CallForHelp` can add enemy knowledge without changing the caller's state, and GOAP leaves the active call to the FSM. Missing enemies/invalid targets and disabling wanted still end the state safely. Entry limits remain: at most two callers near a player, no new call when the selected enemy is already wanted or police already know it, and wanted mode must be enabled. Completion excludes teammates before filtering enemies through police knowledge and `BGN_PreCallingPolice`, then normally enters `fear`; finishing the animation does not guarantee a new wanted entry.
+Once `calling_police` has started, losing LOS, the target becoming wanted or belonging to police do not abort its 7–15 second countdown. Starting a call about a player requires sight or an attack by that player within the last 5 seconds. The same condition applies when a player approaches within strictly less than 300 units and interrupts a call. For other targets distance alone suffices. Allied `CallForHelp` can add enemy knowledge without changing the caller's state, and GOAP leaves the active call to the FSM. Missing enemies/invalid targets and disabling wanted still end the state safely. Entry limits remain: at most two callers near a player, no new call when the selected enemy is already wanted or police already know it, and wanted mode must be enabled. Completion excludes teammates before filtering enemies through police knowledge and `BGN_PreCallingPolice`, then normally enters `fear`; finishing the animation does not guarantee a new wanted entry.

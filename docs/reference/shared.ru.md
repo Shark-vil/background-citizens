@@ -560,11 +560,14 @@
 
 | Сигнатура |
 |---|
-| `bgNPC.Vision.HasLineOfSight(watcher, ent, channel)` |
+| `bgNPC.Vision.HasLineOfSight(watcher, ent, channel, visual)` |
+| `bgNPC.Vision.SeesPlayer(npc, ply, channel)` |
 | `bgNPC.Vision.NPCCanSeePos(ent, pos, fov)` |
 | `bgNPC.Vision.PlayerCanSeePos(ply, pos, radius)` |
 | `bgNPC.Vision.AnyActorSees(ent, exclude)` |
 | `bgNPC.Vision.ActorsThatSee(ent)` |
+
+Параметр `visual` необязателен. По умолчанию луч к центру цели проверяет физические препятствия (`MASK_SOLID`). При `true` используется `MASK_VISIBLE_AND_NPCS`. Если геометрия карты закрывает центр игрока вне машины, второй луч проверяет высоту глаз. `SeesPlayer` дополнительно проверяет направление тела и кратковременно сохраняет результат для [обнаружения игрока](../systems/wanted.md).
 
 `channel` — необязательная метка отладки (по умолчанию `los`). Она не меняет условие LOS и результаты boolean/попавшая сущность. SERVER записывает существующий результат только для актёра с подпиской и слоем зрения; CLIENT не передаёт телеметрию зрения.
 

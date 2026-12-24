@@ -14,7 +14,7 @@ When the target is hidden, `defense` advances to that remembered position withou
 
 A fixed 1000-unit combat radius (SERVER, no setting) protects a living combat actor from ordinary population removal/recycling and NextBot unstuck teleports while any living known enemy is within that radius, inclusive. It also gates the final respawn operation after asynchronous spawn search. Sieges remain busy until finished. Outside the radius the ordinary unseen timeout and eligibility rules apply. Death, admin cleanup and disabling the addon/type retain their separate paths.
 
-The 60-second search timeout uses the actor's observation/report timestamp, including its original age when shared. Rewriting an NPC's engine memory to steer pursuit does not renew that timeout. Wanted and always-visible exceptions remain. Body replacement transfers the remembered position, timestamp, stable target and recent attacker. Metrocop equipment uses the same selected target as combat, with the existing arrest-target fallback. Both NextBot unstuck teleport paths check the combat radius; normal movement and optional jumps remain available. See the [combat decision tree](wanted.md#combat-continuation).
+The 60-second search timeout uses the actor's observation/report timestamp, including its original age when shared. Rewriting an NPC's engine memory to steer pursuit does not renew that timeout. Police retain wanted players until the pursuit ends. The always-visible exception remains. Body replacement transfers the remembered position, timestamp, stable target and recent attacker. Metrocop equipment uses the same selected target as combat, with the existing arrest-target fallback. Both NextBot unstuck teleport paths check the combat radius; normal movement and optional jumps remain available. See the [combat decision tree](wanted.md#combat-continuation).
 
 <a id="lethal-weapons"></a>
 
@@ -129,13 +129,14 @@ put at a spot free for its whole body, never inside the car.
 - Actors of one team never damage or answer each other. `bgn_team_damage 1` lets the damage through,
   they still don't react to it.
 - **Team protection**: nothing removes a civilian's `residents` team, vehicle collisions included ([wanted](wanted.md)). Ordinary friendly hits/kills do not start fear, retaliation or wanted. `bgn_team_damage` affects health only.
+- Frightened actors use the last reported player position for up to 5 seconds after losing contact, then rest if no other threat remains. After 20 seconds without contact, frightened non-police actors forget the player even during an active pursuit. A new sighting or attack restores the reaction.
 - **Shared enemies** (`systems/sv_enemy_sharing.lua`, `bgn_enemy_share_period`, default 2 s, `0` = off): an actor
-  with enemies (not in `fear`, not in a vehicle) tells every teammate within 1000 units that sees it (a trace from
+  with enemies (outside fear, flight and recovery, on foot) tells every teammate within 1000 units that sees it (a trace from
   the teammate's eyes to the actor) about the enemies the teammate does not know. A teammate in a car is skipped,
   except an officer: it gets the enemy and steps out or fires from the car (`modules/dv/sv_move_to_target.lua`). A teammate in a calm state
   switches to its `GetReactionForProtect` reaction; a busy one only gets the enemy. This keeps the others from
-  walking around while an officer already shoots at a player who is not wanted yet. Gang exceptions (all visible allies, without a distance cap or reaction roll) are described under [gangs](gangs.md).
-- A wanted actor (`Actor:IsWanted`, wanted is lost by NPCs exactly like by players) hides: a `defense` reaction
+  walking around while an officer already shoots at a player who is not wanted yet. Player reports circulate for up to 5 seconds from the original observation. Civilians require personal sight of the player to react to periodic sharing. Gang exceptions (all visible allies, without a distance cap or reaction roll) are described under [gangs](gangs.md).
+- A wanted actor (`Actor:IsWanted`) hides: a `defense` reaction
   turns into `retreat`, which fights back only when the enemy is within 190 units; `defense` returns to `retreat`
   when the enemy is over 300 units away and the actor has under 50% of its max health.
   **Witness check** (same timer): a calm actor not in a vehicle that sees a teammate in `fear`, `run_from_danger` or `dyspnea_danger` with enemies,
