@@ -53,6 +53,18 @@ An invalid file is reported and preserved without overwriting for that cache's l
 is reported while the learned class remains in memory. Offline edits take effect on the next server/map
 start. Isolated tests: `tests/sv_lethal_weapons.lua` via `bgn_selftest`.
 
+<a id="actor-fov"></a>
+
+## Actor vision
+
+NPCs and NextBots normally look ahead when first detecting a player. The server applies these rules in order and always checks for obstructions.
+
+1. With `bgn_actor_fov 0` (default `1`), actors check all directions for every player.
+2. The [wanted override](wanted.md) applies only to the individual wanted player.
+3. After sight, damage or an allied report, an actor checks all directions for that player for `bgn_actor_fov_memory` seconds (0–60, default 5). Zero disables this exception.
+
+Repeated sightings renew attention. Help calls carry the original observation time and position. Adding an enemy alone grants no rear sight. Flight and forgetting timers remain independent. Forgetting the player ends any remaining attention.
+
 <a id="threat-search"></a>
 
 ## Panic and threat search

@@ -5,6 +5,7 @@ Sources: `systems/wanted/`, `config/states/sh_wanted.lua`. The server owns wante
 | Server cvar | Default | Purpose |
 |---|---|---|
 | `bgn_enable_wanted_mode` | `1` | Enables wanted behavior; changing it clears existing wanted entries. |
+| `bgn_wanted_ignore_fov` | `0` | Allows detection from any direction for each player while wanted. |
 | `bgn_wanted_time` | `30` | Base wanted duration in seconds. |
 | `bgn_wanted_level` | `1` | Allows level escalation (up to level 5). |
 | `bgn_wanted_level_up_period` | `60` | Seconds between automatic level-ups of a wanted NPC/actor (never a player); needs `bgn_wanted_level`; `0` disables. |
@@ -16,9 +17,9 @@ With Glide, Decent Vehicle support and road waypoints, the server can deploy one
 
 Kills, witnesses, police calls and arrest refusal feed wanted handling. Ignored/arrested players and resident/medic actors are excluded from new wanted entries. Actor wanted identity survives DV body replacement.
 
-**Players.** Confirmed outgoing damage or a sighting by a living non-allied resident (including police) refreshes the timer. The player must be in front of the observer within `bgn_wanted_detection_radius` (default 1500 units). Walls and floors block sight at any distance. Engine-transparent windows allow sightings even when only the head is visible above a sill. Arrests still require a clear approach. A trace hitting the target vehicle counts as a sighting. Incoming damage, radio backup and following a reported position do not extend the timer.
+**Players.** Confirmed outgoing damage or a sighting by a living non-allied resident (including police) refreshes the timer. Sightings follow [actor vision rules](brains.md#actor-fov) within `bgn_wanted_detection_radius` (default 1500 units). Walls and floors block sight at any distance. Engine-transparent windows allow sightings even when only the head is visible above a sill. Arrests still require a clear approach. A trace hitting the target vehicle counts as a sighting. Incoming damage, radio backup and following a reported position do not extend the timer.
 
-Once per second the server queries nearby entities with `ents.FindInBox` and checks exact distances. The `bgNPC.Tasks` scheduler spreads each player scan across ticks. Memory and alerts can reuse a trace for up to 0.35 seconds when both endpoints stay still. Facing is checked each time. Firing and arrest checks remain independent.
+Once per second the server queries nearby entities with `ents.FindInBox` and checks exact distances. The `bgNPC.Tasks` scheduler spreads each player scan across ticks. Memory and alerts can reuse a trace for up to 0.35 seconds when both endpoints stay still. Each check re-evaluates whether facing is required. Firing and arrest checks remain independent.
 
 **Reinforcements.** When officers summoned by wanted level lose their last enemy, their normal unseen interval starts again (`bgn_actor_unseen_time`, default 30 seconds). Seeing any pedestrian’s feet, chest or head through a window protects them from removal and relocation. The usual [cleanup rules](menu.md) apply, including the fast travel exception.
 

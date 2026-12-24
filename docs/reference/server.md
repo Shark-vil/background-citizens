@@ -23,6 +23,10 @@ Run gameplay changes on SERVER. Many methods are declared in sh_ files for compa
 
 `bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)` resolves a valid siege payload owner from the attacker, falling back to the optional inflictor. It then resolves a BGN vehicle, a native vehicle, or a Glide or simfphys car with `GetDriver()` to its driver. A `GetDriver()` lookup without a valid driver returns nil. Without a valid owner or an applicable vehicle lookup, it returns the supplied attacker. Existing one-argument calls remain valid. Damage handlers pass both entities before team/protection checks. Source: `api/sv_combat.lua`.
 
+### GetThreatContactTime
+
+`actor:GetThreatContactTime(enemy)` returns the later of the last observation (including the original time of an allied report) and damage from that player, or `nil` if neither is known.
+
 ### ShareEnemyMemory
 
 `actor:ShareEnemyMemory(source, enemy)` copies another actor's observed position and original timestamp only when this actor already knows the enemy, the source memory is at most 60 seconds old and this actor has no newer known position. Returns whether it copied memory. Does not add enemies or change reactions. Source: `actor/components/sh_enemies.lua`.

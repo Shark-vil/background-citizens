@@ -567,7 +567,7 @@ Source: `lua/background_npcs_core/api/sh_vision.lua`.
 | `bgNPC.Vision.AnyActorSees(ent, exclude)` |
 | `bgNPC.Vision.ActorsThatSee(ent)` |
 
-The optional `visual` flag defaults to a physical trace to the target center (`MASK_SOLID`). With `true`, the trace uses `MASK_VISIBLE_AND_NPCS`. If world geometry blocks the center of a player on foot, a second ray checks eye height. `SeesPlayer` also checks body facing and briefly caches the result for [player detection](../systems/wanted.md).
+The optional `visual` flag defaults to a physical trace to the target center (`MASK_SOLID`). With `true`, the trace uses `MASK_VISIBLE_AND_NPCS`. If world geometry blocks the center of a player on foot, a second ray checks eye height. `SeesPlayer` applies [actor vision rules](../systems/brains.md#actor-fov) and briefly caches the result for [player detection](../systems/wanted.md).
 
 `channel` is an optional diagnostic label (default `los`). It does not change the LOS predicate or its boolean/hit-entity returns. SERVER records the existing result only for subscribed actors with the vision layer enabled; CLIENT does not send sight telemetry.
 
