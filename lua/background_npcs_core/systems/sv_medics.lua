@@ -92,7 +92,7 @@ local function ArtagdollEnabled(players)
   return enabled and enabled:GetBool() and group and group:GetBool()
 end
 
--- Returns pending, alive, dead or gone. An alive sample also follows the ragdoll's position.
+-- Returns pending, alive, dead or gone and tracks the position of an assessed body.
 function Medics.ArtagdollStatus(call)
   local ply, rag = call.player, call.ragdoll
   if not ArtagdollEnabled(ply) then return 'gone' end
@@ -101,7 +101,10 @@ function Medics.ArtagdollStatus(call)
   if IsValid(rag) then
     local body = ActiveRagdoll.Get(rag)
     local health = body and body.health or (DMS_Health and DMS_Health.Active and DMS_Health.Active[rag])
-    if health and (health.dead or (health.currentHP and health.currentHP <= 0)) then return 'dead' end
+    if health and (health.dead or (health.currentHP and health.currentHP <= 0)) then
+      call.pos = rag:GetPos()
+      return 'dead'
+    end
     if health and health.currentHP and body and IsValid(body.controller) then
       call.pos = rag:GetPos()
       return 'alive'
@@ -484,8 +487,12 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
   for i = #calls, 1, -1 do
     local call = calls[i]
     local status = call.artagdoll and not call.done and Medics.ArtagdollStatus(call)
-    if status == 'dead' or status == 'gone' then call.gone = true end
     local medic = call.medic
+    -- An assigned crew can still examine the body and announce the verdict.
+    if status == 'gone' or (status == 'dead' and not (medic and medic:IsAlive())
+      and not (call.partner and call.partner:IsAlive())) then
+      call.gone = true
+    end
     local body_removed = call.ragdoll ~= nil and not IsValid(call.ragdoll)
     if call.done or call.gone or body_removed or call.time + CORPSE_TIME < now then
       call.closed = true

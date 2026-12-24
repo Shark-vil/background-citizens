@@ -284,7 +284,39 @@ bgNPC.Test.Add('medics.artagdoll_npc_verdict', function(check)
   check(not call.closed and call.pos == rag:GetPos(), 'a living ragdoll stays eligible and the call follows it')
   body.health.currentHP = 0
   w.dispatch()
-  check(call.closed, 'bleeding out closes the call')
+  check(call.closed, 'bleeding out without a responder closes the call')
+end)
+
+bgNPC.Test.Add('medics.assigned_responder_announces_artagdoll_death', function(check)
+  local w = World()
+  local medic = w.Actor({medics = true})
+  local rag = {valid = true, GetPos = function() return Vector(10, 0, 0) end}
+  local call = {artagdoll = true, ragdoll = rag, time = CurTime(), pos = Vector(), medic = medic}
+  local data = {call = call, give_up = CurTime() + 40}
+  local state, verdicts = nil, 0
+  w.enabled = true
+  w.ActiveRagdoll = {Get = function() end}
+  w.DMS_Health = {Active = {[rag] = {dead = true, currentHP = 0}}}
+  w.bgNPC.cfg = {replics = {medic_cannot_save = {'No pulse.'}}}
+  w.bgNPC.States = {Register = function(_, _, definition) state = definition end}
+  setfenv(assert(CompileFile('background_npcs_core/brain/fsm/states/sv_medic_revive.lua')), w)()
+  function medic:GetPos() return Vector() end
+  function medic:GetStateData() return data end
+  function medic:HasState() return true end
+  function medic:EqualStateGroup() return false end
+  function medic:StopWalk() end
+  function medic:StopStaticSequence() end
+  function medic:RandomState() end
+  function medic:SayReplic(id) if id == 'medic_cannot_save' then verdicts = verdicts + 1 end end
+  medic.medic_call = call
+  table.insert(w.bgNPC.Medics.calls, call)
+
+  w.dispatch()
+  check(not call.closed and medic.medic_call == call, 'the assigned medic keeps the call after the controller is removed')
+  state.update(medic)
+  w.dispatch()
+  state.update(medic)
+  check(verdicts == 1 and call.verdict and call.closed and rag.valid, 'one verdict precedes closing the call and leaves the body intact')
 end)
 
 bgNPC.Test.Add('medics.artagdoll_waits_and_retries_blocked_revival', function(check)

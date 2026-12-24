@@ -26,7 +26,7 @@ Enable `bgn_module_artagdoll` in Modules (default 0). Install [Artagdoll 3581080
 
 BGN NPCs retain the witness and innocence rules above. Artagdoll health determines whether the casualty can be treated. BGN requests a server ragdoll for that casualty. For players, BGN checks innocence before wanted status resets. Wanted players, arrest targets, residents' enemies and players killed by police are ineligible.
 
-Dispatch gives the controller up to two seconds to attach. Treatment requires an active controller and positive Artagdoll health. Stationary casualties remain eligible, and medics follow the body if it moves. Bleeding out, an independent respawn or body replacement cancels the call. If all revival positions are blocked, the medic retries every two seconds while the call is active. An unreachable patient can be handed off to another medic. BGN delays corpse cleanup while the call is active. Success removes that exact body.
+Dispatch gives the controller up to two seconds to attach. Treatment requires an active controller and positive Artagdoll health. Stationary casualties remain eligible, and medics follow the body if it moves. If Artagdoll records a death, an assigned medic reaches the body and announces the verdict. An independent respawn or body replacement cancels the call. If all revival positions are blocked, the medic retries every two seconds while the call is active. An unreachable patient can be handed off to another medic. BGN delays corpse cleanup while the call is active. Success removes that exact body.
 
 ```lua
 -- SERVER after map initialization. Inspect the role independently of the model.

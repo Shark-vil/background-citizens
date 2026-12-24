@@ -26,6 +26,14 @@ local function PickSequence(actor)
   end
 end
 
+local function DeclareDeath(actor, call)
+  call.done = true
+  call.verdict = true
+  actor:StopWalk()
+  actor:StopStaticSequence()
+  actor:SayReplic('medic_cannot_save', math.random(#bgNPC.cfg.replics.medic_cannot_save))
+end
+
 local function MoveTo(actor, data, pos, run)
   local now = CurTime()
   if (data.next_move or 0) > now then return end
@@ -70,7 +78,8 @@ bgNPC.States.Register('medic_revive', 'calm', {
     local active = assigned and not call.done and not call.closed and not call.gone
     local expired = active and not data.returning and data.give_up < now
     if expired and actor.medic_call == call then bgNPC.Medics.ReleaseResponder(actor, true) end
-    if data.returning or expired or not active or (call.artagdoll and bgNPC.Medics.ArtagdollStatus(call) ~= 'alive')
+    local status = active and call.artagdoll and bgNPC.Medics.ArtagdollStatus(call)
+    if data.returning or expired or not active or status == 'gone' or status == 'pending'
       or bgNPC.Medics.IsBlocked(call.pos) then
       if not data.returning then
         data.returning = true
@@ -96,6 +105,11 @@ bgNPC.States.Register('medic_revive', 'calm', {
       return
     end
 
+    if status == 'dead' then
+      if is_medic then DeclareDeath(actor, call) end
+      return
+    end
+
     if not data.revive_end then
       actor:StopWalk()
       actor:GetBody():StopMoving()
@@ -118,10 +132,7 @@ bgNPC.States.Register('medic_revive', 'calm', {
     -- the partner kneels on until the medic is done (call.done above)
     if is_medic and now >= (data.revive_retry or data.revive_end) then
       if call.hopeless then
-        call.done = true
-        call.verdict = true
-        actor:StopStaticSequence()
-        actor:SayReplic('medic_cannot_save', math.random(#bgNPC.cfg.replics.medic_cannot_save))
+        DeclareDeath(actor, call)
       elseif bgNPC.Medics.Revive(call) then
         call.done = true
         actor:StopStaticSequence()
