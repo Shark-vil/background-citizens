@@ -10,7 +10,13 @@ local H = Actor.Helpers
 function Actor:RememberSight(enemy)
   self.enemy_last_seen = self.enemy_last_seen or {}
   self.enemy_last_position = self.enemy_last_position or {}
-  self.enemy_last_seen[enemy] = CurTime()
+  local now = CurTime()
+  self.enemy_last_seen[enemy] = now
+  -- The inspector must distinguish personal sight from a newer radio report.
+  if enemy:IsPlayer() then
+    self.player_last_sighted = self.player_last_sighted or {}
+    self.player_last_sighted[enemy] = now
+  end
   self.enemy_last_position[enemy] = enemy:GetPos()
 end
 
@@ -112,6 +118,7 @@ function Actor:RemoveEnemy(ent, index)
   end
 
   table.RemoveByValue(self.enemies_always_visible, ent)
+  if self.player_last_sighted then self.player_last_sighted[ent] = nil end
   if self.enemy_added_at then self.enemy_added_at[ent] = nil end
   if self.enemy_damage_at then self.enemy_damage_at[ent] = nil end
   if self.enemy_last_seen then self.enemy_last_seen[ent] = nil end
@@ -131,6 +138,7 @@ function Actor:RemoveAllEnemies()
   -- Hooks may reject a removal; make sure the list is consistent anyway.
   if self.enemies_count ~= 0 then
     self.traffic_offenders = nil
+    self.player_last_sighted = nil
     self.enemy_added_at = nil
     self.enemy_damage_at = nil
     self.enemy_last_seen = nil
@@ -218,7 +226,7 @@ function Actor:EnemiesRecalculate()
     if not alive or self:HasTeam(enemy) then
       if not alive and IsValid(enemy) and self:HasTeam('police') then self:Voice('police_target_down') end
       self:RemoveEnemy(nil, i)
-    elseif enemy.bgn_always_visible or SeesEnemy(self.npc, enemy) then
+    elseif (enemy.bgn_always_visible and not enemy:IsPlayer()) or SeesEnemy(self.npc, enemy) then
       self:RememberSight(enemy)
       -- A frightened actor stops fearing an actor that has not fought for a while, even in plain sight.
       if not enemy:IsPlayer() and self:HasState(FEAR_STATES) and not bgNPC.Combat.IsFighting(enemy) and not bgNPC.Modules.Get('wanted'):HasWanted(enemy) then

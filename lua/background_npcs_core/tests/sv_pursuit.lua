@@ -519,6 +519,7 @@ bgNPC.Test.Add('pursuit.fov_help', function(check)
   caller:AddEnemy(ply)
   caller:CallForHelp(ply)
   local sees = w.bgNPC.Vision.SeesPlayer
+  check(not ally.player_last_sighted, 'a report is not a personal sighting')
   w.now = 103
   check(ally:HasEnemy(ply) and sees(ally.npc, ply), 'a fresh call permits rear detection')
   w.now = 110

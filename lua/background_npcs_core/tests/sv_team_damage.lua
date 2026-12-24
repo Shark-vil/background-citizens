@@ -633,6 +633,7 @@ bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
   wanted:ClearDeath()
   officer:EnemiesRecalculate()
   check(not wanted:HasWanted(suspect) and not officer:HasEnemy(suspect), 'death clears wanted and pursuit')
+  check(not officer.player_last_sighted[suspect] and not officer:GetThreatContactTime(suspect), 'death clears player attention')
 end)
 
 bgNPC.Test.Add('arrest.disarm_before_hostility', function(check)
