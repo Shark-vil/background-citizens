@@ -48,7 +48,18 @@ bgNPC.Test.Add('spawner.vehicle_camera_cover', function(check)
     setfenv(assert(CompileFile('background_npcs_core/spawner/' .. name .. '.lua')), env)()
   end
 
+  local function Ignore() end
+  env.timer = {Create = Ignore}
+  api.Tasks = {Add = Ignore}
+  api.Net.Receive = Ignore
+  for _, name in ipairs({'sh_ghost_crowd', 'sv_ghost_crowd'}) do
+    setfenv(assert(CompileFile('background_npcs_core/systems/' .. name .. '.lua')), env)()
+  end
+  local driver = {ply = ply, eye = ply:EyePos(), dir = Vector(0, -1, 0)}
+  local seen = api.GhostCrowd.IsSeenByPlayer
   receive(ply, seat, camera - ply:EyePos(), Vector(0, 1, 0))
+  check(seen(driver, point), 'camera sees the ghost despite opposite server aim')
+  check(not seen(driver, point * -1), 'ghost behind the camera is out of view')
   check(not api.InSpawnView(ply, point * -1), 'offscreen positions remain available')
   check(not api:IsHiddenSpawnPosition(point), 'clear street blocks spawning')
   check(not api.FindVehicleSpawnLocation(Vector()), 'clear street blocks traffic')
@@ -56,6 +67,7 @@ bgNPC.Test.Add('spawner.vehicle_camera_cover', function(check)
   check(api.CanSeeSpawnActor(ply, npc), 'visible head prevents recycling')
   check(not api:IsHiddenSpawnPosition(point), 'low cover cannot hide a pedestrian')
   wall = 150
+  check(not seen(driver, point), 'solid cover hides the ghost')
   check(api:FindSpawnPosition({position = Vector()}) == point, 'wall allows a pedestrian ahead')
   check(api.FindVehicleSpawnLocation(Vector()) ~= nil, 'wall allows traffic ahead')
   exposed_eye = ply:EyePos()
@@ -65,6 +77,7 @@ bgNPC.Test.Add('spawner.vehicle_camera_cover', function(check)
   exposed_side = false
   velocity = Vector(0, 800, 0)
   exposed_eye = camera + velocity * 0.25
+  check(seen(driver, point), 'fast approach keeps a ghost visible around the corner')
   check(not api:IsHiddenSpawnPosition(point), 'moving chassis exposes the corner despite stationary seat velocity')
   exposed_eye = nil
   local behind = {GetPos = function() return point * -1 end}
@@ -73,9 +86,12 @@ bgNPC.Test.Add('spawner.vehicle_camera_cover', function(check)
   local nextPoint = api:FindSpawnPosition({position = Vector(), accept = function(pos) return pos ~= point end})
   check(nextPoint == behind:GetPos(), 'skip a covered street when the raised helicopter is exposed')
   now = 1
+  wall = 0
+  check(seen(driver, point), 'expired camera direction cannot remove an exposed ghost')
   check(api.InSpawnView(ply, point * -1), 'expired direction cannot authorize an exposed spawn')
 
   ply.InVehicle = function() return false end
+  check(not seen(driver, point), 'on foot the ordinary ghost sight cone still applies')
   ply.GetVelocity = function() return velocity end
   api.Vision = {PlayerCanSeePos = function() return false end}
   check(api:FindSpawnPosition() == point, 'fast movement outside vehicles also prioritizes the route')

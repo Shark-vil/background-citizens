@@ -53,9 +53,13 @@ The client controls update while the page is open when the server ghost switch c
   player's inner radius, out of everybody's sight. Mood (panic,
   idle share) is counted per player from the server's actor states; a ghost follows its nearest player's.
   Looks (type, model, skin, bodygroups) come from real actors on foot with walk and idle animations.
-- **Handoff:** a ghost someone sees, with a player inside its inner radius, becomes a real actor of the same type
+- **Vehicle view:** the server checks the reported camera, the seat and, while driving, the view
+  0.25 seconds ahead. The vehicle itself cannot hide a pedestrian. While camera direction is unavailable,
+  the server checks cover in every direction.
+- **Handoff:** when a player gets closer than 35% of `bgn_spawn_radius`, a ghost someone sees becomes a real actor of the same type
   and look on its spot (dropped to the ground), facing its way. Clients keep drawing the ghost until the
-  entity arrives (at most 2 s), so there is no gap and no double. An unseen ghost there just goes.
+  entity arrives (at most 2 s). The server removes unseen ghosts immediately inside that radius.
+  `bgn_spawn_block_radius` does not apply to handoffs.
   The handoff may exceed the type limit. Excess actors follow the [normal recycling rules](menu.md), including the driving exception, even during server overload. On an overloaded
   server, new handoffs stay within the type limit. When the type
   is off (or its limit is 0) or the spawn fails, the ghost runs away and fades like a local one.

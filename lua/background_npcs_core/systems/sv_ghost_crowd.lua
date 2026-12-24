@@ -263,6 +263,22 @@ local function PointsNear(pos)
   end
 end
 
+-- The driver's rendered camera can face away from the server aim. Read by tests/.
+function GhostCrowd.IsSeenByPlayer(p, pos)
+  if not IsValid(p.ply) then return false end -- the task can yield between ghosts
+  if p.ply:InVehicle() then return bgNPC.CanSeeSpawnBody(p.ply, pos) end
+  return GhostCrowd.IsSeen(p.eye, p.dir, pos + GhostCrowd.HEAD)
+end
+
+-- Only trace when deciding whether to remove or replace a ghost.
+local function SeenByAnyone(players, pos, r_out)
+  local range_sqr = (r_out * 1.2) ^ 2
+  for _, p in ipairs(players) do
+    if pos:DistToSqr(p.pos) <= range_sqr and GhostCrowd.IsSeenByPlayer(p, pos) then return true end
+  end
+  return false
+end
+
 local function Decide(ghost, now, players, r_in, r_out)
   if ghost.fade_at then
     if now >= ghost.fade_at then ghosts[ghost.id] = nil end
@@ -270,15 +286,16 @@ local function Decide(ghost, now, players, r_in, r_out)
   end
 
   local pos = GhostCrowd.SegmentPos(ghost.seg, now)
-  local nearest, nearest_dist, seen = nil, math.huge, false
+  local nearest, nearest_dist = nil, math.huge
   for _, p in ipairs(players) do
     local dist = pos:Distance(p.pos)
     if dist < nearest_dist then nearest, nearest_dist = p, dist end
-    if not seen and dist <= r_out * 1.2 then seen = GhostCrowd.IsSeen(p.eye, p.dir, pos + GhostCrowd.HEAD) end
   end
 
-  if nearest_dist > r_out * 1.15 then return Leave(ghost, seen, now) end
+  if nearest_dist > r_out * 1.15 then return Leave(ghost, SeenByAnyone(players, pos, r_out), now) end
+  local seen
   if nearest_dist < r_in then
+    seen = SeenByAnyone(players, pos, r_out)
     if not seen then return Remove(ghost) end
     if not ghost.fleeing then
       if Handoff(ghost, pos) then return end
@@ -307,7 +324,7 @@ local function Decide(ghost, now, players, r_in, r_out)
     return false
   end)
 
-  if not target then return Leave(ghost, seen, now) end
+  if not target then return Leave(ghost, seen or SeenByAnyone(players, pos, r_out), now) end
   ghost.prev = pos
   SetSegment(ghost, pos, target, run, now)
 end
@@ -324,7 +341,7 @@ local function TrySpawn(p, players, r_in, r_out, now)
     for _, q in ipairs(players) do
       if not ok then break end
       local dist_sqr = pos:DistToSqr(q.pos)
-      ok = dist_sqr >= r_near_sqr and not GhostCrowd.IsSeen(q.eye, q.dir, pos + GhostCrowd.HEAD)
+      ok = dist_sqr >= r_near_sqr and not GhostCrowd.IsSeenByPlayer(q, pos)
     end
 
     if ok then
