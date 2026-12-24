@@ -376,18 +376,23 @@ function ENT:BGN_DropWeapon()
   self:SetNW2Entity('bgn_weapon', NULL)
   self.burst_left = nil
   self.weapon_stats = nil
-  weapon.bgn_nextbot_weapon = nil
   weapon:SetParent(NULL)
   weapon:RemoveEffects(EF_BONEMERGE)
   weapon:SetOwner(NULL)
   weapon:SetPos(hand and hand.Pos or self:WorldSpaceCenter())
   weapon:SetAngles(hand and hand.Ang or self:GetAngles())
-  weapon:PhysicsInit(SOLID_VPHYSICS)
-  weapon:SetMoveType(MOVETYPE_VPHYSICS)
-  weapon:SetSolid(SOLID_VPHYSICS)
-  weapon:SetCollisionGroup(COLLISION_GROUP_WEAPON)
-  local phys = weapon:GetPhysicsObject()
-  if IsValid(phys) then phys:Wake() end
+
+  -- Death can run inside a physics callback. The detached weapon can finish the drop after the bot is gone.
+  timer.Simple(0, function()
+    if not IsValid(weapon) then return end
+    weapon:PhysicsInit(SOLID_VPHYSICS)
+    weapon:SetMoveType(MOVETYPE_VPHYSICS)
+    weapon:SetSolid(SOLID_VPHYSICS)
+    weapon:SetCollisionGroup(COLLISION_GROUP_WEAPON)
+    local phys = weapon:GetPhysicsObject()
+    if IsValid(phys) then phys:Wake() end
+    weapon.bgn_nextbot_weapon = nil
+  end)
 end
 
 function ENT:BGN_RemoveWeapon()

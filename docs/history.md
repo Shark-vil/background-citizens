@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Armed NextBots can drop their weapons and become ragdolls when killed by blasts triggered during a physics callback, including Glide vehicle explosions.
+
 The [server ghost crowd](systems/ghost-crowd.md) now uses the vehicle camera to keep visible pedestrians from disappearing on approach.
 
 [Spawn Area](systems/menu.md#spawn-area) saves selected corners with **Create zone** and assigns an available name if the field is empty. The tool also adds tag filters, colored zones, type exceptions, population targets and combat controls. [Map duplications and Workshop packs](systems/navigation.md#console) now include saved zones alongside BGN nodes, seat positions and DV waypoints.
