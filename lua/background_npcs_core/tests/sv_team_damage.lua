@@ -11,6 +11,8 @@ local function World()
 
   local actors, modules, hooks = {}, {}, {}
   w.values = {
+    bgn_actor_fov = 1,
+    bgn_actor_fov_memory = 5,
     bgn_team_damage = 0,
     bgn_enable_wanted_mode = 1,
     bgn_wanted_time = 30
@@ -613,7 +615,9 @@ bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
   officer:EnemiesRecalculate()
   check(traces == 2, 'wanted detection and enemy memory reuse a sight sample within each frame')
   officer.npc.GetForward = function() return Vector(-1, 0, 0) end
-  check(not w.bgNPC.Vision.SeesPlayer(officer.npc, suspect) and traces == 2, 'turning away rejects cached sightings before tracing')
+  check(w.bgNPC.Vision.SeesPlayer(officer.npc, suspect) and traces == 2, 'recent contact permits reuse after turning away')
+  w.values.bgn_actor_fov_memory = 0
+  check(not w.bgNPC.Vision.SeesPlayer(officer.npc, suspect) and traces == 2, 'strict facing rejects cached sightings before tracing')
   check(officer:GetEnemy() == suspect, 'a living player at zero HP remains a pursuit target')
   officer.npc.bgn_last_attack = w.now
   check(w.bgNPC.Combat.IsInCombatRadius(officer), 'a nearby living suspect counts for combat')

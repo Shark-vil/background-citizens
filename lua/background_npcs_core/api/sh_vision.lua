@@ -67,13 +67,26 @@ if SERVER then
   hook.Add('PlayerSpawn', 'BGN_ResetPlayerSight', function(ply) samples[ply] = nil end)
 end
 
+-- Evaluate rear detection before consulting the trace cache. A change of
+-- settings, wanted status or attention can invalidate permission immediately.
+local function CanWatchBehind(npc, ply)
+  if not GetConVar('bgn_actor_fov'):GetBool() then return true end
+  if GetConVar('bgn_wanted_ignore_fov'):GetBool() and bgNPC.Modules.Get('wanted'):HasWanted(ply) then return true end
+
+  local duration = GetConVar('bgn_actor_fov_memory'):GetFloat()
+  if duration <= 0 then return false end
+  local actor = Actors.Get(npc)
+  local contact = actor and actor:GetThreatContactTime(ply)
+  return contact and CurTime() - contact <= duration
+end
+
 function Vision.SeesPlayer(npc, ply, channel)
   if not bgNPC.Util.IsLivingEntity(npc) or not bgNPC.Util.IsLivingEntity(ply) then return false end
   local eye = npc.BGN_EyePos and npc:BGN_EyePos() or npc:EyePos()
   local center = ply:WorldSpaceCenter()
   -- An NPC can keep aiming at its engine enemy after its body has turned away.
   local forward = npc:GetForward()
-  if forward:Dot(center - eye) <= 0 then return false end
+  if forward:Dot(center - eye) <= 0 and not CanWatchBehind(npc, ply) then return false end
 
   local observers = samples[ply]
   if not observers then

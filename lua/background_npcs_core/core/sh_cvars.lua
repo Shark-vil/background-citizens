@@ -38,10 +38,10 @@ function CVars.IsRegistered(name)
 end
 
 if SERVER then
-  function CVars.Register(name, default, help)
+  function CVars.Register(name, default, help, minimum, maximum)
     if registered[name] then return end
     registered[name] = true
-    CreateConVar(name, tostring(default), FCVAR_ARCHIVE, help or '')
+    CreateConVar(name, tostring(default), FCVAR_ARCHIVE, help or '', minimum, maximum)
     bgNPC.Notice.Watch(name)
     cvars.AddChangeCallback(name, function(_, old_value, new_value)
       if old_value == new_value then return end
@@ -90,10 +90,10 @@ else
     if old_value ~= value then Notify(name, old_value, value) end
   end
 
-  function CVars.Register(name, default, help)
+  function CVars.Register(name, default, help, minimum, maximum)
     if registered[name] then return end
     registered[name] = true
-    CreateConVar(name, tostring(default), FCVAR_NONE, help or '')
+    CreateConVar(name, tostring(default), FCVAR_NONE, help or '', minimum, maximum)
     confirmed[name] = GetConVar(name):GetString()
     cvars.AddChangeCallback(name, function(_, old_value, new_value)
       if old_value == new_value then return end
