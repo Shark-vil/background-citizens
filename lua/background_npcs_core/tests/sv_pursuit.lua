@@ -451,13 +451,16 @@ bgNPC.Test.Add('pursuit.fov_flight', function(check)
   local actor, ply = w.Actor(), PlayerTarget(w, 75)
   actor.npc.EyePos = actor.npc.GetPos
   actor.state = 'run_from_danger'
+  w.Load('brain/fsm/states/sv_run_from_danger.lua')
+  actor.state_data.next_path_update = 200
   actor:AddEnemy(ply)
   ply.pos = Vector(-75, 0, 0)
   for second = 101, 166 do
     w.now = second
     actor:EnemiesRecalculate()
   end
-  check(actor:GetFearThreat() == ply, 'turning away during flight must not end an open pursuit')
+  w.states.run_from_danger.update(actor)
+  check(actor.state == 'run_from_danger' and actor:GetFearThreat() == ply, 'turning away during flight must not end an open pursuit')
   ply.visible = false
   w.now = 167
   actor:EnemiesRecalculate()
@@ -468,7 +471,60 @@ bgNPC.Test.Add('pursuit.fov_flight', function(check)
   check(actor.enemy_last_seen[ply] == 171, 'attention includes the fifth second')
   w.now = 177
   actor:EnemiesRecalculate()
-  check(not actor:GetFearThreat(), 'after six seconds a rear approach goes unnoticed')
+  w.states.run_from_danger.update(actor)
+  check(actor.state == 'dyspnea_danger', 'after six seconds a rear approach goes unnoticed')
+end)
+
+bgNPC.Test.Add('pursuit.fov_settings', function(check)
+  local w = World()
+  local actor, suspect, other = w.Actor(), PlayerTarget(w, -300), PlayerTarget(w, -100)
+  local npc = actor.npc
+  npc.EyePos = npc.GetPos
+  local wanted = suspect
+  w.bgNPC.Modules.Get = function() return {HasWanted = function(_, target) return target == wanted end} end
+  local sees = w.bgNPC.Vision.SeesPlayer
+  actor:AddEnemy(suspect)
+  check(not actor:GetThreatContactTime(suspect) and not sees(npc, suspect), 'adding a target gives no rear sight')
+  w.values.bgn_wanted_ignore_fov = 1
+  check(sees(npc, suspect) and not sees(npc, other), 'only this wanted player bypasses facing')
+  wanted = nil
+  check(not sees(npc, suspect), 'ending wanted status invalidates permission even with a cached trace')
+  w.values.bgn_actor_fov = 0
+  check(sees(npc, other), 'global switch applies immediately')
+  w.values.bgn_actor_fov = 1
+  actor.enemy_damage_at = {[suspect] = w.now}
+  check(sees(npc, suspect) and not sees(npc, other), 'damage grants attention only to the attacker')
+  w.values.bgn_actor_fov_memory = 0
+  check(not sees(npc, suspect), 'zero disables even same-tick attention')
+  w.values.bgn_actor_fov_memory = 60
+  actor.state = 'fear'
+  suspect.visible = false
+  w.now = 120
+  actor:EnemiesRecalculate()
+  check(actor:HasEnemy(suspect) and not actor:GetFearThreat(), 'flight expires before the inclusive forgetting boundary')
+  w.now = 121
+  actor:EnemiesRecalculate()
+  check(not actor:HasEnemy(suspect) and not actor:GetThreatContactTime(suspect), 'forgetting clears longer attention')
+end)
+
+bgNPC.Test.Add('pursuit.fov_help', function(check)
+  local w = World()
+  w.Load('actor/components/sh_combat.lua')
+  local caller, ally, ply = w.Actor(), w.Actor(), PlayerTarget(w, 100)
+  caller.npc.EyePos, ally.npc.EyePos = caller.npc.GetPos, ally.npc.GetPos
+  ally.npc.pos = Vector(200, 0, 0)
+  caller.mechanics.call_for_help = true
+  w.bgNPC.Actors.GetInRadius = w.bgNPC.Actors.GetAll
+  function ally:GetReactionForProtect() return 'defense' end
+  caller:AddEnemy(ply)
+  caller:CallForHelp(ply)
+  local sees = w.bgNPC.Vision.SeesPlayer
+  w.now = 103
+  check(ally:HasEnemy(ply) and sees(ally.npc, ply), 'a fresh call permits rear detection')
+  w.now = 110
+  ply.pos = Vector(-100, 0, 0)
+  caller:CallForHelp(ply)
+  check(not ally:ShareEnemyMemory(caller, ply) and not sees(ally.npc, ply), 'a stale call or relay cannot renew attention')
 end)
 
 bgNPC.Test.Add('pursuit.hidden_wanted_player', function(check)
