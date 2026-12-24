@@ -59,7 +59,10 @@ local function ComputeLOD(actor, players)
     end
   end
 
-  if min_dist > dormant_sqr and not actor:InVehicle() and not actor:HasActiveWeapon() then return LOD_DORMANT end
+  -- The Apache controls its VPhysics flight and withdrawal in its own Think.
+  if min_dist > dormant_sqr and not actor:GetNPC().BGNPoliceHelicopter and not actor:InVehicle() and not actor:HasActiveWeapon() then
+    return LOD_DORMANT
+  end
   return LOD_FAR
 end
 

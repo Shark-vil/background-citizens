@@ -3,6 +3,7 @@ function bgNPC:ActorSpawnOnPosition(npc_type, position)
   if not bgNPC:IsHiddenSpawnPosition(position) then return end
   local actor = bgNPC:SpawnActor(npc_type, position, false, true)
   if not actor or not actor:IsAlive() then return end
+  if actor:GetNPC().BGNPoliceHelicopter then return end
   if npc_type == 'tank_driver' then
     local _, target = bgNPC:GetWantedSpawnCenter(actor:GetData().wanted_level)
     if not target or not bgNPC:SpawnVehicleWithActor(actor, false, target) then actor:Remove() end

@@ -152,7 +152,7 @@ local function PostInitialize(actor, not_sync_actor_on_client, not_auto_added_to
   if not IsValid(npc) or actor.is_removed then return end
   local data = actor.data
   if SERVER then
-    actor:DropToFloor()
+    if not npc.BGNPoliceHelicopter then actor:DropToFloor() end
     actor:CreateFakePlayerMethodsForNPC()
     local start_random_state = data.start_random_state
     if start_random_state == nil then start_random_state = data.at_random ~= nil end

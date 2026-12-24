@@ -106,6 +106,8 @@ local function run_remover_process_async(yield, wait, actors, actors_count)
     local actor = actors[i]
     if not actor or not actor:IsAlive() or actor.scenic_debug_item or actor.eternal or actor.debugger or actor.data.hidden or actor:InVehicle() then continue end
     local npc = actor:GetNPC()
+    -- The Apache owns its flight and departure regardless of visibility or population pressure.
+    if npc.BGNPoliceHelicopter then continue end
     local npc_type = actor:GetType()
     if not bgn_enable or player_count == 0 or not bgNPC.Config.IsTypeActive(npc_type) then
       if not hook.Run('BGN_PreRemoveNPC', npc) then actor:Remove() end
@@ -183,6 +185,7 @@ local function IsOrphan(ent)
   local actor = ent.BGN_ACTOR_OBJECT
   if not actor and not ent.bgn_npc_class then return false end
   if not ent:IsNPC() and not ent:IsNextBot() then return false end
+  if ent.IsApacheCrashDescending and ent:IsApacheCrashDescending() then return false end
   return not actor or actor.is_removed or actor:GetNPC() ~= ent or bgNPC.Actors.GetByUid(actor.uid) ~= actor
 end
 
