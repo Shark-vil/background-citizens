@@ -28,6 +28,12 @@ Residents and police sharing a team cannot become enemies through an ordinary hi
 
 Nothing in the addon removes a civilian's `residents` team. Vehicle collisions are no exception: running over a civilian or ramming an officer or a police car never turns the driver into an offender. Police in a car ignore a civilian driver's ram and take no damage from it; a ram by a non-civilian actor keeps the 10% reaction chance. See [brains](brains.md) and [arrest](arrest.md).
 
+<a id="police-helicopter"></a>
+
+**Police helicopter.** With the Apache NPC addon installed, BGN can dispatch a police Apache at wanted level 5. It checks visibility and hull clearance at the raised spawn point and requires at least 1200 horizontal units from every living player. BGN applies the police livery when it registers the aircraft.
+
+With the Apache version that supports retreat, the helicopter keeps flying while it has a living assigned enemy or an eligible wanted target, even when the target is out of sight. Five seconds after the last target is lost, it climbs where there is clearance and fades out over four seconds. A new target during the fade restores normal flight and visibility. A shot-down Apache follows its own crash and wreck sequence. Helicopters placed directly through Sandbox retain the Apache addon's behavior.
+
 ## Integration
 
 Wanted cleanup checks the player's engine life state on the server and client. A living player at 0 HP, for example in god mode, can still be detected and pursued. Player death clears wanted status and the pursuit of that life, including enemies set aside while an officer boards or approaches a vehicle.

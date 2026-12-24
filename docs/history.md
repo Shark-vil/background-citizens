@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+The [police Apache](systems/wanted.md#police-helicopter) gets a dedicated livery and spawn distance. With the updated Apache addon, it finishes crash descents and flies out of the scene when its targets are gone.
+
 [Conversation voices](systems/conversations.md) fade behind doors, solid props, walls and floors for each listener.
 
 Armed NextBots can drop their weapons and become ragdolls when killed by blasts triggered during a physics callback, including Glide vehicle explosions.

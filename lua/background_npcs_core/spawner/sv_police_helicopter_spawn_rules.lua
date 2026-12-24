@@ -3,6 +3,10 @@
 local offset = Vector(0, 0, 150)
 local mins, maxs = Vector(-401, -286, -96), Vector(290, 286, 208)
 local min_player_distance_sqr = 1200 ^ 2
+local police_material = 'models/bgn/police_apache'
+
+resource.AddFile('materials/' .. police_material .. '.vmt')
+resource.AddFile('materials/' .. police_material .. '.vtf')
 
 local function IsFarEnoughFromPlayers(position)
   for _, ply in ipairs(player.GetAll()) do
@@ -38,6 +42,19 @@ hook.Add('BGN_PreSpawnActor', 'BGN_SetPoliceHelicopterUpperPosition', function(n
     npc.ConstOnly = true
     npc.RocketLock = true
     npc.StartHealth = 300
+  end
+end)
+
+hook.Add('BGN_InitActor', 'BGN_PoliceHelicopterLivery', function(actor)
+  if actor:GetType() ~= 'police_helicopter' then return end
+  local npc = actor:GetNPC()
+  if npc:GetClass() ~= 'npc_apache_scp_sb' then return end
+  for index, name in ipairs(npc:GetMaterials()) do
+    -- The model also searches the stock Combine_Helicopter directory for this slot.
+    if string.GetFileFromFilename(name):lower() == 'combine_helicopter01' then
+      npc:SetSubMaterial(index - 1, police_material)
+      return
+    end
   end
 end)
 
