@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+[Conversation voices](systems/conversations.md) fade behind doors, solid props, walls and floors for each listener.
+
 Armed NextBots can drop their weapons and become ragdolls when killed by blasts triggered during a physics callback, including Glide vehicle explosions.
 
 The [server ghost crowd](systems/ghost-crowd.md) now uses the vehicle camera to keep visible pedestrians from disappearing on approach.

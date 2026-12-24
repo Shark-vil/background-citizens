@@ -10,6 +10,11 @@ places around a point (8 s at most), face each other and say the lines one after
 Text appears over the speaker's head, the voice plays on clients that have it on ([Voices](./voices.md)).
 Anything that changes one participant's state (danger, damage) ends the conversation for all.
 
+Each client checks the path from the listener to the speaker for walls, floors, doors and solid props.
+A partly open path lowers the volume. Through a solid barrier, speech is faint up close and silent from
+192 units away. The client updates the volume of playing lines as the listener moves or doors open.
+If a line starts out of earshot, the listener can hear subsequent lines on approach.
+
 The next line or final action starts when the selected recording ends. Male and female takes can make the
 same scene run for different lengths. In multiplayer, the server uses the longest selected recording it can
 read for each line so the scene stays in sync across languages. Local banks must be mounted on the server
