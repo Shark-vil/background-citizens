@@ -1,6 +1,6 @@
 # Серверный API
 
-После `custom_modules/postload` функция `bgNPC.Combat.IsSafeWeapon(weapon)` принимает сущность оружия или `NULL` и возвращает `true` для пустых рук либо класса из `bgn_arrest_safe_weapons`. [Повторный арест](../systems/arrest.md) проверяет весь инвентарь. [Медики](../systems/medics.md) проверяют тело только на сервере.
+После `custom_modules/postload` функция `bgNPC.Combat.IsSafeWeapon(weapon)` принимает сущность оружия или `NULL` и возвращает `true` для пустых рук либо класса из `bgn_arrest_safe_weapons`. [Повторный арест](../systems/arrest.md) проверяет только оружие в руках. [Медики](../systems/medics.md) проверяют тело только на сервере.
 
 После postload `bgNPC.Combat.CanEquipWeapon(class)` проверяет [правила для оружия аддонов](../systems/menu.md) при подборе, выдаче и замене. Передайте строку с классом. Для дополнительного контента проверяйте регистрацию отдельно. У штатного оружия может отсутствовать таблица SWEP.
 

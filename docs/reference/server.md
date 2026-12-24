@@ -1,6 +1,6 @@
 # Server API
 
-After `custom_modules/postload`, `bgNPC.Combat.IsSafeWeapon(weapon)` takes a weapon entity or `NULL`. It returns true for empty hands or a class listed in `bgn_arrest_safe_weapons`. [Repeat arrest](../systems/arrest.md#second-chance) checks the entire inventory. [Medics](../systems/medics.md) verify patient bodies on the server.
+After `custom_modules/postload`, `bgNPC.Combat.IsSafeWeapon(weapon)` takes a weapon entity or `NULL`. It returns true for empty hands or a class listed in `bgn_arrest_safe_weapons`. [Repeat arrest](../systems/arrest.md#second-chance) checks only the active weapon. [Medics](../systems/medics.md) verify patient bodies on the server.
 
 After postload, `bgNPC.Combat.CanEquipWeapon(class)` checks the [addon weapon rules](../systems/menu.md) used for pickups, grants and replacements. Pass a class string. Check registration separately for custom content. Native classes can lack a SWEP table.
 

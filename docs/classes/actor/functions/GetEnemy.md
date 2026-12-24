@@ -6,7 +6,7 @@ Realm: **SHARED** (supported usage).
 actor:GetEnemy()
 ```
 
-Returns the selected living enemy or NULL: a direct attacker from the last 5 seconds, then the siege/squad target, then the previous valid combat target, then the nearest living enemy. GetNearEnemy remains the distance-only query. CLIENT uses only its received local data; SERVER owns combat selection.
+Returns a living enemy or NULL. A hostile player takes priority over NPCs except for officers covering sustained fire. Within the same category the actor prefers a recent attacker (5 seconds), then a siege or squad target, its previous enemy and finally the nearest enemy. `GetNearEnemy()` still uses distance alone. SERVER selects combat targets. CLIENT only has its local snapshot.
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 

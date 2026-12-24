@@ -8,7 +8,7 @@ In firefights between actors, each bullet volley aimed at the current actor enem
 
 ## Pursuing an occluded target
 
-SERVER keeps a stable combat target through `GetEnemy`: a recent direct attacker takes priority, followed by the siege/squad target and the previous valid enemy. Perception checks every enemy, so a nearer hidden enemy cannot prevent observation of another. Ordinary hidden positions are never refreshed from the current entity position. Teammates, radio backup and siege participants receive the last observed position with its original timestamp; sharing does not renew a sighting.
+SERVER keeps a stable combat target through `GetEnemy`: hostile players take priority under the [combat rules](wanted.md#combat-continuation). Perception checks every enemy, so a nearer hidden enemy cannot prevent observation of another. Ordinary hidden positions are never refreshed from the current entity position. Teammates, radio backup and siege participants receive the last observed position with its original timestamp; sharing does not renew a sighting.
 
 When the target is hidden, `defense` advances to that remembered position without a minimum firing distance. A hidden-target squad uses a column anchored at the remembered position, without the visible-target 550-unit gap. Cover requires line of sight and ends when sight is lost. With no known position, the actor stops rather than navigating to the hidden entity's current position.
 

@@ -30,6 +30,12 @@ Obtain `local wanted = bgNPC.Modules.Get('wanted')` after systems load; it may b
 
 Hooks include `BGN_AddWantedTarget`, `BGN_RemoveWantedTarget`, `BGN_WantedLevelUp`, `BGN_WantedLevelDown`. The server sends existing records to a player on `BGN_PlayerReady`. Client UI options do not disable the authoritative server system.
 
+## Helping a side in a fight
+
+SERVER treats a hit on a shared enemy as assistance under the witness rules below. A confirmed kill can earn a temporary alliance with the side that saw the player kill its enemy. A street gang speaks only for its own members. A lone thief speaks only for himself. Helping residents this way does not add to the crime counter. A wanted player cannot join their side.
+
+Armed allies can defend the player against visible attackers, including reinforcements. A stray hit does not break membership. Killing a temporary ally ends the pact with that side. Otherwise it ends after five quiet seconds when the side has no enemies and nobody considers the player an enemy. Death, arrest and disconnect also clear it. DarkRP jobs and user group assignments remain independent.
+
 ## Conflict memory and witnesses
 
 SERVER keeps one directed record per pair in the existing `first_attacker` module. Only confirmed positive damage creates a record; vehicles resolve to their driver. Retaliation refreshes the timestamp without reversing the initiator. A defender can still initiate a separate conflict against someone else. Same-team actors and the existing consensual brawl are excluded. Residents/police do not blame a retaliating victim unless it is already a threat to their team. A player attacking a foreign NPC/NextBot with `Disposition(player) == D_HT` is defending against that entity; missing `Disposition` is safe.
@@ -120,7 +126,7 @@ For a direct resolver call, `A`/`V` are the supplied sides; the witness normaliz
 | Priority | Condition | Resolver result |
 |---|---|---|
 | 1 | Unsupported participant type, or ACTOR A and V share a team | None. |
-| 2 | Both sides are teammates of O | None. |
+| 2 | Both sides are teammates of O, or A is an actor and both A and O already consider player V an enemy | None. |
 | 3 | Only V is O's teammate | A. |
 | 4 | Only A is O's teammate | V. |
 | 5 | V is already O's enemy; A and O have no enemy-list hostility or `D_HT` in either direction; V is not O itself | None: the common-enemy exception. |
@@ -174,7 +180,7 @@ New entries still pass through `AddWanted` exclusions for ignored/arrested entit
 | Situation | Current outcome |
 |---|---|
 | Neutral gangster hits a player already in the observer's enemies | No new enemy or arrest solely for this hit; player wanted status is unnecessary. Another observer without that knowledge can decide differently. |
-| The gangster is already hostile to the observer | The exception is unavailable; normal resolver priorities apply. The old enemy is not forgiven. |
+| The gangster is already hostile to the observer | A hit on a shared player enemy does not erase or escalate the existing rivalry. |
 | A previously protected shooter attacks an uninvolved ally | Re-evaluate this new pair; the shared opponent gave no lasting immunity. |
 | A non-hostile suspect hurts the primary officer's known enemy during arrest | Excluded from non-police injury/victim limits; killing still escalates separately. |
 | First-attacker memory expires | It removes pair evidence, not all enemy lists or an active wanted record. Those have separate lifetimes. |
@@ -185,6 +191,10 @@ Sources: `api/sv_combat.lua`, `actor/events/sv_self_damage.lua`, `actor/events/s
 
 ### Combat decisions after an enemy is accepted
 
+Hostile players have priority. When an actor fighting a player accidentally hits a non-target actor, health damage still applies without starting another fight. A fatal police hit can provoke the victim’s allies. Armed residents can defend themselves and their allies against the player even when officers join.
+
+Repeated attacks on police within five seconds divert about a quarter of nearby pursuing officers (within 1200 units, at least one out of two). A lone officer stays on the player. The assignment lasts five seconds after the last qualifying hit. Other wanted records remain active.
+
 This SERVER flow applies after the entry paths above. FSM runs the state; GOAP may plan an existing fight. Full tactic limits belong to [brains](brains.md).
 
 ```text
@@ -193,7 +203,7 @@ Accepted enemy
 │  ├─ Hidden ordinary enemy: more than 60 s without a sighting/report → forget
 │  │  └─ Engine pursuit writes do not refresh this timer; wanted/always-visible exceptions remain
 │  └─ Body replaced → move position/time, combat target and recent-attacker references
-├─ Select target: attacker within 5 s → siege → squad → previous target → nearest living enemy
+├─ Prefer hostile players. Within a tier: attacker within 5 s → siege → squad → previous target → nearest living enemy
 │  ├─ Metrocop equipment uses this target; no combat enemy → arrest-target fallback
 │  ├─ Hidden → last observed position / squad column; no position → stop
 │  └─ Visible → combat movement; GOAP may choose cover, backup, breach or siege

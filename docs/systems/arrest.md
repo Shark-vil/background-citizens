@@ -66,9 +66,9 @@ hits every occupant for the full damage; a crash (`DMG_CRUSH`, `DMG_VEHICLE`) on
 
 ## Second chance
 
-With `bgn_arrest_mode` on, the server checks wanted players once per second. It offers one more arrest per wanted record. Every weapon in the inventory must be listed in `bgn_arrest_safe_weapons`. An empty inventory qualifies. A kill in the past 60 seconds blocks the offer unless health is strictly below 30% of maximum. No prior kill means no wait.
+With `bgn_arrest_mode` on, the server checks wanted players once per second. It offers one more arrest per wanted record. Keep your hands empty or equip a class from `bgn_arrest_safe_weapons`. Holstered weapons do not count. A kill in the past 60 seconds blocks the offer unless health is strictly below 30% of maximum. No prior kill means no wait.
 
-Both people must be on foot. An available officer must be within 200 units, with at most 18 units of elevation difference, line of sight and a clear hull trace. Looking down is still needed for detention. Normal arrest failure rules apply. Equipping an unlisted weapon also ends this attempt. On foot the server checks actual weapon changes on player ticks between compliance checks. Wanted level changes preserve the spent attempt. Death or clearing wanted status ends the record.
+Both people must be on foot. An available officer must be within 200 units, with at most 18 units of elevation difference, line of sight and a clear hull trace. The closest eligible officer gives an immediate order in the player’s UI language. Custom server text takes precedence. The server rechecks access every 0.25 seconds. If the officer is lost, another reachable officer takes over. With no replacement, pursuit resumes and the attempt remains available. Look down to submit. Normal arrest failure rules apply. Equipping an unlisted weapon also ends this attempt. On foot the server checks actual weapon changes on player ticks between compliance checks. Wanted level changes preserve the spent attempt. Death or clearing wanted status ends the record.
 
 ```lua
 -- SERVER, autorun after addon load. Observe a successful officer transition.
