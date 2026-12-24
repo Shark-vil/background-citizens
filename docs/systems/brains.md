@@ -159,6 +159,11 @@ In Sandbox a thief can take a spare eligible weapon. A BGN NextBot exposes only 
 has no spare to steal. A hit by a player or either police body can release the loot with its saved clips.
 DarkRP wallet theft applies to players. A missing nMoney2 drop entity leaves the amount with the thief.
 
+After an attempt, the thief runs away, including when the theft was only acted out. An NPC victim
+notices a witnessed attempt or has a 30% chance to notice a completed one. The victim calls out to
+police, shouts at the thief, or chases for a punch. Only police intervene as bystanders. An available
+officer who sees the attempt or sees the caller and the fleeing thief can give chase and arrest at close range.
+
 ## Choosing a brain
 
 `bgn_brain auto|fsm|goap` (default `fsm`, the classic brain). In `auto` an actor gets the brain from its config field

@@ -35,9 +35,13 @@ bgNPC.Test.Add('theft.unsupported_victims', function(check)
 end)
 
 local function Attempt()
-  local scene = {now = 0, outcomes = {}, states = {}, hooks = {}, entities = {}}
+  local scene = {now = 0, outcomes = {}, states = {}, hooks = {}, entities = {}, actors = {}, lines = {}}
   local env = setmetatable({
     CurTime = function() return scene.now end,
+    GetConVar = function() return {GetBool = function() return true end} end,
+    math = setmetatable({
+      random = function(_, upper) return upper and 4 or scene.reaction end,
+    }, {__index = math}),
     ents = {FindInSphere = function() return scene.entities end},
     hook = {
       Add = function(_, id, fn) scene.hooks[id] = fn end,
@@ -49,10 +53,30 @@ local function Attempt()
       Util = {
         IsLivingEntity = function(ent) return ent and ent.alive end,
         IsInView = function(ent) return ent.looking end,
+        Chance = function(percent) return percent == 30 and scene.noticed end,
       },
       Modes = {IsPeaceful = function() return false end},
-      Combat = {IsIgnored = function() return false end},
-      Actors = {Get = function(ent) return ent.actor end},
+      Combat = {
+        IsIgnored = function() return false end,
+        CanWitness = function(actor, target)
+          return actor.npc.looking and not actor.npc.blocked and actor.npc ~= target and actor.hidden ~= target
+        end,
+      },
+      Actors = {
+        Get = function(ent) return ent.actor end,
+        GetInRadius = function() return scene.actors end,
+      },
+      Conversation = {
+        Say = function(actor, id) scene.lines[actor] = id end,
+        Animate = function(actor, mood) actor.animation = mood end,
+      },
+      Modules = {Get = function()
+        return {Surrender = function(_, thief, officer)
+          scene.arrested = thief
+          officer:SetState('arrest')
+          return true
+        end}
+      end},
       Vision = {HasLineOfSight = function(ent) return not ent.blocked end},
       States = {Register = function(name, _, state) scene.states[name] = state end},
     },
@@ -61,28 +85,52 @@ local function Attempt()
   setfenv(chunk, env)()
 
   local function Body(x, is_player)
-    local ent = {pos = Vector(x, 0, 0), alive = true}
+    local ent = {pos = Vector(x, 0, 0), alive = true, health = 10, angles = Angle()}
     function ent:GetPos() return self.pos end
     ent.WorldSpaceCenter = ent.GetPos
     function ent:IsPlayer() return is_player end
     function ent:InVehicle() return false end
     function ent:EmitSound() end
+    function ent:GetAngles() return self.angles end
+    function ent:SetAngles(angles) self.angles = angles end
+    function ent:Health() return self.health end
+    function ent:SetHealth(health) self.health = health end
     return ent
   end
 
   local npc, victim = Body(0, false), Body(40, true)
-  local thief = {walkPath = {}, weapon = 'weapon_pistol'}
-  function thief:GetNPC() return npc end
-  function thief:InVehicle() return false end
-  function thief:HasState(state) return self.state == state end
-  function thief:GetStateData() return self.data end
-  function thief:SetState(state, data) self.state, self.data = state, data end
-  function thief:ClearSchedule() end
-  function thief:StopWalk() end
-  function thief:PlayStaticSequence() return false end
-  function thief:GetDistantPointToPoint() return Vector(-800, 0, 0) end
-  function thief:WalkToPos(_, movement) self.movement = movement end
-  npc.actor = thief
+  function scene.Actor(body, team)
+    local actor = {npc = body, state = 'walk', walkPath = {}, weapon = 'weapon_pistol'}
+    function actor:GetNPC() return self.npc end
+    function actor:GetPos() return self.npc:GetPos() end
+    function actor:GetType() return team == 'bandits' and 'thief' or 'citizen' end
+    function actor:IsAlive() return self.npc.alive end
+    function actor:HasTeam(name) return name == team end
+    function actor:HasNoEnemies() return true end
+    function actor:IsStateLock() return false end
+    function actor:IsStateDelay() return false end
+    function actor:GetData() return {} end
+    function actor:IsWanted() return false end
+    function actor:InVehicle() return false end
+    function actor:EqualStateGroup(group) return self.state == 'walk' and group == 'calm' end
+    function actor:HasState(state) return self.state == state end
+    function actor:GetStateData() return self.data end
+    function actor:SetState(state, data)
+      self.state, self.data = state, data
+      return true
+    end
+    function actor:ClearSchedule() end
+    function actor:StopWalk() end
+    function actor:PlayStaticSequence() return false end
+    function actor:GetDistantPointToPoint() return Vector(-800, 0, 0) end
+    function actor:WalkToPos(_, movement) self.movement = movement end
+    body.actor = actor
+    table.insert(scene.actors, actor)
+    return actor
+  end
+
+  scene.Body = Body
+  local thief = scene.Actor(npc, 'bandits')
   scene.entities = {npc, victim}
   local state, data = scene.states.steal.pre_start(thief, 'steal')
   thief:SetState(state, data)
@@ -104,6 +152,57 @@ bgNPC.Test.Add('theft.attempt_and_escape', function(check)
   check(thief.movement == 'run' and #scene.outcomes == 1, 'an armed thief runs without entering combat')
   local retaliator = scene.hooks.BGN_StealTargetSet(victim, thief:GetNPC())
   check(retaliator == thief:GetNPC(), 'only the current victim can retaliate during the escape')
+end)
+
+bgNPC.Test.Add('theft.victim_reactions_and_police', function(check)
+  for reaction = 1, 3 do
+    local scene, thief, body = Attempt()
+    local victim = scene.Actor(body, 'residents')
+    local bystander = scene.Actor(scene.Body(90), 'residents')
+    bystander.npc.looking = true
+    scene.states.steal.update(thief, thief.state, thief.data)
+    scene.reaction = reaction
+    scene.noticed = true
+    scene.now = 5
+    scene.states.steal.update(thief, thief.state, thief.data)
+    check(scene.outcomes[1] == true and bystander.state == 'walk', 'a completed theft never recruits civilian witnesses')
+    if reaction == 1 then
+      check(scene.lines[victim] == 'theft_call_police' and victim.state == 'walk', 'a call for police leaves the victim out of combat')
+    elseif reaction == 2 then
+      check(scene.lines[victim] == 'theft_shout' and victim.state == 'walk', 'shouting does not start a chase')
+    else
+      check(victim.state == 'steal_pursuit' and thief.state == 'steal_escape', 'only the victim chases for a punch')
+      thief.npc.health = 2
+      scene.states.steal_pursuit.update(victim, victim.state, victim.data)
+      check(thief.npc.health == 1 and victim.animation == 'punch' and victim.state == 'walk',
+        'the victim lands one nonlethal punch and breaks off')
+    end
+  end
+
+  local scene, thief, body = Attempt()
+  local nearest = scene.Actor(scene.Body(48), 'police')
+  local farther = scene.Actor(scene.Body(75), 'police')
+  nearest.npc.looking, farther.npc.looking = true, true
+  scene.states.steal.update(thief, thief.state, thief.data)
+  check(nearest.state == 'walk' and farther.state == 'walk', 'the approach alone is not actionable')
+  scene.states.steal.update(thief, thief.state, thief.data)
+  check(scene.outcomes[1] == false and nearest.state == 'steal_pursuit' and farther.state == 'walk',
+    'a witnessed attempt starts one police pursuit and stops the transfer')
+  scene.states.steal_pursuit.update(nearest, nearest.state, nearest.data)
+  check(scene.arrested == thief and nearest.state == 'arrest', 'a police officer in reach hands off to arrest')
+
+  scene, thief, body = Attempt()
+  local victim = scene.Actor(body, 'residents')
+  local responding = scene.Actor(scene.Body(80), 'police')
+  responding.npc.looking = true
+  responding.hidden = body
+  scene.reaction = 1
+  scene.noticed = true
+  scene.states.steal.update(thief, thief.state, thief.data)
+  scene.now = 5
+  scene.states.steal.update(thief, thief.state, thief.data)
+  check(scene.lines[victim] == 'theft_call_police' and responding.state == 'steal_pursuit' and scene.outcomes[1] == true,
+    'an officer who missed the attempt can respond to the victim’s call')
 end)
 
 bgNPC.Test.Add('theft.detection_and_interruption', function(check)
