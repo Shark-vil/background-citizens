@@ -76,3 +76,6 @@ __pycache__/
 /BENCHMARK_LOG.md
 /GANGS_AND_BODIES_PLAN.md
 .vscode/
+
+*_NO_COMMIT/
+*_NO_COMMITS/
