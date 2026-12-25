@@ -16,7 +16,7 @@ The three `bgn_medic_*` settings below are in **Actors → Medic**. Corpse clean
 | `bgn_corpse_cleanup` | `0` | Optional BGN corpse fading; disabled by default. |
 | `bgn_corpse_cleanup_time` | `60` | Seconds after death before cleanup may begin. |
 
-A call is created only when a living ally of the victim (same team) sees the body at the moment of death. Only the innocent are saved: no call for an actor at war with the residents (it counted one of them as an enemy, or one of them counted it), nor for one whose teammate is fighting the residents at that moment; residents themselves always qualify. For ordinary deaths, explosions and bullet/buckshot hits within 150 units are always hopeless. Vehicle impacts use the normal chance and can be saved. A medic gives a verdict; police can run to inspect the body. A medic en route or an officer inspecting it postpones cleanup until the activity finishes. Reviving retires the matching body record. Server ragdolls fade server-side; client ragdolls receive removal events. When BGN cleanup is disabled, it does not block `npc_battle_cleanup`.
+For ordinary deaths, a call is created only when a living ally of the victim (same team) sees the body at the moment of death. Only the innocent are saved: no call for an actor at war with the residents (it counted one of them as an enemy, or one of them counted it), nor for one whose teammate is fighting the residents at that moment; residents themselves always qualify. For ordinary deaths, explosions and bullet/buckshot hits within 150 units are always hopeless. Vehicle impacts use the normal chance and can be saved. A medic gives a verdict; police can run to inspect the body. A medic en route or an officer inspecting it postpones cleanup until the activity finishes. Reviving retires the matching body record. Server ragdolls fade server-side; client ragdolls receive removal events. When BGN cleanup is disabled, it does not block `npc_battle_cleanup`.
 
 Medics/ambulances are protected from police enemy/wanted/offender handling and ambulance confiscation. These are targeted service-role rules, not general invulnerability.
 
@@ -26,9 +26,15 @@ For seated character death and physics limits see [vehicles](vehicles.md); for v
 
 Enable `bgn_module_artagdoll` in Modules (default 0). Install [Artagdoll 3581080510](https://steamcommunity.com/sharedfiles/filedetails/?id=3581080510) and enable `ar_enabled` plus `ar_enabled_npcs` or `ar_enabled_players`. With integration off, ordinary actor calls remain available.
 
-BGN NPCs retain the witness and innocence rules above. Artagdoll health determines whether the casualty can be treated. BGN requests a server ragdoll for that casualty. For players, BGN checks innocence before wanted status resets. Wanted players, arrest targets, residents' enemies and players killed by police are ineligible.
+BGN checks NPC innocence and requests a server ragdoll for each eligible casualty even without witnesses. At the initial fall and once per second until discovery, dispatch checks whether a living medic or ally sees the casualty within 1500 units of the body's current position. The first report stays active even if the witness leaves.
 
-Dispatch gives the controller up to two seconds to attach. Treatment requires an active controller and positive Artagdoll health. Stationary casualties remain eligible, and medics follow the body if it moves. If Artagdoll records a death, an assigned medic reaches the body and announces the verdict. An independent respawn or body replacement cancels the call. If all revival positions are blocked, the medic retries every two seconds while the call is active. An unreachable patient can be handed off to another medic. BGN delays corpse cleanup while the call is active. Success removes that exact body.
+NPCs have 90 seconds from the initial fall, including time spent undiscovered. If a medic cannot reach the patient within 40 seconds, another medic can take over. The first medic can retry after 10 seconds. A six-second treatment started before the deadline may finish. Dispatch allows one extra tick after its scheduled completion. BGN then calls `DMS_Health:Die` for a surviving, unrescued NPC and checks that the controller and sound stop.
+
+An open call protects the body from BGN cleanup. With `bgn_corpse_cleanup 1`, closing the call releases the body for the usual `bgn_corpse_cleanup_time` delay measured from the initial fall. If that delay has elapsed, cleanup starts on the next check once any police inspection ends.
+
+For players, BGN checks innocence before wanted status resets. Wanted players, arrest targets, residents' enemies and players killed by police are ineligible. An independent respawn or body replacement cancels the call. Forced death at the deadline applies only to BGN NPCs.
+
+Dispatch gives the controller up to two seconds to attach. Treatment requires an active controller and positive Artagdoll health. Stationary casualties remain eligible, and medics follow moving bodies. If Artagdoll records a death, an assigned medic can approach and announce the verdict. If all revival positions are blocked, the medic retries every two seconds within the rescue window. Success removes that exact body.
 
 ```lua
 -- SERVER after map initialization. Inspect the role independently of the model.

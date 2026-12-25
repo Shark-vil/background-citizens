@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+[Medics](systems/medics.md) can discover fallen Artagdoll NPCs after the initial injury. Unrescued patients die when the rescue window ends and become eligible for configured corpse cleanup.
+
 [Map packs](systems/navigation.md) restore deleted files independently. The compiler exports both the Core graph and a Legacy 1.2 route. Legacy reads large routes exceeding 15,000 JSON keys.
 
 The victim's config sets [spawn danger radius and duration](tutorials/Actor-Config-Settings.md#spawn_danger). The [Actors menu](systems/menu.md) shows restrictions and controls for medics and bandits. Both street gangs join the `bandits` group.
