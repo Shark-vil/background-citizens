@@ -111,6 +111,7 @@ local function World()
     }
   }
 
+  setfenv(assert(CompileFile('background_npcs_core/systems/sh_spawn_danger.lua')), w)()
   setfenv(assert(CompileFile('background_npcs_core/systems/sv_spawn_danger.lua')), w)()
   setfenv(assert(CompileFile('background_npcs_core/systems/sv_medics.lua')), w)()
   -- @return boolean a call was created for the victim

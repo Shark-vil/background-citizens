@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+The [Actors menu](systems/menu.md) shows spawn restrictions per actor type and holds the medic settings. Both street gangs explicitly join the shared `bandits` spawn danger group.
+
 Boarding during a teleport no longer leaves the actor hidden after dismounting.
 
 A deployed [Rhino](systems/wanted.md) pursues threats its crew recognizes, including attackers without wanted status.

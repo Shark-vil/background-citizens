@@ -1751,7 +1751,7 @@ medics.execute('''
     bgNPC.Actors.Count=function() return 0 end
     bgNPC.States={Register=function(n,_,v) bgNPC.States[n]=v end}
 ''')
-load(medics, 'systems/sv_spawn_danger.lua', 'systems/sv_medics.lua', 'brain/fsm/states/sv_medic_revive.lua')
+load(medics, 'systems/sh_spawn_danger.lua', 'systems/sv_spawn_danger.lua', 'systems/sv_medics.lua', 'brain/fsm/states/sv_medic_revive.lua')
 medics.execute("bgNPC.Vision.ActorsThatSee=function() return true,{{HasTeam=function() return true end}} end")
 medics.execute('''
     local m=bgNPC.Medics

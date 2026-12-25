@@ -14,6 +14,7 @@ bgNPC.Test.Add('spawner.danger_groups', function(check)
   }
 
   setfenv(assert(CompileFile('background_npcs_core/core/sh_util.lua')), world)()
+  setfenv(assert(CompileFile('background_npcs_core/systems/sh_spawn_danger.lua')), world)()
   setfenv(assert(CompileFile('background_npcs_core/systems/sv_spawn_danger.lua')), world)()
   local npc = {valid = true, GetPos = function() return Vector() end}
   local killer = {valid = true, IsPlayer = function() return false end, Health = function() return 100 end}
@@ -61,4 +62,16 @@ bgNPC.Test.Add('spawner.danger_groups', function(check)
   kill(ranger, player)
   player.alive, player.hp = false, 100
   check(not blocked(scout, Vector()), 'an area created at zero HP still tracks attacker death')
+
+  local medic = {spawn_danger = 'medics'}
+  local settings = {bgn_medic_danger_time = 5, bgn_medic_danger_radius = 250}
+  world.GetConVar = function(name) return {GetFloat = function() return settings[name] end} end
+  kill(medic, killer)
+  check(blocked(medic, Vector(250, 0, 0)) and not blocked(medic, Vector(251, 0, 0)), 'medics use the configured radius')
+  now = now + 5
+  check(not blocked(medic, Vector()), 'medics use the configured duration')
+  settings.bgn_medic_danger_time = 0
+  kill(medic, killer)
+  settings.bgn_medic_danger_time = 5
+  check(not blocked(medic, Vector()), 'a disabled medic restriction does not create an area')
 end)

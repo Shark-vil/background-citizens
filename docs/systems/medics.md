@@ -6,6 +6,8 @@ Eligible actor deaths create calls. A free medic responds, otherwise the system 
 
 The server applies the medic population limit (`bgn_npc_type_max_medic`, default 4) to dispatch, including partners, the healing scene, and reviving a dead medic. Medics in vehicles count toward the same limit. Manual spawns from the spawn menu still follow gamemode permissions and count toward subsequent automatic spawns.
 
+The three `bgn_medic_*` settings below are in **Actors → Medic**. Corpse cleanup settings are in **Behavior → Bodies**.
+
 | Server cvar | Default | Meaning |
 |---|---|---|
 | `bgn_medic_hopeless_chance` | `25` | Percent of ordinary deaths considered hopeless. |

@@ -58,3 +58,49 @@ bgNPC.Test.Add('menu.wanted_tracking_distance', function(check)
   probe:Remove()
   check(displayed == math.Round(GetConVar(cvar):GetFloat() / 2, 1), 'show the effective wanted NPC tracking distance')
 end)
+
+bgNPC.Test.Add('menu.actor_spawn_danger', function(check)
+  local pages = {}
+  local actors = {
+    medic = {spawn_danger = 'medics'},
+    medic_variant = {inherit = 'medic'},
+    opted_out = {spawn_danger = false, team = {'bandits'}},
+    custom = {spawn_danger = 'patrol'},
+    thief = {team = {'bandits'}},
+    citizen = {},
+  }
+  local world = setmetatable({
+    concommand = {Add = function() end},
+    CreateClientConVar = function() end,
+    bgNPC = {
+      Menu = {AddPage = function(id, def) pages[id] = def end, Text = Menu.Text},
+      Config = {GetActor = function(id) return id == 'medic_variant' and actors.medic or actors[id] end},
+      cfg = {actors = actors, SetActor = function(_, id, data) actors[id] = data end},
+      Util = {Lang = function(text) return text.default end},
+      SpawnDanger = bgNPC.SpawnDanger,
+    },
+  }, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/config/actors/sh_gangs.lua')), world)()
+  setfenv(assert(CompileFile('background_npcs_core/ui/menu/cl_menu_pages.lua')), world)()
+
+  local cards, rows = {}, {}
+  local page = {Toggle = function() end, Choice = function() end}
+  function page:Section(title)
+    rows = {}
+    cards[title] = rows
+  end
+  function page:Slider(cvar) rows[cvar] = true end
+  function page:Row(label, help, server) rows[label] = server and help end
+  pages.actors.build(page)
+
+  local fixed = '#bgn.menu.spawn_danger_fixed'
+  check(cards.medic.bgn_medic_danger_time and cards.medic.bgn_medic_danger_radius and cards.medic.bgn_medic_hopeless_chance,
+    'the medic card has all three settings')
+  check(cards.medic_variant.bgn_medic_danger_time and not cards.medic_variant.bgn_medic_hopeless_chance,
+    'inherited danger settings are shared while the verdict belongs to the medic card')
+  check(cards['Black Raven'][fixed] and cards['Red Wolf'][fixed] and cards.thief[fixed] and cards.custom[fixed],
+    'both gangs, the team fallback and custom groups show fixed restrictions')
+  check(not cards.opted_out[fixed] and not cards.citizen[fixed], 'actors outside a group have no restriction row')
+  pages.behavior.build(page)
+  check(not cards['#bgn.menu.section.medics'], 'Behavior no longer has the Medics card')
+end)

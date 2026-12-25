@@ -180,6 +180,22 @@ Menu.AddPage('general', {
   end,
 })
 
+-- Show the same group rules the server uses, including groups with fixed limits.
+local function AddSpawnDangerRows(page, data)
+  local settings, group = bgNPC.SpawnDanger.GetSettings(data)
+  if not settings then return end
+
+  if settings.duration_cvar then
+    page:Slider(settings.duration_cvar, '#bgn.menu.spawn_danger_duration', 0, 600)
+    page:Slider(settings.radius_cvar, '#bgn.menu.spawn_danger_radius', 0, 5000, {
+      help = group == 'medics' and '#bgn.menu.medic_danger_radius.help' or nil,
+    })
+  else
+    local help = string.format(Menu.Text('#bgn.menu.spawn_danger_fixed.help'), group, settings.radius, settings.duration)
+    page:Row('#bgn.menu.spawn_danger_fixed', help, true)
+  end
+end
+
 Menu.AddPage('actors', {
   group = SERVER_GROUP,
   available = Menu.IsAdmin,
@@ -197,7 +213,8 @@ Menu.AddPage('actors', {
 
         page:Toggle('bgn_npc_type_' .. actor_type, '#bgn.menu.actor.enabled', wanted)
         page:Slider('bgn_npc_type_max_' .. actor_type, '#bgn.menu.actor.max', 0, 200)
-        if istable(bgNPC.Config.GetActor(actor_type).carry_items) then page:Toggle('bgn_carry_items_' .. actor_type, '#bgn.menu.actor.carry_items') end
+        local resolved = bgNPC.Config.GetActor(actor_type)
+        if istable(resolved.carry_items) then page:Toggle('bgn_carry_items_' .. actor_type, '#bgn.menu.actor.carry_items') end
         if istable(data.weapons) and #data.weapons ~= 0 then page:Toggle('bgn_disable_weapon_' .. actor_type, '#bgn.menu.actor.no_weapons') end
         if DecentVehicleDestination and istable(data.vehicles) and #data.vehicles ~= 0 then
           page:Slider('bgn_npc_vehicle_max_' .. actor_type, '#bgn.menu.actor.max_vehicles', 0, 200, {
@@ -205,6 +222,9 @@ Menu.AddPage('actors', {
             badge_color = 'accent'
           })
         end
+
+        AddSpawnDangerRows(page, resolved)
+        if actor_type == 'medic' then page:Slider('bgn_medic_hopeless_chance', '#bgn.menu.medic_hopeless_chance', 0, 100) end
       end
     end
   end,
@@ -261,10 +281,6 @@ Menu.AddPage('behavior', {
     page:Section('#bgn.menu.section.corpses')
     page:Toggle('bgn_corpse_cleanup', '#bgn.menu.corpse_cleanup')
     page:Slider('bgn_corpse_cleanup_time', '#bgn.menu.corpse_cleanup_time', 10, 600)
-    page:Section('#bgn.menu.section.medics')
-    page:Slider('bgn_medic_danger_time', '#bgn.menu.medic_danger_time', 0, 600)
-    page:Slider('bgn_medic_danger_radius', '#bgn.menu.medic_danger_radius', 0, 5000)
-    page:Slider('bgn_medic_hopeless_chance', '#bgn.menu.medic_hopeless_chance', 0, 100)
     page:Section('#bgn.menu.section.experimental')
     page:Toggle('bgn_module_custom_gestures', '#bgn.settings.extension.custom_gestures')
     page:Toggle('bgn_shot_sound_mode', '#bgn.settings.extension.shot_sound_mode')
