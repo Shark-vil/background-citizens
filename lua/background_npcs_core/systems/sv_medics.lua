@@ -1,6 +1,6 @@
 ﻿--[[
-	Medics: every actor death (not in a vehicle, not killed by the police, seen by a living ally of the victim, not an enemy of the
-	residents nor of a team fighting them) is a call. A free medic takes it, otherwise one is spawned
+	Medics: eligible deaths need a witness. Artagdoll patients can also be discovered later.
+	A free medic takes the call, otherwise one is spawned
 	near the body (bgNPC:FindSpawnPosition) with an ambulance when Decent Vehicle and the medic config have one.
 	The ambulance drives to the body with the siren (npc_dvbgn_police, actor.drive_target_pos), the medic gets out,
 	revives the actor (state "medic_revive") and drives away. A body can be revived for CORPSE_TIME seconds,
@@ -17,6 +17,7 @@ local Medics = {}
 bgNPC.Medics = Medics
 local CORPSE_TIME = 90
 local ARTAGDOLL_ATTACH_TIME = 2
+local DISCOVERY_RADIUS = 1500
 local EXIT_DIST_SQR = 700 ^ 2 -- the ambulance stops this close to the body
 local VEHICLE_WAIT = 2 -- the medic enters the spawned ambulance after a short delay
 local STOPPED_EXIT_TIME = 5 -- an ambulance standing this long gets out even far from the body
@@ -135,6 +136,26 @@ hook.Add('PlayerDeath', 'BGN_Medics_Player', function(ply)
   calls[#calls + 1] = {player = ply, ragdoll = rag, pos = rag:GetPos(), time = CurTime(), artagdoll = true}
 end)
 
+-- Ordinary deaths need an immediate allied witness. Artagdoll keeps the same
+-- team rules for late discovery, but a medic can also report any eligible patient.
+local function WitnessedDeath(actor, npc)
+  local _, witnesses = bgNPC.Vision.ActorsThatSee(npc)
+  for _, witness in ipairs(witnesses) do
+    if witness ~= actor and witness:HasTeam(actor) then return true end
+  end
+  return false
+end
+
+local function Discovered(actor, target)
+  for _, witness in ipairs(bgNPC.Actors.GetInRadius(target:GetPos(), DISCOVERY_RADIUS)) do
+    if witness ~= actor and (witness:GetType() == MEDIC_TYPE or witness:HasTeam(actor))
+      and witness:IsAlive() and bgNPC.Util.CanSeeEntity(witness:GetNPC(), target, true) then
+      return true
+    end
+  end
+  return false
+end
+
 hook.Add('BGN_OnKilledActor', 'BGN_Medics_Call', function(actor, attacker)
   local npc = actor:GetNPC()
   if not bgNPC.Config.IsTypeActive(MEDIC_TYPE) or actor:InVehicle() then return end
@@ -148,21 +169,19 @@ hook.Add('BGN_OnKilledActor', 'BGN_Medics_Call', function(actor, attacker)
   end
 
   if not IsValid(npc) then return end
-  -- no ambulance for a death nobody on the victim's side saw
-  local _, witnesses = bgNPC.Vision.ActorsThatSee(npc)
-  local seen = false
-  for _, witness in ipairs(witnesses) do
-    if witness ~= actor and witness:HasTeam(actor) then
-      seen = true
-      break
-    end
-  end
-
-  if not seen or not IsInnocent(actor) then return end
   local active = ArtagdollEnabled(false)
-  if active then npc:SetShouldServerRagdoll(true) end
+  if not active and not WitnessedDeath(actor, npc) then return end
+  if not IsInnocent(actor) then return end
+
+  local undiscovered
+  if active then
+    npc:SetShouldServerRagdoll(true)
+    -- Keep the original team and gang identity until the first sighting.
+    if not Discovered(actor, npc) then undiscovered = actor end
+  end
   calls[#calls + 1] = {
     artagdoll = active,
+    undiscovered = undiscovered,
     death_pos = active and npc:GetPos() or nil,
     pos = npc:GetPos(),
     npc = npc,
@@ -488,6 +507,10 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
     local call = calls[i]
     local status = call.artagdoll and not call.done and Medics.ArtagdollStatus(call)
     local medic = call.medic
+    -- Remember the report even if danger temporarily prevents dispatch.
+    if call.undiscovered and status == 'alive' and Discovered(call.undiscovered, call.ragdoll) then
+      call.undiscovered = nil
+    end
     -- An assigned crew can still examine the body and announce the verdict.
     if status == 'gone' or (status == 'dead' and not (medic and medic:IsAlive())
       and not (call.partner and call.partner:IsAlive())) then
@@ -499,7 +522,7 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
       table.remove(calls, i)
       if medic and medic.medic_call == call then Release(medic) end
       if call.partner and call.partner.medic_call == call then Release(call.partner) end
-    elseif status == 'pending' or Medics.IsBlocked(call.pos) then
+    elseif status == 'pending' or call.undiscovered or Medics.IsBlocked(call.pos) then
       for _, responder in pairs({call.medic, call.partner}) do
         if responder:IsAlive() and responder.medic_call == call then
           Release(responder)

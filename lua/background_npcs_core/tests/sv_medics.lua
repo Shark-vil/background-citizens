@@ -79,6 +79,7 @@ local function World()
   end
 
   w.bgNPC = {
+    Util = {CanSeeEntity = function(_, target) return not target.hidden end},
     cfg = {spawn_danger_groups = bgNPC.cfg.spawn_danger_groups, spawn_danger_teams = {}},
     CVars = bgNPC.CVars,
     Net = {
@@ -91,6 +92,15 @@ local function World()
     Actors = {
       Get = function() end,
       GetAll = function() return actors end,
+      GetInRadius = function(center, radius)
+        local nearby = {}
+        for _, actor in ipairs(actors) do
+          if actor:GetNPC():GetPos():DistToSqr(center) <= radius ^ 2 then
+            nearby[#nearby + 1] = actor
+          end
+        end
+        return nearby
+      end,
       GetByTeam = function(team)
         local list = {}
         for _, actor in ipairs(actors) do
@@ -261,6 +271,49 @@ bgNPC.Test.Add('medics.artagdoll_lifetime', function(check)
   check(not revive(call) and rag.valid, 'respect an independent respawn')
   spawned = false
   check(revive(call) and spawned and ply.pos and not rag.valid, 'a stationary living player casualty can be revived')
+end)
+
+bgNPC.Test.Add('medics.artagdoll_late_discovery', function(check)
+  for _, role in ipairs({'ally', 'medic'}) do
+    local w = World()
+    w.enabled = true
+    local patient = w.Actor({police = true, residents = true})
+    function patient.npc:SetShouldServerRagdoll(value) self.server = value end
+    local witness = w.Actor({unrelated = true})
+    local rag = {valid = true, GetPos = function() return Vector(1700, 0, 0) end}
+    local body = {health = {currentHP = 30}, controller = {valid = true}}
+    w.ActiveRagdoll = {Get = function() return body end}
+    local requests = 0
+    w.bgNPC.Actors.GetByType = function()
+      requests = requests + 1
+      return {}
+    end
+    w.bgNPC.Actors.Count = function() return 0 end
+    w.bgNPC.Config.GetTypeLimit = function() return 0 end
+    check(w.Kill(patient) and patient.npc.server, 'unseen patient gets a server body')
+    w.hooks['CreateEntityRagdoll:BGN_Medics_Ragdoll'](patient.npc, rag)
+    function witness.npc:GetPos() return Vector(1700, 10, 0) end
+    w.dispatch()
+    check(requests == 0, 'an unrelated bystander cannot report the casualty')
+    if role == 'ally' then
+      witness.teams.residents = true
+    else
+      function witness:GetType() return 'medic' end
+    end
+    function witness.npc:GetPos() return Vector() end
+    w.dispatch()
+    check(requests == 0, 'range follows the ragdoll, not the death position')
+    function witness.npc:GetPos() return Vector(200, 0, 0) end
+    rag.hidden = true
+    w.dispatch()
+    check(requests == 0, 'occluded patient waits')
+    rag.hidden = false
+    w.dispatch()
+    check(requests == 1, role .. ' can report a visible patient at 1500 units')
+    rag.hidden = true
+    w.dispatch()
+    check(requests == 2, 'a reported patient remains in the queue')
+  end
 end)
 
 bgNPC.Test.Add('medics.artagdoll_npc_verdict', function(check)
