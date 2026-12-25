@@ -2,6 +2,8 @@
 
 Конфигурации: `lua/background_npcs_core/config/actors/`. [Пример полного модуля](Creating-Custom-NPCs.md), [изменение существующего](Modification-of-Existing-NPCs.md).
 
+<a id="fullness"></a>
+
 | Поле | Тип | Назначение |
 | --- | --- | --- |
 | `enabled` | boolean | Включён по умолчанию |

@@ -49,6 +49,8 @@ plugins:
             Play: Игрокам
             Quick start: Быстрый старт
             Configure the game: Настройка игры
+            FAQ: Частые вопросы
+            Settings and commands: Настройки и команды
             Troubleshooting: Решение проблем
             Settings menu: Меню настроек
             Maps: Карты
@@ -88,10 +90,12 @@ nav:
   - Play:
       - Quick start: getting-started.md
       - Configure the game: tutorials/Change basic configuration.md
+      - FAQ: faq.md
       - Troubleshooting: troubleshooting.md
       - Settings menu: systems/menu.md
       - Maps: information/More maps.md
   - Server administration:
+      - Settings and commands: reference/settings.md
       - Navigation and routes: systems/navigation.md
       - Testing and diagnostics: systems/testing.md
   - Create and extend:

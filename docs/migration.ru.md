@@ -69,6 +69,8 @@
 
 Внутренние идентификаторы `hook.Add` / net (около 60, например `BGN_ThinkProcess`) исчезли; это не публичный контракт.
 
+<a id="running-the-113-classic-core"></a>
+
 ## Запуск ядра 1.13 Classic
 
 Ядро Classic (1.13.7) входит в этот аддон: `lua/background_npcs_legacy/`, вместе с урезанной копией SLibrary (отдельный аддон SLibrary не нужен). Какое ядро грузится, выбирает команда `bgn_loader core|legacy` (автодополнение, суперадмин или консоль сервера). Выбор хранится в `data/background_npcs/loader.txt`; клиентам его передаёт сервер через служебный реплицируемый ConVar `bgn_loader_active`:

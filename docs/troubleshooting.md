@@ -1,26 +1,42 @@
 # Troubleshooting
 
-| Symptom | Check |
+Start with the symptom that matches what you see. For a configuration question such as turning off arrest, use the [FAQ](faq.md).
+
+## No actors spawn
+
+1. As an admin, open `bgn_menu`. In **General**, check **Enable the addon**. In **Actors**, check that a common type such as a citizen is enabled and has a positive population limit.
+2. Try the [manual spawn](getting-started.md#spawn-one-actor-yourself). If it fails on clear ground, check the console for the error, then try Sandbox with Background NPCs as your only gameplay addon.
+3. If only automatic spawning fails, run `bgn_nav_info` as an in-game admin or in the server console. Look for a provider with usable points. Try `gm_construct` to compare with a bundled route.
+4. If the map needs pedestrian points, follow the [route setup guide](systems/navigation.md#console). For a local test around your position, an **in-game admin** can run `bgn_nav_generate around 1500`, wait, and check `bgn_nav_info` again. The command saves a custom route when it completes. Back up existing map data before using it. The `stop` subcommand cancels a running job.
+5. If navigation is available, move away from the spawn area and give the spawner time. Minimum distance, visibility, zones, type caps and wanted-level requirements can all narrow the available spots. [Spawn and recycling settings](systems/menu.md#spawn-and-recycling-settings)
+
+## Actors spawn but stand still
+
+- Try the same type on `gm_construct`. A route used for finding spawn positions can still lead to somewhere the selected body cannot reach. Check the [route source and body requirements](systems/navigation.md).
+- In **Performance**, check the [walking quota](systems/brains.md#lod). Idle actors may take turns walking. Actors can also stop for conversations, combat and scenes.
+- If the issue affects a custom type, verify the model, state weights and current body. Compare with a built-in citizen on the same map. [Actor settings](tutorials/Actor-Config-Settings.md)
+
+## Settings are missing or revert
+
+Server rows require admin privileges. Use `bgn_test_settings` in the client console for a rights and synchronization check, and share its result with the server operator. If you enabled the preview via `bgn_menu_as_player 1`, run `bgn_menu_as_player 0` to return to your usual view. [Testing and access](systems/testing.md)
+
+## Missing voices, cars or medics
+
+| Symptom | What to check |
 | --- | --- |
-| No actors | Open `bgn_menu`, enable actor types and give them nonzero limits. Walk around and run `bgn_nav_info` on the server. |
-| No navigation points | Try `bgn_nav_generate around 1500`, then `bgn_nav_info`. This uses the addon's point generator. `bgn_nav_generate` covers the map; `bgn_nav_generate stop` cancels it. See [navigation](systems/navigation.md). |
-| Server settings missing or won't change | They require admin rights and are hidden from ordinary players. Run `bgn_test_settings`: it shows what the server thinks of your group. |
-| Custom module not loading | Check `lua/background_npcs_core/custom_modules/config/`, the `sh_` prefix and Lua errors in the console. Restart after creating a new addon directory. |
-| Old models or reactions remain | `EditActor` merges tables. Replace the field directly, as in the [examples](examples.md). |
-| No cars | Check Decent Vehicle, installed models listed in `vehicles`, a nonzero `max_vehicle` and DV waypoints. Pedestrian points do not replace DV routes. |
-| No voices | Check `bgn_cl_voices 1`, voice language and installed sound files. Both actor modes use the same conversation clips. |
-| Low FPS | Start with `bgn_crowd_density low`. High ghost counts cost client FPS too; see [ghost crowd](systems/ghost-crowd.md). |
+| No voices | In **Sound & speech**, turn on **NPC voices** (`bgn_cl_voices 1`). Check the language and whether the relevant sound files are installed. The **No conversations** server switch controls conversations, and voice playback and overhead lines have separate controls. [Voices](systems/voices.md) |
+| No AI-driven cars | Check Decent Vehicle, the configured vehicle models, the type's vehicle limit and DV waypoints. Pedestrian points serve a different purpose. [Vehicles](systems/vehicles.md) |
+| Can't enter a car | Try an open passenger seat. The AI may reserve the driver seat even when an associated seat entity is invalid, and external locks still apply. [Access rules](systems/vehicles.md#player-access-on-server) |
+| Medics ignore a casualty | Check the medic's limit, nearby danger, witness eligibility and whether the casualty can be rescued. With Artagdoll, a fallen NPC can bleed out before a medic arrives. [Medic dispatch](systems/medics.md) |
+| Weapon stays unchanged | Look for server errors and check both the BGN replacement module and the weapon pack's settings. If no eligible replacement is found, the original weapon remains. [Optional integrations](systems/menu.md#optional-addons-on-server) |
 
-When reporting a bug, run the [testing mode](systems/testing.md) (`bgn_test`) and attach the copied log. If that is not enough, include the map, gamemode, `bgn_nav_info` output, Lua errors and reproduction steps. Built-in checks: `bgn_selftest` on the server and `bgn_selftest_cl` on the client; these do not replace testing behaviour in game.
+## Low FPS or server stutter
 
-## Optional addons
+1. Compare the same map, location and settings. A client rendering problem and server simulation load can have different effects.
+2. As admin, record `bgn_max_npc` and any custom per-type limits, then try the [Low crowd preset](tutorials/Change%20basic%20configuration.md#change-the-crowd) or reduce one busy type. Compare at similar actor counts and restore your recorded values afterward.
+3. If only your view is affected, try disabling local [ghosts](systems/ghost-crowd.md) where the server permits. Test the default NPC body and FSM brain on a fresh map if the issue occurs with NextBot or GOAP enabled.
+4. Reproduce on a clean Sandbox session and re-enable optional addons individually. Keep the map, actor count and addon versions with your result.
 
-If use leaves you outside a civilian Glide, check passenger occupancy and external locks. A NULL driver pod can still be reserved. Try a fresh car after updating both bases and reloading the map. See [access rules](systems/vehicles.md).
+## Report a reproducible problem
 
-For missing weapon replacements, inspect the server console for pack errors and check [both sets of switches](systems/menu.md). With no eligible pack the original weapon stays equipped. If population falls at night, compare `GetTypeLimit` with [GetPopulationLimit](reference/server.md).
-
-## Empty seat or idle medic
-
-Check [access](systems/vehicles.md) with a free passenger seat. A two-seater with an AI driver has no other passenger seat. When Glide allows weapons, hold zoom while pressing a seat number and release the walk key first. If the console command works but the key fails, check binds and input addons.
-
-[Inspect the medic type and call](systems/medics.md). A missing witness, unsafe site or casualty who has bled out in Artagdoll can explain inactivity. For GS:R registration errors, verify that the weapon archive includes the localization files.
+Record the map, gamemode, addon version, body and brain, optional addons, console errors and exact steps. Include `bgn_nav_info` for route issues. In a spare session, an admin can run `bgn_test` and copy the [diagnostic report](systems/testing.md). The full test temporarily creates actors and vehicles. Use `bgn_test_settings` first for a permissions problem.

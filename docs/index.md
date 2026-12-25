@@ -6,8 +6,8 @@ Populate Garry's Mod maps with civilians, police, bandits and medics. An **actor
 | --- | --- |
 | Install the addon and see my first actors | [Quick start](getting-started.md) |
 | Turn off arrest, change the crowd or restore settings | [Configure the game](tutorials/Change%20basic%20configuration.md) |
-| Fix an empty map, missing sound or a slow game | [Troubleshooting](troubleshooting.md) |
-| Set up a server or prepare a map | [Settings menu](systems/menu.md), [navigation and routes](systems/navigation.md) |
+| Fix an empty map, missing sound or a slow game | [FAQ](faq.md), [troubleshooting](troubleshooting.md) |
+| Set up a server or prepare a map | [Settings and commands](reference/settings.md), [navigation and routes](systems/navigation.md) |
 | Add a new resident or change an existing type | [Create an actor](tutorials/Creating-Custom-NPCs.md), [edit actors](tutorials/Modification-of-Existing-NPCs.md) |
 | Integrate with the addon or contribute | [Architecture](architecture.md), [Actor API](classes/actor/index.md), [build the docs](contributing.md) |
 

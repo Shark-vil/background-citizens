@@ -1,7 +1,8 @@
 # Settings menu
 
 Open it with the console command `bgn_menu [page]`, the **Background NPCs** icon in the context menu (C),
-or Spawn menu → Options → Background NPCs → Open settings.
+or **Spawn menu → Options → Background NPCs → New settings menu → Open the new settings menu**.
+For common actions and defaults, see [Configure the game](../tutorials/Change%20basic%20configuration.md) and the [settings reference](../reference/settings.md).
 
 The window scales with the screen height and width (designed at 960 px of height, so 1080p is 1.125x; the narrower side wins, so it fits 4:3 and small screens, minimum 0.75x), has a light and a dark theme
 (`bgn_menu_dark`, also the sun / moon button) and soft interface sounds (`bgn_menu_sounds`).
@@ -34,7 +35,7 @@ the state/decision inspector, sight visualization and an actor first-person came
 **Modules** keeps the server switches and settings gears for admins. Players get a direct link to **Wanted** for their own display and highlight settings, and to **Decent Vehicle** for the taxi route hologram. Module pages are searchable. Decent Vehicle server settings require `DecentVehicleDestination`.
 **Modules → Scenic NPCs (gear)** has a checkbox for each automatically eligible scene (`bgn_scenic_<id>`).
 **Actors** shows the vehicle count of a type with a blue **Decent Vehicle** badge (only while Decent Vehicle is loaded) and **Spawn with carried items** (`bgn_carry_items_<type>`) only for types with a `carry_items`
-config table. Both controls also exist in Classic settings and affect future spawning, including ghost items.
+config table. Both controls also exist in Classic settings and affect future spawning. Ghosts and materialized server ghosts do not carry items.
 Admins can disable all danger zones under NPC spawning (`bgn_spawn_danger 0`). No new zones form and existing zones are ignored until re-enabled or expired. All bandit cards share duration and radius sliders (60 seconds and 1500 units). Set duration to 0 to disable just one group.
 
 Each card shows the [area created by that actor's death](../tutorials/Actor-Config-Settings.md#spawn_danger). Numbers are fixed. Bound ConVars get sliders for duration (0–600 seconds) and radius (0–5000 units). Extra `menu_sliders` appear only on the declaring card, such as the medic's [hopeless death chance](medics.md).
@@ -141,7 +142,8 @@ The wizard (`ui/menu/cl_menu_wizard.lua`) shows a title, a short text, a looped 
 The controls are the settings rows (`Menu.NewBuilder`), so server rows are hidden from non-admins and a step
 without a visible row is skipped. Changes apply at once; closing the wizard does not roll them back.
 
-The wizard text is written in plain words, its controls have their own short labels (`bgn.wizard.<step>.*`) and no technical help text (`builder.nohelp`), and segmented choices sit under their label (`builder.stack`). There is no separate mode window: the *body* step chooses between regular Half-Life 2 NPCs (replacers and mods for standard NPCs keep working, lightest on the PC) and NextBot (ghost crowd, GOAP, staged scenes; replacers do not affect it, heavier). The `bgn_mode` client setting (`classic` by default) is only set by `bgn_classic` and decides which `modern` steps the plain `bgn_wizard` hides.
+The wizard text is written in plain words, its controls have their own short labels (`bgn.wizard.<step>.*`) and no technical help text (`builder.nohelp`), and segmented choices sit under their label (`builder.stack`). The body step selects regular engine NPCs or NextBots. Brain, ghost crowd and scenic scenes have separate controls.
+The client setting `bgn_mode` (default `classic`) determines which modern steps plain `bgn_wizard` hides.
 
 Steps: crowd density, body, brain, ghost crowd, scenic scenes, wanted and arrest, voices and sound, vehicles. The *body*, *brain* and *ghost crowd* steps are
 `advanced`: they show up on the first start and in `bgn_wizard all`, not in the plain `bgn_wizard`. Steps with
@@ -183,7 +185,15 @@ The Crowd page and the setup wizard offer a preset that sets
 by who presses it: an **admin** changes the server limits and his own ghosts; a **player** changes only his own ghosts
 (`bgn_cl_ghost_crowd_max`), and only while the server does not run the ghost crowd (`bgn_ghost_crowd 0`). When the
 server runs the ghosts and the player is not an admin, the preset and ghost steps are hidden.
-Low 25 / 0 ghosts, Medium 35 / 40 (defaults), High 60 / 80, Ultra 100 / 150. Console: `bgn_crowd_density low|medium|high|ultra`.
+| Preset | Real actor cap | Ghost cap per mode |
+| --- | ---: | ---: |
+| `low` | 25 | 0 |
+| `medium` (registered defaults) | 35 | 40 |
+| `high` | 60 | 80 |
+| `ultra` | 100 | 150 |
+
+Example in the client console: `bgn_crowd_density low`.
+
 No preset is selected when the limits were changed by hand. Presets: `DENSITY` in `ui/menu/cl_menu_pages.lua`.
 
 ## Setting change notices

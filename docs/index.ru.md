@@ -6,8 +6,8 @@
 | --- | --- |
 | Установить аддон и увидеть первых акторов | [Быстрый старт](getting-started.md) |
 | Отключить арест, изменить население или сбросить параметры | [Настройка игры](tutorials/Change%20basic%20configuration.md) |
-| Разобраться с пустой картой, тишиной или низким FPS | [Решение проблем](troubleshooting.md) |
-| Настроить сервер или подготовить карту | [Меню настроек](systems/menu.md), [навигация и маршруты](systems/navigation.md) |
+| Разобраться с пустой картой, тишиной или низким FPS | [FAQ](faq.md), [решение проблем](troubleshooting.md) |
+| Настроить сервер или подготовить карту | [Настройки и команды](reference/settings.md), [навигация и маршруты](systems/navigation.md) |
 | Добавить жителя или изменить существующий тип | [Создание актора](tutorials/Creating-Custom-NPCs.md), [изменение акторов](tutorials/Modification-of-Existing-NPCs.md) |
 | Подключиться к аддону из Lua или внести вклад | [Архитектура](architecture.md), [API актора](classes/actor/index.md), [сборка документации](contributing.md) |
 
