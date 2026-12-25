@@ -1,9 +1,12 @@
 # Arrest
 
+Arrest is enabled by default. The **Modules → Arrest** switch controls the feature, and its gear opens the timers. [Turn off arrest](../tutorials/Change%20basic%20configuration.md#turn-off-arrest)
+
+To surrender, look down near the officer. The outcome depends on the active integration. The built-in player outcome fades the screen and silently kills the player. DarkRP or a compatible Police System can handle the outcome instead.
+
 SERVER rejects arrest registration for a teammate of the primary officer. Changing a suspect's team to match that officer removes its existing arrest; friendly damage does not reach confirmed-harm escalation.
 
 Code: `lua/background_npcs_core/systems/arrest/`, the police state `brain/fsm/states/sv_arrest.lua`.
-Settings window: **Arrest**.
 
 | Cvar (server) | Default | Meaning |
 |---|---|---|

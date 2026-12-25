@@ -17,6 +17,8 @@
 - [Полиция и розыск](systems/wanted.md), [арест](systems/arrest.md), [банды](systems/gangs.md) и [медики](systems/medics.md).
 - [Транспорт и такси](systems/vehicles.md), [навигация](systems/navigation.md), [тела и поведение акторов](systems/brains.md).
 
+<a id="api"></a>
+
 ## Версия документации
 
 Документация описывает текущий Core со строкой версии **2.7.1-pre.2**, включая изменения после одноимённого тега. Границы релизов указаны в [истории версий](history.md), сведения о предыдущей реализации — на странице [Classic и Legacy](migration.md).

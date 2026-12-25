@@ -1,8 +1,8 @@
 # Comparison with 1.13 (Classic)
 
-Audit date: **2026-11-12**. Compared: the Classic release **1.13.7** (tag `1.13.7`, SLibrary required) and the current branch `dev` at `da58946d` (version 2.4.0 in the working tree, publication on Workshop not verified). The comparison is static: source read side by side, whitespace ignored. It was not checked in game. Match percentages below count unchanged lines, not identical behavior.
+Audit date: **2026-11-12**. Compared: the Classic release **1.13.7** (tag `1.13.7`, SLibrary required) and the current branch `dev` at `da58946d` (version 2.4.0 at the historical comparison, publication on Workshop not verified). The comparison is static: source read side by side, whitespace ignored. It was not checked in game. This page compares those snapshots. Use the [current settings](reference/settings.md) and [realm APIs](reference/shared.md) for present-day guidance. Match percentages below count unchanged lines, not identical behavior.
 
-| | 1.13.7 | Current |
+| | 1.13.7 | Historical V2 snapshot |
 |---|---|---|
 | Lua files in `background_npcs_core` | 212 | 298 |
 | Lua lines (with compiled routes) | ~20,500 | ~36,000 |
@@ -47,7 +47,7 @@ Most of the difference is the replacement of SLibrary calls by `bgNPC.*`. Actor 
 
 ### Changed defaults
 
-| Cvar | 1.13.7 | Current |
+| Cvar | 1.13.7 | Historical V2 snapshot |
 |---|---|---|
 | `bgn_spawn_radius_visibility` | 2500 | 2000 |
 | `bgn_module_replics_language` | `english` | `auto` |
@@ -78,7 +78,7 @@ The Classic core (1.13.7) ships inside this addon in `lua/background_npcs_legacy
 | `core` (default) | `background_npcs_core` (current) |
 | `legacy` | `background_npcs_legacy` (Classic 1.13.7) |
 
-Run `bgn_loader legacy` and **restart the map**; changing it at runtime does nothing until then. Both cores share the `bgn_*` settings, route files and compiled map data. Classic uses its own entities (`bgn_legacy_dv_police`, `bgn_legacy_dv_passenger`) and tools (`bgn_legacy_*`); the tools of the inactive core are hidden from the tool menu. Not carried over: the Classic poll and update-check pages. Tested: both loaders start on `gm_construct` without Lua errors and spawn actors; Classic gameplay was not played through.
+Run `bgn_loader legacy` and **restart the map**; changing it at runtime does nothing until then. Both cores share the `bgn_*` settings, route files and compiled map data. Classic uses its own entities (`bgn_legacy_dv_police`, `bgn_legacy_dv_passenger`) and tools (`bgn_legacy_*`); the tools of the inactive core are hidden from the tool menu. Not carried over: the Classic poll and update-check pages. The loader's behavior is documented from the current bootstrap. Historical notes about gameplay apply only to the snapshots above.
 
 ## Limits of this audit
 

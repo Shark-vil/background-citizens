@@ -1,62 +1,19 @@
-# Практические примеры
+# Примеры интеграции на GLua
 
-## Меньше нагрузки
+В этих примерах расширение подключается к текущему Core из отдельного аддона. Каталог `lua/background_npcs_core/custom_modules/postload/` находится внутри этого аддона. Серверные файлы имеют префикс `sv_`. Перезагрузите карту после установки файла, удалите его и снова перезагрузите карту, чтобы убрать расширение. [Порядок загрузки](architecture.md#load-sequence) · [Хуки](reference/hooks.md)
 
-В клиентской консоли выполните `bgn_crowd_density low`. Пресет задаёт лимит 25 акторов и отключает призраков (админ меняет серверный лимит; остальные игроки — только своих призраков, и только пока сервер не ведёт фоновую толпу). Для возврата к среднему пресету — `bgn_crowd_density medium` (35 акторов, 40 призраков). Лимиты типов следуют общему лимиту; текущие акторы не обязаны исчезнуть немедленно.
+- <a id="_2"></a>[Настройка плотности](tutorials/Change%20basic%20configuration.md#change-the-crowd)
+- <a id="_3"></a>[Настройка языка](systems/voices.md)
+- <a id="_4"></a>[Изменение моделей и поведения](tutorials/Modification-of-Existing-NPCs.md)
+- <a id="_5"></a>[Шаблон Town guard](tutorials/Creating-Custom-NPCs.md)
 
-## Русский интерфейс, английские голоса
-
-```text
-bgn_cl_ui_language russian
-bgn_cl_voice_language english
-bgn_cl_voices 1
-```
-
-Выполняйте в клиентской консоли. Вернуть выбор по языку игры можно значением `auto` для обеих языковых настроек. Серверный `bgn_module_replics_language`, если не `auto`, задаёт язык фраз для всех.
-
-## Жители с одной моделью и простым поведением
-
-Создайте отдельный аддон по [инструкции](tutorials/Creating-Custom-NPCs.md) и добавьте файл:
-
-```lua
--- lua/background_npcs_core/custom_modules/config/sh_mytown_citizens.lua
-local citizen = bgNPC.cfg.actors['citizen']
-citizen.health = 80
-citizen.default_models = false
-citizen.models = { 'models/Humans/Group01/male_07.mdl' }
-citizen.at_random = { walk = 80, idle = 20 }
-```
-
-Здесь таблицы заменяются целиком. `EditActor` использует `table.Merge`: старые ключи и элементы списков могут сохраниться. После изменения конфигурации перезагрузите карту; для нового каталога аддона перезапустите игру.
-
-## Два вооружённых охранника
-
-```lua
--- lua/background_npcs_core/custom_modules/config/sh_mytown_guard.lua
-bgNPC.cfg:SetActor('mytown_guard', {
-    enabled = true,
-    class = 'npc_citizen',
-    name = 'Town guard',
-    limit = 2,
-    team = { 'residents' },
-    health = 100,
-    weapons = { 'weapon_pistol' },
-    getting_weapon_chance = false,
-    at_random = { walk = 70, idle = 30 },
-    at_damage = { defense = 100 },
-    at_protect = { defense = 100 },
-})
-```
-
-`class` обязателен для `SetActor`. Эта независимая конфигурация использует фиксированный `limit`; не добавляйте `fullness`, который имеет приоритет над ним. Вес реакции — относительный вес выбора; это не гарантия победы в бою.
-
-## Найти актора и изменить имя
+## Найти актора и изменить имя { #_6 }
 
 Код для серверного `custom_modules/postload/sv_mytown_inspect.lua`. Команду запускает только администратор или серверная консоль:
 
 ```lua
 concommand.Add('mytown_inspect', function(ply)
-    if IsValid(ply) and not ply:IsAdmin() then return end
+    if IsValid(ply) and not (ply:IsAdmin() or ply:IsSuperAdmin()) then return end
     local actor = bgNPC.Actors.GetFirst()
     if not actor or not actor:IsValid() then
         print('No actors spawned yet')
@@ -69,7 +26,7 @@ concommand.Add('mytown_inspect', function(ply)
 end)
 ```
 
-## Отследить смену тела водителя
+## Отследить смену тела водителя { #_7 }
 
 В файле своего аддона `lua/background_npcs_core/custom_modules/postload/sv_fleet.lua` выведите идентификатор при посадке и выходе. На сервере с [транспортом DV](systems/vehicles.md) у разных сущностей появится один и тот же UID.
 
@@ -81,7 +38,7 @@ hook.Add('BGN_ActorEntityChanged', 'TownFleet.Body', function(actor, old, new)
 end)
 ```
 
-## Отклонить спавн
+## Отклонить спавн { #_8 }
 
 В том же файле SERVER запретите спавн жителей в сфере радиусом 256 юнитов вокруг начала координат карты. В остальных случаях возвращайте nil, чтобы не мешать проверкам погоды и другим обработчикам. При отказе `bgNPC:SpawnActor` возвращает nil.
 

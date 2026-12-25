@@ -58,10 +58,10 @@ actor:Voice(nil, 'npc/metropolice/vo/defender.wav')
 
 ## Generating clips
 
-`tools/make_voices.py` (not shipped) reads the language files and `config/states/sh_conversations.lua`
+`tools/make_voices.py` (optional authoring tool in the source checkout) reads the language files and `config/states/sh_conversations.lua`
 and voices only new or changed lines (`tools/voices_state.json`); clips of removed lines are deleted.
 In a conversation every participant keeps one voice. The script uses XTTS and dxRevive from an external
-MLP G5 authoring environment. See the local editor README for environment paths and dependencies.
+MLP G5 authoring environment. See the [local editor README](https://github.com/Shark-vil/background-citizens/tree/dev/tools/local-voice) for its environment and dependencies.
 
 Mono Ogg Vorbis, 44.1 kHz, about 20 KB a clip.
 

@@ -1,6 +1,6 @@
 # Project architecture
 
-This describes local V2 changes based on `dev` at `7d7eccc9`. The **2.7.1-pre.2** tag points to `bae852b5` and predates these fixes. See [history](history.md) for release boundaries and the [previous audit](core-audit.md) for transport and lifecycle contracts. Workshop publication is unverified.
+This describes the current Core checked through source commit `662918de`. The **2.7.1-pre.2** tag at `bae852b5` is an earlier snapshot. See [history](history.md) for release boundaries.
 
 ## Runtime boundaries
 
@@ -14,7 +14,7 @@ A shared filename says where a file loads. It does not guarantee a method can dr
 
 ## Load sequence
 
-`lua/autorun/background_npcs.lua` sends and includes `background_npcs_core/sh_init.lua`. The loader sorts files, loads `sh_`, `sv_`, then `cl_` within each directory, recursively; explicit includes are deduplicated. Replic language files and menu option translations are loaded manually. `tests/` is only sent to clients; `bgn_selftest` / `bgn_selftest_cl` include it when they run.
+`lua/autorun/!background_npcs.lua` sends and includes `background_npcs_core/sh_init.lua`. The loader sorts files, loads `sh_`, `sv_`, then `cl_` within each directory, recursively; explicit includes are deduplicated. Replic language files and menu option translations are loaded manually. `tests/` is only sent to clients; `bgn_selftest` / `bgn_selftest_cl` include it when they run.
 
 1. Core: notices, classes, networking, utilities, scheduler, then remaining helpers.
 2. Built-in config/actors/phrases/states, custom `config`, legacy config adapter.

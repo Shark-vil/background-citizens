@@ -76,6 +76,7 @@ plugins:
             Development: Разработчикам
             Architecture: Архитектура
             Actor API: API актора
+            Hooks and extensions: Хуки и расширения
             Server API: Серверный API
             Client API: Клиентский API
             Shared API: Общий API
@@ -118,6 +119,7 @@ nav:
       - Architecture: architecture.md
       - Actor API: classes/actor/index.md
       - Server API: reference/server.md
+      - Hooks and extensions: reference/hooks.md
       - Client API: reference/client.md
       - Shared API: reference/shared.md
       - Maintaining the docs: ai.md
@@ -129,9 +131,14 @@ nav:
 # Historical method URLs remain published. The Actor API links to the maintained realm references.
 not_in_nav: |
   /classes/actor/Instance.md
+  /classes/actor/Instance.ru.md
   /classes/actor/functions/
+validation:
+  links:
+    anchors: warn
 markdown_extensions:
   - admonition
+  - attr_list
   - tables
   - toc:
       permalink: true

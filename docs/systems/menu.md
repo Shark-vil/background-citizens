@@ -80,45 +80,7 @@ Pedestrian spawn and teleport checks test feet, chest and head against visible o
 
 ## Adding a page
 
-```lua
--- client side, after Background NPCs is loaded
-bgNPC.Menu.AddPage('my_addon', {
-	title = { en = 'My addon', ru = 'Мой аддон' },   -- or '#phrase' from resource/localization, or plain text
-	icon = 'background_npcs/vgui/menu/general.png',  -- optional: a white glyph on transparent, 64x64
-	order = 1300,                                    -- built-in pages use 100..1200
-	group = '#bgn.menu.group.client',                -- optional sidebar heading: '#bgn.menu.group.server' or your own
-	hidden = true,                                   -- optional: not listed in the sidebar (open it with ShowPage; search still finds it)
-	parent = 'modules',                              -- optional: the sidebar item shown as active while this page is open
-	build = function(page)
-		page:Section('Movement')
-		page:Toggle('my_addon_enabled', 'Enable')
-		page:Slider('my_addon_radius', 'Radius', 0, 5000, { help = 'In units.' })
-		page:Button('Clear cache', 'my_addon_clear', { confirm = true, danger = true })
-	end,
-})
-```
-
-| Method | Notes |
-| --- | --- |
-| `page:Section(title, help, accent)` | Starts a titled card (`accent = true` tints it like the quick settings block); the following controls go into it. The heading appears with the first visible row. |
-| `page:Toggle(cvar, label, opts)` | `opts.on_change(enabled)`. |
-| `page:Slider(cvar, label, min, max, opts)` | `opts.decimals` (0), `opts.limit` — the max for typed values (they may pass `max`). The value is sent on release. |
-| `page:Button(label, command or function, opts)` | `opts.text` caption, `opts.confirm` (true or a question), `opts.danger`, `opts.admin`. |
-| `page:Color(label, { r, g, b }, opts)` | Three integer cvars. |
-| `page:Choice(cvar, label, { { value, text }, ... }, opts)` | Segmented control for a few string values; `opts.on_change(value)`; `opts.get()` gives the active value when `cvar` is a console command. |
-| `page:Note(text)` | A muted paragraph between cards. |
-| `page:Row(label, help, server, cvar)` | An empty row: put your panel into `row.control`, it is placed on the right. `cvar` is searchable. |
-| `page:Custom(function(panel) end)` | Any panel, docked at the top. Hidden while searching. |
-
-An optional `def.available()` predicate controls sidebar, search and direct access. Return a truthy value to make the page available.
-Search builds each available page with a filter: rows that don't match are created in a hidden panel, so `build`
-functions need no changes. `page.filter` is set while searching (skip expensive work there if needed).
-
-Common options: `help` (a `'#key'` label uses `'#key.help'` when it exists), `server` (default: the cvar is a
-`bgNPC.CVars` setting; hides the control from non-admins). `opts.admin` does the same for buttons.
-
-Other API: `bgNPC.Menu.Open(page)`, `ShowPage(page)`, `Close()`, `IsOpen()`, `RemovePage(id)`, `Confirm(text, on_yes, danger)`,
-`Dialog(width, build)`, `Sound(name)`, `colors` (the current palette), `Builder` (add your own control methods).
+See [the settings page example and builder reference](../reference/client.md#add-a-settings-page) to add controls from a separate addon.
 
 ## Other works
 

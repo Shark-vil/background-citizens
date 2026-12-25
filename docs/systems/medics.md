@@ -1,5 +1,7 @@
 # Medics and bodies
 
+If a medic never responds, check the population cap, casualty eligibility and nearby danger. [Medic and vehicle troubleshooting](../troubleshooting.md#missing-voices-cars-or-medics)
+
 Server owners: `systems/sv_medics.lua`, `systems/sv_corpses.lua`, states `sv_medic_revive.lua`, `sv_police_inspect_body.lua`; client fading: `systems/cl_corpses.lua`.
 
 Eligible actor deaths create calls. A free medic responds, otherwise the system can spawn one; an ambulance is optional and requires DV, configured installed vehicles and road waypoints. A call is not a guarantee of revival: availability, danger and body lifetime still apply. Medics release completed/closed calls rather than remaining assigned forever.

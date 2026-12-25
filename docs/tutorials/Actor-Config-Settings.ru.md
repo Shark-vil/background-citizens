@@ -1,51 +1,67 @@
 # Параметры актора
 
-Конфигурации: `lua/background_npcs_core/config/actors/`. [Пример полного модуля](Creating-Custom-NPCs.md), [изменение существующего](Modification-of-Existing-NPCs.md).
+Определяйте типы в общем [модуле конфигурации](Creating-Custom-NPCs.md). Встроенные определения находятся в `lua/background_npcs_core/config/actors/`. При регистрации исходные поля задают переключатели и лимиты типов. Для поведения актор получает копию итоговой конфигурации. Сохранённые значения консоли могут изменить начальные лимиты.
 
-<a id="fullness"></a>
+<a id="inherit"></a>
+
+## Повторное использование определения
+
+Задайте `inherit = 'citizen'`, чтобы скопировать отсутствующие поля. Явное `false` переопределяет наследуемое поле, если его обработчик допускает такое значение. `team = '@citizen'` копирует одно поле. Ссылка вроде `'@citizen@police'` берёт первое доступное простое значение, а для таблиц дописывает числовые элементы и заполняет отсутствующие именованные ключи. Используйте ссылки без циклов. После правки исходных определений очистите кэш для новых акторов. Существующие акторы сохраняют свои копии.
+
+## Тип и лимиты
 
 | Поле | Тип | Назначение |
 | --- | --- | --- |
-| `enabled` | boolean | Включён по умолчанию |
-| `class` | string / table | Класс сущности или список классов; обязателен для `SetActor` |
-| `name` | string | Название в меню |
-| `inherit` | string | ID актора, из которого берутся отсутствующие поля |
-| `fullness` | number | Доля общего лимита, 0–100; для фиксированного `limit` поле должно отсутствовать, в том числе у родителя |
-| `limit` | number | Фиксированный лимит вместо процентного заполнения |
-| `team` | table | Команды: например `residents`, `police`, `bandits`, `zombies` |
-| `health` | number / table | Здоровье или диапазон `{ min, max }` |
-| `weapons` | table | Классы оружия для выбора |
-| `getting_weapon_chance` | number / false | Шанс оружия; `false` — всегда |
-| `persistent_weapon` | string / false | Актёр сохраняет оружие даже в покое. Укажите класс резервного огнестрельного оружия, например `'weapon_ar2'`. Если выбор из `weapons` не дал оружия, актёр получит резервное. По умолчанию выключено. Значение `false` отменяет наследование. |
-| `weapon_skill` | enum | `WEAPON_PROFICIENCY_*`, влияет и на NextBot |
-| `brain` | string | `fsm` или `goap` при автоматическом выборе мозга |
-| `models` | table | Пути моделей `.mdl`, которые должны быть установлены |
-| `default_models` | boolean | Использовать стандартные модели |
-| `random_skin`, `random_bodygroups` | boolean | Случайные скины и группы тела |
-| `at_random` | table | Относительные веса спокойных состояний |
-| `at_damage`, `at_protect` | table | Веса реакций на урон себе и союзнику |
-| `disable_states` | boolean | `true` отключает управление состояниями Background NPCs |
-| `replics` | table | Привязки реплик к `state_names` и `state_groups` |
-| `respawn_delay` | number | Задержка после смерти, секунды. Каждая смерть типа ставит одно отложенное появление в очередь. Наследуется через `inherit`; потомок отключает её значением `0` (не `false`) |
-| `wanted_level` | number | Уровень появления при включённой системе розыска |
-| `money` | number / table | Сумма или диапазон; нужна интеграция денежной системы |
-| `vehicles` | table | Классы транспорта, нужны Decent Vehicle и модели |
-| `max_vehicle` | number | Лимит машин типа |
-| `vehicle_group` | string | Группа транспорта |
-| `vehicle_multiply_speed` | table | Множитель скорости по группе состояния, например `{ danger = 4 }` |
-| `enter_to_exist_vehicle_chance` | number | Шанс сесть в существующую машину |
-| `vehicles_random_color` | boolean / string | На сервере `true` случайно окрашивает любую машину, созданную для актора. `'white'` окрашивает только машины с исходным RGB сущности (255, 255, 255). Используйте этот режим для обычных машин, кузов которых окрашивается инструментом «Цвет» |
-| `protected_vehicle_crew` | boolean | При `true` актёр не выходит из целого транспорта и не получает внутри него урон. Проверяется прочность корпуса или транспорта; транспорт без показателя прочности защищает до удаления. Принудительный выход возможен. По умолчанию `false` |
-| `vehicles_random_bodygroups` | boolean | Случайные группы тела машины |
-| `vehicles_random_skin` | boolean | Случайный скин при спавне машины актора, если у модели их больше одного |
-| `vehicles_strict_color_chance` | number | Шанс приглушённого случайного цвета |
-| `relationship` | table | Отношения к `@player`, `@actor`, `@team`, `@npc` через `D_HT`, `D_LI`, `D_NU` |
-| `validator` | function | `function(self, npc_type)`: `false` отменяет создание |
-| `bsmod_damage_animation_disable` | boolean | Запрет анимаций BSmod |
+| <a id="enabled"></a>`enabled` | boolean | Исходный переключатель типа. Если поле отсутствует, тип выключен. |
+| <a id="class"></a>`class` | string / list | Класс NPC или список классов на выбор. Обязателен для `SetActor`. Настройка тела может заменить его на NextBot. |
+| <a id="name"></a>`name` | string | Имя типа в меню. |
+| <a id="fullness"></a>`fullness` | number | Доля масштаба населения `bgn_max_npc` в процентах с округлением до целого числа акторов. Используйте 0–100. Имеет приоритет над `limit` в этом определении. |
+| <a id="limit"></a>`limit` | number | Фиксированный исходный лимит при отсутствии `fullness` в исходном определении. Без обоих полей лимит равен нулю. |
+| <a id="wanted_level"></a>`wanted_level` | number | Уровень 1–5 для подкрепления. Если розыск выключен или уровень недоступен без повышения, тип может появляться в обычном порядке. |
+| <a id="respawn_delay"></a>`respawn_delay` | number | Интервал в секундах для очереди замены погибших акторов типа. `0` убирает задержку. Используйте число, в том числе при переопределении. |
+| <a id="validator"></a>`validator` | function | `validator(data, actor_type)` может вернуть `false`, чтобы пропустить текущую попытку автоматического появления пешехода. У ручного `SpawnActor` свои проверки. |
 
-`at_random_range`, `at_damage_range`, `at_protect_range` устарели и не используются. Для весов `{ walk = 80, idle = 20 }` прогулка выбирается чаще ожидания; веса не обязаны суммироваться до 100.
+## Внешность, оружие и реакции
 
-При `EditActor` таблицы объединяются: для удаления старых элементов заменяйте поле прямым присваиванием. Установленные в меню значения могут отличаться от исходных значений конфигурации.
+| Поле | Тип | Назначение |
+| --- | --- | --- |
+| <a id="models"></a>`models` | list | Пути установленных `.mdl`: список для одного класса или таблица с ключами классов для нескольких. Глобальный случайный выбор и хуки выбора модели работают отдельно. |
+| <a id="default_models"></a>`default_models` | boolean | Если найдена подходящая модель из конфига, `true` в 20% случаев оставляет модель движка. [Пример замены моделей](Modification-of-Existing-NPCs.md). |
+| <a id="random_skin"></a>`random_skin` | boolean | Случайный скин, если модель его поддерживает. |
+| <a id="random_bodygroups"></a>`random_bodygroups` | boolean | Случайные группы тела, если модель их поддерживает. |
+| <a id="health"></a>`health` | number / table | Исходное здоровье или диапазон целых `{ min, max }` включительно. Без поля действует настройка сущности. |
+| <a id="money"></a>`money` | number / table | Награда за гибель или диапазон целых `{ min, max }` включительно. Нужны включённые денежные награды и обработчик `BGN_DropMoney`. |
+| <a id="weapons"></a>`weapons` | list | Классы оружия для выбора по конфигурации. |
+| <a id="getting_weapon_chance"></a>`getting_weapon_chance` | number / false | Вероятность выбора из `weapons` в процентах. `false` или отсутствие поля пропускает проверку вероятности. |
+| <a id="persistent_weapon"></a>`persistent_weapon` | string / false | Резервный класс огнестрельного оружия. Актор держит оружие и в спокойном состоянии. `false` отменяет унаследованное значение. |
+| <a id="weapon_skill"></a>`weapon_skill` | enum | Значение `WEAPON_PROFICIENCY_*` из GMod. Влияет на разброс NextBot. |
+| <a id="team"></a>`team` | list | Идентификаторы команд, например `residents`, `police` и `bandits`. Актор может входить в несколько команд. |
+| <a id="relationship"></a>`relationship` | table | Переопределения отношения по ключам вроде `@player`, `@actor`, `@team` и `@npc`. Например `D_HT`, `D_LI`, `D_NU`. |
+| <a id="at_random"></a>`at_random` | table | Относительные веса спокойных состояний по ID, например `{ walk = 80, idle = 20 }`. |
+| <a id="at_damage"></a>`at_damage` | table | Относительные веса реакций на урон самому актору. |
+| <a id="at_protect"></a>`at_protect` | table | Относительные веса реакций на урон союзнику. |
+| <a id="disable_states"></a>`disable_states` | boolean | `true` блокирует обычные переходы состояний. Для принудительных переходов действуют отдельные правила. |
+| <a id="replics"></a>`replics` | table | Сопоставляет `state_names` и `state_groups` с группами реплик. [Голоса и таблицы реплик](../systems/voices.md) |
+| <a id="bsmod_damage_animation_disable"></a>`bsmod_damage_animation_disable` | boolean | Запрещает необязательные анимации урона BSMod для этого актора. |
+
+## Транспорт
+
+| Поле | Тип | Назначение |
+| --- | --- | --- |
+| <a id="vehicles"></a>`vehicles` | list | Зарегистрированные классы транспорта. Нужны совместимые база, машина и [провайдер движения](../systems/vehicles.md). |
+| <a id="max_vehicle"></a>`max_vehicle` | number | Исходный лимит транспорта из определения этого типа. По умолчанию ноль. |
+| <a id="vehicle_group"></a>`vehicle_group` | string | Группа транспорта, которую проверяют, когда актор выбирает машину. |
+| <a id="vehicle_multiply_speed"></a>`vehicle_multiply_speed` | table | Множители скорости по группе состояния, например `{ danger = 4 }`. |
+| <a id="enter_to_exist_vehicle_chance"></a>`enter_to_exist_vehicle_chance` | number | Шанс в процентах занять подходящую существующую машину при переработке населения. |
+| <a id="vehicles_random_color"></a>`vehicles_random_color` | boolean / string | `true` окрашивает созданные машины, `false` отключает окраску, `'white'` окрашивает только изначально белые сущности. Модель должна поддерживать цвет сущности. |
+| <a id="vehicles_strict_color_chance"></a>`vehicles_strict_color_chance` | number | Шанс в процентах выбрать приглушённый цвет при случайной окраске. |
+| <a id="vehicles_random_skin"></a>`vehicles_random_skin` | boolean | Случайный скин новой машины, если у модели есть варианты. |
+| <a id="vehicles_random_bodygroups"></a>`vehicles_random_bodygroups` | boolean | Случайные группы тела новой машины. |
+| <a id="protected_vehicle_crew"></a>`protected_vehicle_crew` | boolean | По умолчанию `false`. Пока целая машина защищает экипаж, обычный выход по решению ИИ и урон пассажиру отключены. Принудительный выход возможен. |
+
+<a id="legacy-range-fields"></a>
+
+Сумма весов реакций может отличаться от 100. Core не читает устаревшие `at_random_range`, `at_damage_range` и `at_protect_range`.
 
 ## spawn_danger
 
@@ -68,12 +84,10 @@ bgNPC.cfg:EditActor('thief', {spawn_danger = '@police'})
 
 ## Современные поля поведения и банд
 
-Конфиги разрешаются через `bgNPC.Config.GetActor`; результат кешируется, актору передаётся копия. Новые значения не меняют существующих акторов. Поля транспорта/мозга действуют на сервере, определения типов должны быть доступны в обоих окружениях.
-
 | Поле | Значение | Назначение |
 |---|---|---|
 | `brain` | `fsm / goap` | Мозг при bgn_brain=auto; принудительная cvar имеет приоритет. |
-| `carry_items` | `false / table` | `{ chance = 5, items = { 'ration', 'suitcase', 'newspaper' }, drop_lifetime = 30 }`: редкие предметы у невооружённых акторов; добавляет чекбокс типа. См. [правила переноски](Modification-of-Existing-NPCs.md). |
+| `carry_items` | `false / table` | `{ chance = 5, items = { 'ration', 'suitcase', 'newspaper' }, drop_lifetime = 30 }`: редкие предметы у невооружённых акторов; добавляет чекбокс типа. См. [правила переноски](Modification-of-Existing-NPCs.md#carried-items). |
 | `goap_set` | `police / gangster / citizen` | Набор целей GOAP; иначе определяется по команде. |
 | `gang` | `string` | Идентификатор банды; учитывается союзами, помощью видимым союзникам и групповой ходьбой. |
 | `heavy_chance` | `35` | Процент тяжёлых участников для штатных банд. |

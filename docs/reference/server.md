@@ -41,8 +41,6 @@ Adds an entity enemy with optional reaction and always_visible flag; hooks, team
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Method page](../classes/actor/functions/AddEnemy.md).
-
 ### AddTarget
 
 `actor:AddTarget(ent)`
@@ -50,8 +48,6 @@ Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 Adds a valid entity target unless already present; requires targets_controller.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Method page](../classes/actor/functions/AddTarget.md).
 
 ### AddTeam
 
@@ -77,8 +73,6 @@ Asks living teammates within 1000 units who have LOS to the caller to react to t
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
-[Method page](../classes/actor/functions/CallForHelp.md).
-
 ### CallStateAction
 
 `actor:CallStateAction(state_name, func_name, ...)`
@@ -86,8 +80,6 @@ Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 Calls a registered callback with this actor and extra arguments; nil state_name uses the current state.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/CallStateAction.md).
 
 ### CheckMoveUpdate
 
@@ -105,13 +97,11 @@ Legacy body-specific schedule API; prefer WalkToPos/StopWalk.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Method page](../classes/actor/functions/ClearSchedule.md).
-
 ### Create
 
 `bgNPC.Actor.Create(npc, npc_type, custom_uid, not_sync_actor_on_client, not_auto_added_to_list)`
 
-Creates and registers an actor; returns the actor or nil for an invalid entity. Prefer bgNPC.Actor.Create(npc, npc_type); Create validates the entity and actor type before invoking the class constructor. Optional arguments: custom_uid, not_sync_actor_on_client, not_auto_added_to_list. Do not bind an entity twice.
+Pass a valid entity and a nonempty registered type ID. Invalid entities and unknown IDs return `nil`; incorrect argument types raise a contract error. The call binds the entity immediately. Normal registry insertion and `BGN_InitActor` are deferred. Use `bgNPC.Actor.Create(npc, npc_type)` for normal integrations and avoid binding the same entity twice.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 
@@ -139,8 +129,6 @@ Updates counts, drops dead/forgotten enemies and assigns the nearest to the body
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Method page](../classes/actor/functions/EnemiesRecalculate.md).
-
 ### EnterVehicle
 
 `actor:EnterVehicle(vehicle, animate)`
@@ -149,17 +137,13 @@ Accepts a valid vehicle entity (chassis); resolves or creates its BGN provider i
 
 Source: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
 
-[Method page](../classes/actor/functions/EnterVehicle.md).
-
 ### ExitVehicle
 
-`actor:ExitVehicle(forced)`
+`actor:ExitVehicle(forced, squeeze)`
 
-Returns true on a completed exit. A blocked exit retains the seat. Recreates the saved NPC/NextBot body.
+Returns `true` after recreating the saved body. Both arguments are optional booleans. `forced` bypasses `ShouldExitVehicle()`. `squeeze` relaxes some clearance checks, as used for arrest extraction, and still requires a valid exit. Failed clearance keeps the actor seated. An invalid or removing provider removes the actor and returns `false`.
 
 Source: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
-
-[Method page](../classes/actor/functions/ExitVehicle.md).
 
 ### Fear
 
@@ -177,8 +161,6 @@ Emits the configured fear voice when allowed.
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
-[Method page](../classes/actor/functions/FearScream.md).
-
 ### FoldWeapon
 
 `actor:FoldWeapon()`
@@ -187,8 +169,6 @@ See the method page for actors that keep their weapon.
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
-[Method page](../classes/actor/functions/FoldWeapon.md).
-
 ### GetActorWeapon
 
 `actor:GetActorWeapon()`
@@ -196,8 +176,6 @@ Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 Returns the assigned weapon class, not a weapon entity. That assignment is not part of the regular client snapshot.
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
-
-[Method page](../classes/actor/functions/GetActorWeapon.md).
 
 ### GetBody
 
@@ -223,8 +201,6 @@ Returns the nearest navigation point around this actor, or nil.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Method page](../classes/actor/functions/GetClosestPointInRadius.md).
-
 ### GetClosestPointToPoint
 
 `actor:GetClosestPointToPoint(pos, radius)`
@@ -232,8 +208,6 @@ Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 Returns a navigation point in radius closest to pos, or nil.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
-
-[Method page](../classes/actor/functions/GetClosestPointToPoint.md).
 
 ### GetDistantPointInRadius
 
@@ -243,8 +217,6 @@ Returns the farthest navigation point around this actor, or nil.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Method page](../classes/actor/functions/GetDistantPointInRadius.md).
-
 ### GetDistantPointToPoint
 
 `actor:GetDistantPointToPoint(pos, radius)`
@@ -252,8 +224,6 @@ Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 Returns a navigation point in radius farthest from pos, or nil.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
-
-[Method page](../classes/actor/functions/GetDistantPointToPoint.md).
 
 ### GetRandomState
 
@@ -263,8 +233,6 @@ Returns a weighted at_random state name or none for empty/zero weights.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/GetRandomState.md).
-
 ### GetReactionForDamage
 
 `actor:GetReactionForDamage(enemy)`
@@ -272,8 +240,6 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 Chooses a damage reaction through the brain or weighted at_damage; wanted actors retreat instead of defense.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/GetReactionForDamage.md).
 
 ### GetReactionForProtect
 
@@ -283,8 +249,6 @@ Chooses at_protect reaction with cooldown and civilian participation checks.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/GetReactionForProtect.md).
-
 ### GetVehicle
 
 `actor:GetVehicle()`
@@ -293,8 +257,6 @@ Returns the chassis or nil. Requires the server vehicle provider; use InVehicle 
 
 Source: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
 
-[Method page](../classes/actor/functions/GetVehicle.md).
-
 ### GetVehicleAI
 
 `actor:GetVehicleAI()`
@@ -302,8 +264,6 @@ Source: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
 Returns the DV controller or nil; requires the server provider.
 
 Source: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
-
-[Method page](../classes/actor/functions/GetVehicleAI.md).
 
 ### GetVehicleGroup
 
@@ -369,8 +329,6 @@ Checks animation completion, respecting loop duration.
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Method page](../classes/actor/functions/IsSequenceFinished.md).
-
 ### IsSequenceLoopFinished
 
 `actor:IsSequenceLoopFinished()`
@@ -379,8 +337,6 @@ Checks the loop deadline; an unlimited active loop is not finished.
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Method page](../classes/actor/functions/IsSequenceLoopFinished.md).
-
 ### IsStateDelay
 
 `actor:IsStateDelay()`
@@ -388,8 +344,6 @@ Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 Checks local state_delay; this deadline is not in the regular client snapshot. Use on the server.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/IsStateDelay.md).
 
 ### IsStayingOut
 
@@ -415,8 +369,6 @@ Consumes the queued animation; returns whether it started processing it.
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Method page](../classes/actor/functions/PlayNextStaticSequence.md).
-
 ### PlayStaticSequence
 
 `actor:PlayStaticSequence(sequence_name, loop, loop_time, action)`
@@ -424,8 +376,6 @@ Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 Returns boolean; loop_time nil or 0 loops indefinitely. Requires a body and supported sequence. An action callback returning true can reject stopping.
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
-
-[Method page](../classes/actor/functions/PlayStaticSequence.md).
 
 ### PoliceFights
 
@@ -445,8 +395,6 @@ Actors with `persistent_weapon` equip their primary firearm on spawn and after l
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
-[Method page](../classes/actor/functions/PrepareWeapon.md).
-
 ### RandomState
 
 `actor:RandomState()`
@@ -455,8 +403,6 @@ Chooses and applies a weighted at_random state unless PreRandomState cancels; re
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/RandomState.md).
-
 ### RecalculationTargets
 
 `actor:RecalculationTargets()`
@@ -464,8 +410,6 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 Removes invalid target entries. This is the implemented name; TargetsRecalculate is not defined.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Method page](../classes/actor/functions/RecalculationTargets.md).
 
 ### Remove
 
@@ -491,8 +435,6 @@ Calls enemy removal hooks, then clears remaining enemy storage.
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Method page](../classes/actor/functions/RemoveAllEnemies.md).
-
 ### RemoveAllTargets
 
 `actor:RemoveAllTargets()`
@@ -500,8 +442,6 @@ Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 Calls target removal hooks, then forcibly clears any remaining targets.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Method page](../classes/actor/functions/RemoveAllTargets.md).
 
 ### RemoveEnemy
 
@@ -511,8 +451,6 @@ Removes by entity or index (index takes priority); hooks can reject removal. Ret
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Method page](../classes/actor/functions/RemoveEnemy.md).
-
 ### RemoveTarget
 
 `actor:RemoveTarget(ent, index)`
@@ -520,8 +458,6 @@ Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 Removes a target by entity or index (index takes priority); returns the remaining count.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Method page](../classes/actor/functions/RemoveTarget.md).
 
 ### ResetSequence
 
@@ -531,8 +467,6 @@ Stops static animation unless the callback rejects it or chains another animatio
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Method page](../classes/actor/functions/ResetSequence.md).
-
 ### ResetStateDelay
 
 `actor:ResetStateDelay()`
@@ -541,8 +475,6 @@ Clears the state-transition deadline.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/ResetStateDelay.md).
-
 ### Say
 
 `actor:Say(say_text, say_time, voice_sound, animation_sequence)`
@@ -550,8 +482,6 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 Broadcasts text (default 5 seconds), optionally emits a sound and plays an animation.
 
 Source: `lua/background_npcs_core/actor/components/sh_speech.lua`.
-
-[Method page](../classes/actor/functions/Say.md).
 
 ### SayReplic
 
@@ -569,8 +499,6 @@ Sets the actor gender string. Regular server sync propagates it.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Method page](../classes/actor/functions/SetGender.md).
-
 ### SetName
 
 `actor:SetName(name)`
@@ -578,8 +506,6 @@ Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 Sets the actor name string; nil leaves it unchanged. Regular server sync propagates it.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Method page](../classes/actor/functions/SetName.md).
 
 ### SetNextSequence
 
@@ -589,8 +515,6 @@ Queues one sequence with loop settings and optional callback.
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Method page](../classes/actor/functions/SetNextSequence.md).
-
 ### SetReaction
 
 `actor:SetReaction(reaction)`
@@ -598,8 +522,6 @@ Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 Stores a reaction string or nil; does not execute it.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/SetReaction.md).
 
 ### SetSchedule
 
@@ -609,8 +531,6 @@ Legacy numeric engine schedule API; NextBots map only supported schedules.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Method page](../classes/actor/functions/SetSchedule.md).
-
 ### SetState
 
 `actor:SetState(state, data, forced)`
@@ -619,8 +539,6 @@ Returns the new {state, data} table or nil when rejected. state=nil means none. 
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/SetState.md).
-
 ### SetStateDelay
 
 `actor:SetStateDelay(time)`
@@ -628,8 +546,6 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 Blocks ordinary state transitions for time seconds from CurTime().
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/SetStateDelay.md).
 
 ### SetTeam
 
@@ -647,8 +563,6 @@ Accepts walk, run, a numeric schedule, or nil (walk).
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Method page](../classes/actor/functions/SetWalkType.md).
-
 ### ShouldExitVehicle
 
 `actor:ShouldExitVehicle()`
@@ -664,8 +578,6 @@ Source: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
 Sets the transition lock; nil/false unlocks.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/StateLock.md).
 
 ### StayOutOfFight
 
@@ -683,8 +595,6 @@ Clears goals, chase and DV detour, then resets walk type.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Method page](../classes/actor/functions/StopWalk.md).
-
 ### SyncFunction
 
 `actor:SyncFunction(name, ply, data)`
@@ -693,7 +603,25 @@ Server-only compatibility sender: bgNPC.Net.Send(name, ply, self.uid, data). Rec
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Method page](../classes/actor/functions/SyncFunction.md).
+<a id="syncfunction-example"></a>
+
+#### State message example
+
+Place this in shared `custom_modules/postload/sh_mytown_state_message.lua`. The client console reports state changes for actors it already knows about.
+
+```lua
+if SERVER then
+    hook.Add('BGN_SetState', 'MyTownStateTime', function(actor, state)
+        actor:SyncFunction('mytown_state_time', nil, { state = state, time = CurTime() })
+    end)
+else
+    bgNPC.Net.Receive('mytown_state_time', function(_, uid, data)
+        local actor = bgNPC.Actors.GetByUid(uid)
+        if not actor then return end
+        print(actor:GetName(), data.state, data.time)
+    end)
+end
+```
 
 ### TakeVehicleDamage
 
@@ -719,8 +647,6 @@ Internal scheduled path-following service; do not add a second update loop.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Method page](../classes/actor/functions/UpdateMovement.md).
-
 ### UpdateStateData
 
 `actor:UpdateStateData(data)`
@@ -728,8 +654,6 @@ Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 Replaces the current state data table; does not merge it.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/UpdateStateData.md).
 
 ### Voice
 
@@ -747,8 +671,6 @@ Emits an explicit sound on the current entity using EmitSound defaults.
 
 Source: `lua/background_npcs_core/actor/components/sh_speech.lua`.
 
-[Method page](../classes/actor/functions/VoiceSay.md).
-
 ### WalkDestinationExists
 
 `actor:WalkDestinationExists()`
@@ -765,8 +687,6 @@ Starts travel to a Vector or node:GetPos(); nil stops. Requires a navigable path
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Method page](../classes/actor/functions/WalkToPos.md).
-
 ### WalkToTarget
 
 `actor:WalkToTarget(target, move_type, path_type)`
@@ -774,8 +694,6 @@ Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 Follows an entity with periodic path rebuilds; nil/invalid target stops.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
-
-[Method page](../classes/actor/functions/WalkToTarget.md).
 
 ### Walking
 
@@ -785,13 +703,11 @@ Reports body movement; body adapters only exist on the server.
 
 Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Method page](../classes/actor/functions/Walking.md).
-
 ## Namespaces and services
 
 | API | Contract / source |
 |---|---|
-| `bgNPC:SpawnActor(npc_type, desiredPosition, enableSpawnEffect, require_hidden, owner)` | Creates an actor; `owner` is optional. When supplied, requires a valid living player (or admin), lets `PlayerSpawnNPC` veto the resolved NPC class before creation, sets creator and emits `PlayerSpawnedNPC` for gamemode counting. Menu/Tool pass their player; automatic population omits it. Without an owner, a medic can spawn only while the type is enabled and below its limit. Check the result before use. Source: `spawner/sv_spawner.lua`. |
+| `bgNPC:SpawnActor(npc_type, desiredPosition, enableSpawnEffect, require_hidden, owner)` | Creates an actor for a registered type at a Vector position when a player is connected. Use `bgNPC.Config.ActorExists` to check external input. A successful call returns the Actor. A refused or failed spawn returns `nil`. The optional flags default to false. `require_hidden` checks the final position before spawn. `owner` is optional. When supplied, requires a valid living player (or admin), lets `PlayerSpawnNPC` veto the resolved NPC class before creation, sets creator and emits `PlayerSpawnedNPC` for gamemode counting. Menu/Tool pass their player; automatic population omits it. Without an owner, a medic can spawn only while the type is enabled and below its limit. Check the result before use. Source: `spawner/sv_spawner.lua`. |
 | `bgNPC.Statistics.AddKill(attacker, actor)` | Adds and synchronizes a kill count. |
 | `bgNPC.Statistics.Reset(attacker)`, `ResetAll()` | Clears and synchronizes statistics. |
 | `bgNPC.Actors.Rebind(actor, npc)` | Internal body replacement; updates registries/references and emits `BGN_ActorEntityChanged`. Use the normal vehicle lifecycle instead of calling directly. |
@@ -802,7 +718,7 @@ Source: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
 `bgNPC.Combat.CanPoliceUseStunstick(officer, suspect)` returns the SERVER baton eligibility from wanted status, kill evidence, that officer's witnessed harm and whether any of the officer's enemies has hit someone from farther than 500 units. `bgNPC.Combat.ResetPoliceThreat(suspect)` clears kill evidence/counters and officer harm records; use only for a completed reset, not initial wanted escalation. `BGN_PostVehicleDamage(actor, attacker, amount)` fires on SERVER after virtual seated health is updated, before death handling.
 
-`bgNPC.Combat.CanWitness(actor, attacker, check_view)` checks a living observer, a valid attacker, distance up to 2500 and LOS to the attacker; actor attackers also require FOV. `check_view = true` requires FOV for any attacker. It returns a visibility boolean and may return the LOS hit entity as its second value. `BGN_ConfirmedDamage(attacker, target, amount)` fires on SERVER after positive actual damage, including seated health, after recording the initiator and evaluating existing-arrest harm limits; initial arrest and witnesses run from this notification. Consensual brawls and ignored attackers are excluded; friend mode keeps its existing player-side reaction override instead of dispatching this notification for player conflicts. `BGN_PostReactionTakeDamage` remains a pre-application reaction hook and does not prove actual damage. See [conflicts](../systems/wanted.md#conflict-memory-and-witnesses).
+`bgNPC.Combat.CanWitness(actor, attacker, check_view)` checks a living observer, a valid attacker, distance up to 2500 and LOS to the attacker; actor attackers also require FOV. `check_view = true` requires FOV for any attacker. It returns a visibility boolean and may return the LOS hit entity as its second value. `BGN_ConfirmedDamage(attacker, target, amount[, fallen])` fires on SERVER after positive actual damage, including seated health, after recording the initiator and evaluating existing-arrest harm limits; initial arrest and witnesses run from this notification. Consensual brawls and ignored attackers are excluded; friend mode keeps its existing player-side reaction override instead of dispatching this notification for player conflicts. `BGN_PostReactionTakeDamage` remains a pre-application reaction hook and does not prove actual damage. See [conflicts](../systems/wanted.md#conflict-memory-and-witnesses).
 
 For [Artagdoll](../systems/medics.md) hits, `target` is the server ragdoll. Only these hits supply a fourth argument `fallen`. Its `actor` retains team information after NPC removal and `fatal` indicates a finishing blow. The body cannot initiate a conflict. The original NPC death event is never replayed.
 

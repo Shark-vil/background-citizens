@@ -41,8 +41,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Страница метода](../classes/actor/functions/AddEnemy.md).
-
 ### AddTarget
 
 `actor:AddTarget(ent)`
@@ -50,8 +48,6 @@ end
 Добавляет валидную цель-сущность без дублей; требуется targets_controller.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Страница метода](../classes/actor/functions/AddTarget.md).
 
 ### AddTeam
 
@@ -77,8 +73,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
-[Страница метода](../classes/actor/functions/CallForHelp.md).
-
 ### CallStateAction
 
 `actor:CallStateAction(state_name, func_name, ...)`
@@ -86,8 +80,6 @@ end
 Вызывает callback с актором и дополнительными аргументами; nil state_name означает текущее состояние.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/CallStateAction.md).
 
 ### CheckMoveUpdate
 
@@ -105,13 +97,11 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Страница метода](../classes/actor/functions/ClearSchedule.md).
-
 ### Create
 
 `bgNPC.Actor.Create(npc, npc_type, custom_uid, not_sync_actor_on_client, not_auto_added_to_list)`
 
-Проверяет сущность и ID типа, затем создаёт актора и регистрирует его; возвращает актор либо nil. Используйте bgNPC.Actor.Create(npc, npc_type). Дополнительные аргументы задают UID и отключают начальную синхронизацию/авторегистрацию. Не привязывайте сущность дважды.
+Передайте действительную сущность и непустой ID зарегистрированного типа. При недействительной сущности или неизвестном ID возвращается `nil`, при неверных типах аргументов — ошибка контракта. Сущность привязывается сразу, а обычная регистрация и `BGN_InitActor` выполняются в отложенной инициализации. Используйте `bgNPC.Actor.Create(npc, npc_type)`. Не привязывайте сущность повторно.
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
 
@@ -139,8 +129,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Страница метода](../classes/actor/functions/EnemiesRecalculate.md).
-
 ### EnterVehicle
 
 `actor:EnterVehicle(vehicle, animate)`
@@ -149,17 +137,13 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
 
-[Страница метода](../classes/actor/functions/EnterVehicle.md).
-
 ### ExitVehicle
 
-`actor:ExitVehicle(forced)`
+`actor:ExitVehicle(forced, squeeze)`
 
-Возвращает true при завершённом выходе. Заблокированный выход сохраняет посадку. Воссоздаёт сохранённое тело NPC/NextBot.
+Возвращает `true` после восстановления сохранённого тела. Оба аргумента — необязательные булевы значения. `forced` пропускает `ShouldExitVehicle()`. `squeeze` смягчает часть проверок свободного места, как при извлечении для ареста, но допустимая точка выхода всё равно нужна. Заблокированный выход оставляет актора в машине. Недействительный или удаляемый провайдер удаляет актора и возвращает `false`.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
-
-[Страница метода](../classes/actor/functions/ExitVehicle.md).
 
 ### Fear
 
@@ -177,8 +161,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
-[Страница метода](../classes/actor/functions/FearScream.md).
-
 ### FoldWeapon
 
 `actor:FoldWeapon()`
@@ -187,8 +169,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
-[Страница метода](../classes/actor/functions/FoldWeapon.md).
-
 ### GetActorWeapon
 
 `actor:GetActorWeapon()`
@@ -196,8 +176,6 @@ end
 Возвращает назначенный класс оружия, а не сущность. Это назначение не передаётся обычным клиентским снимком.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_combat.lua`.
-
-[Страница метода](../classes/actor/functions/GetActorWeapon.md).
 
 ### GetBody
 
@@ -223,8 +201,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Страница метода](../classes/actor/functions/GetClosestPointInRadius.md).
-
 ### GetClosestPointToPoint
 
 `actor:GetClosestPointToPoint(pos, radius)`
@@ -232,8 +208,6 @@ end
 Возвращает ближайшую к pos точку навигации в радиусе либо nil.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
-
-[Страница метода](../classes/actor/functions/GetClosestPointToPoint.md).
 
 ### GetDistantPointInRadius
 
@@ -243,8 +217,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Страница метода](../classes/actor/functions/GetDistantPointInRadius.md).
-
 ### GetDistantPointToPoint
 
 `actor:GetDistantPointToPoint(pos, radius)`
@@ -252,8 +224,6 @@ end
 Возвращает наиболее далёкую от pos точку навигации в радиусе либо nil.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
-
-[Страница метода](../classes/actor/functions/GetDistantPointToPoint.md).
 
 ### GetRandomState
 
@@ -263,8 +233,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/GetRandomState.md).
-
 ### GetReactionForDamage
 
 `actor:GetReactionForDamage(enemy)`
@@ -272,8 +240,6 @@ end
 Выбирает реакцию мозгом либо по весам at_damage; разыскиваемые отступают вместо defense.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/GetReactionForDamage.md).
 
 ### GetReactionForProtect
 
@@ -283,8 +249,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/GetReactionForProtect.md).
-
 ### GetVehicle
 
 `actor:GetVehicle()`
@@ -293,8 +257,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
 
-[Страница метода](../classes/actor/functions/GetVehicle.md).
-
 ### GetVehicleAI
 
 `actor:GetVehicleAI()`
@@ -302,8 +264,6 @@ end
 Возвращает контроллер DV либо nil; требуется серверный провайдер.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
-
-[Страница метода](../classes/actor/functions/GetVehicleAI.md).
 
 ### GetVehicleGroup
 
@@ -369,8 +329,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Страница метода](../classes/actor/functions/IsSequenceFinished.md).
-
 ### IsSequenceLoopFinished
 
 `actor:IsSequenceLoopFinished()`
@@ -379,8 +337,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Страница метода](../classes/actor/functions/IsSequenceLoopFinished.md).
-
 ### IsStateDelay
 
 `actor:IsStateDelay()`
@@ -388,8 +344,6 @@ end
 Проверяет локальный state_delay; этот срок не передаётся обычным клиентским снимком. Используйте на сервере.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/IsStateDelay.md).
 
 ### IsStayingOut
 
@@ -415,8 +369,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Страница метода](../classes/actor/functions/PlayNextStaticSequence.md).
-
 ### PlayStaticSequence
 
 `actor:PlayStaticSequence(sequence_name, loop, loop_time, action)`
@@ -424,8 +376,6 @@ end
 Возвращает boolean; loop_time nil/0 задаёт бесконечный цикл. Требует тело и доступную последовательность. action может вернуть true и запретить остановку.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
-
-[Страница метода](../classes/actor/functions/PlayStaticSequence.md).
 
 ### PoliceFights
 
@@ -445,8 +395,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
-[Страница метода](../classes/actor/functions/PrepareWeapon.md).
-
 ### RandomState
 
 `actor:RandomState()`
@@ -455,8 +403,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/RandomState.md).
-
 ### RecalculationTargets
 
 `actor:RecalculationTargets()`
@@ -464,8 +410,6 @@ end
 Удаляет невалидные цели. Именно это имя реализовано; TargetsRecalculate отсутствует.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Страница метода](../classes/actor/functions/RecalculationTargets.md).
 
 ### Remove
 
@@ -491,8 +435,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Страница метода](../classes/actor/functions/RemoveAllEnemies.md).
-
 ### RemoveAllTargets
 
 `actor:RemoveAllTargets()`
@@ -500,8 +442,6 @@ end
 Вызывает хуки удаления целей, затем принудительно очищает остаток.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Страница метода](../classes/actor/functions/RemoveAllTargets.md).
 
 ### RemoveEnemy
 
@@ -511,8 +451,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Страница метода](../classes/actor/functions/RemoveEnemy.md).
-
 ### RemoveTarget
 
 `actor:RemoveTarget(ent, index)`
@@ -520,8 +458,6 @@ end
 Удаляет цель по сущности либо индексу (индекс приоритетен); возвращает число оставшихся.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Страница метода](../classes/actor/functions/RemoveTarget.md).
 
 ### ResetSequence
 
@@ -531,8 +467,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Страница метода](../classes/actor/functions/ResetSequence.md).
-
 ### ResetStateDelay
 
 `actor:ResetStateDelay()`
@@ -541,8 +475,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/ResetStateDelay.md).
-
 ### Say
 
 `actor:Say(say_text, say_time, voice_sound, animation_sequence)`
@@ -550,8 +482,6 @@ end
 Рассылает текст (по умолчанию 5 с), при необходимости звук и анимацию.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_speech.lua`.
-
-[Страница метода](../classes/actor/functions/Say.md).
 
 ### SayReplic
 
@@ -569,8 +499,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Страница метода](../classes/actor/functions/SetGender.md).
-
 ### SetName
 
 `actor:SetName(name)`
@@ -578,8 +506,6 @@ end
 Меняет имя строкой; nil оставляет прежнее. Обычная серверная синхронизация передаёт имя клиентам.
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Страница метода](../classes/actor/functions/SetName.md).
 
 ### SetNextSequence
 
@@ -589,8 +515,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Страница метода](../classes/actor/functions/SetNextSequence.md).
-
 ### SetReaction
 
 `actor:SetReaction(reaction)`
@@ -598,8 +522,6 @@ end
 Сохраняет строку реакции либо nil; не выполняет реакцию.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/SetReaction.md).
 
 ### SetSchedule
 
@@ -609,8 +531,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Страница метода](../classes/actor/functions/SetSchedule.md).
-
 ### SetState
 
 `actor:SetState(state, data, forced)`
@@ -619,8 +539,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/SetState.md).
-
 ### SetStateDelay
 
 `actor:SetStateDelay(time)`
@@ -628,8 +546,6 @@ end
 Задерживает обычные переходы на time секунд от CurTime().
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/SetStateDelay.md).
 
 ### SetTeam
 
@@ -647,8 +563,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Страница метода](../classes/actor/functions/SetWalkType.md).
-
 ### ShouldExitVehicle
 
 `actor:ShouldExitVehicle()`
@@ -664,8 +578,6 @@ end
 Устанавливает блокировку перехода; nil/false снимает её.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/StateLock.md).
 
 ### StayOutOfFight
 
@@ -683,8 +595,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Страница метода](../classes/actor/functions/StopWalk.md).
-
 ### SyncFunction
 
 `actor:SyncFunction(name, ply, data)`
@@ -693,7 +603,25 @@ end
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Страница метода](../classes/actor/functions/SyncFunction.md).
+<a id="syncfunction-example"></a>
+
+#### Пример передачи состояния
+
+Поместите код в общий файл `custom_modules/postload/sh_mytown_state_message.lua`. Консоль клиента показывает изменения состояний для уже известных ему акторов.
+
+```lua
+if SERVER then
+    hook.Add('BGN_SetState', 'MyTownStateTime', function(actor, state)
+        actor:SyncFunction('mytown_state_time', nil, { state = state, time = CurTime() })
+    end)
+else
+    bgNPC.Net.Receive('mytown_state_time', function(_, uid, data)
+        local actor = bgNPC.Actors.GetByUid(uid)
+        if not actor then return end
+        print(actor:GetName(), data.state, data.time)
+    end)
+end
+```
 
 ### TakeVehicleDamage
 
@@ -719,8 +647,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Страница метода](../classes/actor/functions/UpdateMovement.md).
-
 ### UpdateStateData
 
 `actor:UpdateStateData(data)`
@@ -728,8 +654,6 @@ end
 Заменяет таблицу данных состояния целиком, не объединяет её.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/UpdateStateData.md).
 
 ### Voice
 
@@ -747,8 +671,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_speech.lua`.
 
-[Страница метода](../classes/actor/functions/VoiceSay.md).
-
 ### WalkDestinationExists
 
 `actor:WalkDestinationExists()`
@@ -765,8 +687,6 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Страница метода](../classes/actor/functions/WalkToPos.md).
-
 ### WalkToTarget
 
 `actor:WalkToTarget(target, move_type, path_type)`
@@ -774,8 +694,6 @@ end
 Следует за сущностью с перестроением пути; nil/невалидная цель останавливает.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
-
-[Страница метода](../classes/actor/functions/WalkToTarget.md).
 
 ### Walking
 
@@ -785,13 +703,13 @@ end
 
 Исходник: `lua/background_npcs_core/actor/components/sh_movement.lua`.
 
-[Страница метода](../classes/actor/functions/Walking.md).
+<a id="namespaces-and-services"></a>
 
 ## Пространства имён и сервисы
 
 | API | Контракт / исходник |
 |---|---|
-| `bgNPC:SpawnActor(npc_type, desiredPosition, enableSpawnEffect, require_hidden, owner)` | Создаёт актора; `owner` необязателен. Если передан, нужен допустимый живой игрок (или администратор); `PlayerSpawnNPC` может запретить разрешённый класс NPC до создания, затем задаётся creator и вызывается `PlayerSpawnedNPC` для учёта gamemode. Меню/Tool передают игрока, автоматическая популяция — нет. Без владельца врач создаётся, только если его тип включён и число врачей ниже лимита. Проверяйте результат. Исходник: `spawner/sv_spawner.lua`. |
+| `bgNPC:SpawnActor(npc_type, desiredPosition, enableSpawnEffect, require_hidden, owner)` | Создаёт актора зарегистрированного типа в точке Vector при наличии подключённого игрока. Для входных данных вызывающего проверьте `bgNPC.Config.ActorExists`. Успех возвращает Actor, отказ или неудачное создание — `nil`. Необязательные флаги по умолчанию выключены. `require_hidden` проверяет финальную позицию до спавна. `owner` необязателен. Если передан, нужен допустимый живой игрок (или администратор); `PlayerSpawnNPC` может запретить разрешённый класс NPC до создания, затем задаётся creator и вызывается `PlayerSpawnedNPC` для учёта gamemode. Меню/Tool передают игрока, автоматическая популяция — нет. Без владельца врач создаётся, только если его тип включён и число врачей ниже лимита. Проверяйте результат. Исходник: `spawner/sv_spawner.lua`. |
 | `bgNPC.Statistics.AddKill(attacker, actor)` | Учитывает и синхронизирует убийство. |
 | `bgNPC.Statistics.Reset(attacker)`, `ResetAll()` | Очищает и синхронизирует статистику. |
 | `bgNPC.Actors.Rebind(actor, npc)` | Внутренняя замена тела, реестров и ссылок с BGN_ActorEntityChanged. Используйте штатную посадку/выход. |
@@ -803,7 +721,7 @@ end
 
 `bgNPC.Combat.CanPoliceUseStunstick(officer, suspect)` возвращает SERVER-допустимость станстика по розыску, убийствам, личной памяти полицейского и тому, ранил ли кто-то из его врагов кого-либо с расстояния больше 500 единиц. `bgNPC.Combat.ResetPoliceThreat(suspect)` очищает признаки/счётчики убийств и записи пострадавших; применять для завершённого сброса, не при первоначальном объявлении розыска. `BGN_PostVehicleDamage(actor, attacker, amount)` вызывается на SERVER после изменения виртуального здоровья в машине, до обработки смерти.
 
-`bgNPC.Combat.CanWitness(actor, attacker, check_view)` проверяет живого наблюдателя, допустимого нападающего, дистанцию до 2500 и LOS к нападающему; для нападающего ACTOR также нужен FOV. `check_view = true` требует FOV для любого нападающего. Возвращает логическое значение видимости и может вернуть сущность попадания LOS вторым значением. `BGN_ConfirmedDamage(attacker, target, amount)` вызывается на SERVER после фактического положительного урона, включая здоровье в машине, после записи инициатора и проверки порогов уже идущего ареста; начало ареста и свидетели обрабатывают это уведомление. Добровольная кулачная драка и игнорируемые нападающие исключены; дружелюбный режим сохраняет существующее переопределение реакций в пользу игрока вместо этого уведомления для конфликтов с игроком. `BGN_PostReactionTakeDamage` остаётся хуком реакции до применения урона и не подтверждает фактический урон. См. [конфликты](../systems/wanted.md#conflict-memory-and-witnesses).
+`bgNPC.Combat.CanWitness(actor, attacker, check_view)` проверяет живого наблюдателя, допустимого нападающего, дистанцию до 2500 и LOS к нападающему; для нападающего ACTOR также нужен FOV. `check_view = true` требует FOV для любого нападающего. Возвращает логическое значение видимости и может вернуть сущность попадания LOS вторым значением. `BGN_ConfirmedDamage(attacker, target, amount[, fallen])` вызывается на SERVER после фактического положительного урона, включая здоровье в машине, после записи инициатора и проверки порогов уже идущего ареста; начало ареста и свидетели обрабатывают это уведомление. Добровольная кулачная драка и игнорируемые нападающие исключены; дружелюбный режим сохраняет существующее переопределение реакций в пользу игрока вместо этого уведомления для конфликтов с игроком. `BGN_PostReactionTakeDamage` остаётся хуком реакции до применения урона и не подтверждает фактический урон. См. [конфликты](../systems/wanted.md#conflict-memory-and-witnesses).
 
 При уроне по [Artagdoll](../systems/medics.md) в `target` передаётся серверный регдолл. Только в этом случае есть четвёртый аргумент `fallen`. Поле `actor` хранит сведения о команде после удаления NPC, а `fatal` указывает на добивание. Тело не может начать конфликт. Событие смерти NPC повторно не вызывается.
 

@@ -20,6 +20,10 @@ Start with the symptom that matches what you see. For a configuration question s
 
 Server rows require admin privileges. Use `bgn_test_settings` in the client console for a rights and synchronization check, and share its result with the server operator. If you enabled the preview via `bgn_menu_as_player 1`, run `bgn_menu_as_player 0` to return to your usual view. [Testing and access](systems/testing.md)
 
+<a id="optional-addons"></a>
+
+<a id="empty-seat-or-idle-medic"></a>
+
 ## Missing voices, cars or medics
 
 | Symptom | What to check |

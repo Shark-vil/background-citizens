@@ -11,6 +11,7 @@ Open the address printed in the terminal. Before committing:
 
 ```text
 python -m mkdocs build --strict
+git diff --check
 ```
 
 English pages use `.md`; Russian siblings use `.ru.md`. Link to `.md` paths: the plugin resolves the selected language and falls back to English for missing translations. Preserve existing page paths for external links.

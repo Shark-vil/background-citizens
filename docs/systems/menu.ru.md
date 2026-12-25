@@ -112,21 +112,7 @@
 
 ## Своя страница
 
-Клиентский файл `custom_modules/postload/cl_mytown_menu.lua`:
-
-```lua
-CreateClientConVar('mytown_hints', '1', true, false)
-bgNPC.Menu.AddPage('mytown', {
-    title = { en = 'My town', ru = 'Мой город' },
-    order = 1300,
-    build = function(page)
-        page:Section('Подсказки')
-        page:Toggle('mytown_hints', 'Показывать подсказки')
-    end,
-})
-```
-
-Другие элементы: `page:Slider`, `Choice`, `Button`, `Color`, `Note`. Поиск вызывает построение всех страниц; учитывайте `page.filter` для дорогих операций.
+Храните код дополнения в отдельном аддоне. См. [пример страницы и справочник элементов](../reference/client.md#add-a-settings-page).
 
 ## Уведомления об изменении настроек
 
