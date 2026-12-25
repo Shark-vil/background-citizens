@@ -1,38 +1,24 @@
 # Background NPCs
 
-Populate Garry's Mod maps with civilians, police, bandits and medics. Actors walk, talk, react to danger and use vehicles when Decent Vehicle is installed.
+Populate Garry's Mod maps with civilians, police, bandits and medics. An **actor** is a character managed by Background NPCs. It can walk, talk and react to its surroundings, and can use vehicles when the optional driving integration is available.
 
-Start with [installation and first launch](getting-started.md), then try the [practical examples](examples.md). If nobody spawns, follow [troubleshooting](troubleshooting.md).
+| I want to… | Start here |
+| --- | --- |
+| Install the addon and see my first actors | [Quick start](getting-started.md) |
+| Turn off arrest, change the crowd or restore settings | [Configure the game](tutorials/Change%20basic%20configuration.md) |
+| Fix an empty map, missing sound or a slow game | [Troubleshooting](troubleshooting.md) |
+| Set up a server or prepare a map | [Settings menu](systems/menu.md), [navigation and routes](systems/navigation.md) |
+| Add a new resident or change an existing type | [Create an actor](tutorials/Creating-Custom-NPCs.md), [edit actors](tutorials/Modification-of-Existing-NPCs.md) |
+| Integrate with the addon or contribute | [Architecture](architecture.md), [Actor API](classes/actor/index.md), [build the docs](contributing.md) |
 
-## For addon authors
+## Gameplay systems
 
-Keep changes in a separate addon: [create an actor](tutorials/Creating-Custom-NPCs.md), [edit an existing one](tutorials/Modification-of-Existing-NPCs.md), and consult [configuration options](tutorials/Actor-Config-Settings.md) and the [Actor API](classes/actor/index.md).
+- [Crowd visuals](systems/ghost-crowd.md), [conversations](systems/conversations.md), [voices](systems/voices.md) and [scenic scenes](systems/scenic.md).
+- [Police and wanted levels](systems/wanted.md), [arrest](systems/arrest.md), [gangs](systems/gangs.md) and [medics](systems/medics.md).
+- [Vehicles and taxis](systems/vehicles.md), [navigation](systems/navigation.md) and [actor bodies and brains](systems/brains.md).
 
-## Systems
+## Documentation version
 
-- [Navigation and map routes](systems/navigation.md)
-- [Bodies, brains and combat](systems/brains.md)
-- [Settings menu and extensions](systems/menu.md)
-- [Experimental ghost crowd](systems/ghost-crowd.md)
-- [Testing mode](systems/testing.md)
-- [Conversations and fist fights](systems/conversations.md)
-- [Arrest](systems/arrest.md)
-- [Voices and languages](systems/voices.md)
-- [Scenic scenes](systems/scenic.md)
+This site describes the current Core source with version string **2.7.1-pre.2**, including changes after the tag of the same name. See [version history](history.md) for the release boundary and [Classic and Legacy](migration.md) for the older implementation.
 
-Use the header to switch English / Русский or light / dark theme. These website choices do not change the game settings.
-
-## Project and API
-
-- [Architecture and file layout](architecture.md)
-- [Version history and 2.3.1 baseline](history.md)
-- [Comparison with 1.13 (Classic)](migration.md)
-- [Server methods](reference/server.md)
-- [Client methods](reference/client.md)
-- [Shared methods](reference/shared.md)
-- [Vehicles](systems/vehicles.md)
-- [Gangs](systems/gangs.md)
-- [Medics and bodies](systems/medics.md)
-- [AI documentation rules](ai.md)
-
-- [Wanted levels and offenders](systems/wanted.md)
+Use the language selector in the site header to switch between English and Russian.

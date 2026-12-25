@@ -1,37 +1,23 @@
-# AI entry point: documentation maintenance
+# Maintaining the documentation
 
-Read this page, [architecture](architecture.md), [version history](history.md), and the affected source before editing. Root `AGENTS.md` points here.
+Start with the repository's [AGENTS.md](https://github.com/Shark-vil/background-citizens/blob/dev/AGENTS.md) and [mandatory documentation specification](https://github.com/Shark-vil/background-citizens/blob/dev/SPEC_DOCS.md). This page maps changes in Background NPCs to the pages that own their documentation.
 
-## Source of truth
+## Establish what changed
 
-1. Read `git status`, branch/HEAD, `version.txt` and `bgNPC.VERSION` in `sh_init.lua`. Preserve unrelated work.
-2. Compare release tags and commits through the requested version, then inspect subsequent commits present in the working tree. Separate a tagged release from later branch changes; never label dev behavior as released on Workshop.
-3. Code and load order decide contracts. Plans, old comments, MODLOG and an existing documentation page are evidence to verify, not proof of implementation.
-4. Check function definitions, every caller, realm guards, network receivers and optional-dependency availability. A `sh_` prefix alone is insufficient to classify supported usage.
+1. Check the working tree. Read `version.txt`, `lua/background_npcs_core/sh_init.lua` and [version history](history.md) to identify the source version and release boundary.
+2. Start at the [architecture map](architecture.md). Trace the registration, caller and relevant realm or network handler. For menu instructions, verify the binding and both language files under `resource/localization/`.
+3. Confirm what happens to saved values, existing actors and optional integrations. Keep branch changes distinct from tags and Workshop releases.
 
-## What to update together
+## Update the owning pages
 
-| Change | Documentation affected |
-|---|---|
-| Public signature / return / alias | Realm reference, method page, callers in examples and tutorials; preserve old URLs. |
-| Gameplay / default / command | System page, settings/config guide, troubleshooting when relevant, history. |
-| File layout / loading / event flow | Architecture and this maintenance map. For death dispatch, check [actor lifetime](systems/brains.md), [medics](systems/medics.md) and [regression tests](systems/testing.md). |
-| New page | EN/RU siblings, `mkdocs.yml` navigation + Russian label, index links. |
-| Release boundary | History baseline, architecture version/commit, README and entry pages. |
+| A change affects… | Update… |
+| --- | --- |
+| A setting, command or administrator workflow | Its system or configuration reference and the affected [player procedures](tutorials/Change%20basic%20configuration.md) or [troubleshooting](troubleshooting.md). |
+| Actor configuration | [Actor fields](tutorials/Actor-Config-Settings.md) and the relevant [creation](tutorials/Creating-Custom-NPCs.md) or [editing](tutorials/Modification-of-Existing-NPCs.md) guide. |
+| A GLua signature, hook or compatibility alias | The appropriate [realm reference](reference/shared.md), related examples and the historical URL if it points to obsolete guidance. |
+| Initialization, ownership or lifecycle | [Architecture](architecture.md) and the owning system. Death handling also affects [medics](systems/medics.md), [actor lifecycle](systems/brains.md) and [verification](systems/testing.md). |
+| A release boundary | [History](history.md), the entry pages and the README as applicable. |
 
-Use `reference/server.md`, `client.md`, `shared.md` as the API entry points. Explain authority and client snapshot limits. Record nil/NULL, argument defaults, validation, side effects, hook cancellation and entity replacement when relevant. Keep modern APIs primary and label actual compatibility aliases; do not invent a replacement for a missing method.
+## Preview and validate
 
-## Writing rules
-
-- English: `.md`; Russian sibling: `.ru.md`. Keep both semantically aligned. Signatures and source paths stay literal.
-- Internal site links use `.md` even on Russian pages; i18n resolves the locale. Keep existing filenames/URLs and replace obsolete contents with a migration explanation.
-- Explain a system once and link to it. Keep rules/defaults on the owning page, implementation structure in architecture, historical differences in history.
-- Prefer small tables, runnable minimal examples and precise contracts. Do not add dependencies or runtime code for a documentation task.
-- Never include tokens, private machine paths, temporary bridge instructions presented as installation requirements, or unsupported performance claims.
-- Do not edit generated `site/`. Do not treat ignored planning files as shipped instructions.
-
-## Validation and handoff
-
-Install existing `requirements-docs.txt` if needed, then run `python -m mkdocs build --strict`. Check internal links, anchors, EN/RU navigation, source paths and documented signatures against the code. Review `git diff --check` and the complete diff. A docs-only change does not require launching GMod or running physics fixtures; explicitly say what was not verified.
-
-Update the baseline only after reviewing the covered changes. Commit only the intended documentation/config changes when the user requested a commit. Push or deployment is a separate action; the site's existing workflow deploys master, not every local commit.
+Follow [Building the docs](contributing.md) for locale link conventions and preview commands. Verify both locales, including links and example prerequisites. Record which checks were source-based, rendered or performed in game.
