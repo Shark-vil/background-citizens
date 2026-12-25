@@ -110,6 +110,11 @@ bgNPC.States.Register('medic_revive', 'calm', {
       return
     end
 
+    -- Dispatch owns expiry. Only finish a treatment started before the deadline.
+    if call.deadline and now >= call.deadline then
+      if not data.revive_end or data.revive_retry or now >= data.revive_end + 1 then return end
+    end
+
     if not data.revive_end then
       actor:StopWalk()
       actor:GetBody():StopMoving()

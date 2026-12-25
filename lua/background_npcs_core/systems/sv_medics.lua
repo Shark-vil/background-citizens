@@ -18,6 +18,7 @@ bgNPC.Medics = Medics
 local CORPSE_TIME = 90
 local ARTAGDOLL_ATTACH_TIME = 2
 local DISCOVERY_RADIUS = 1500
+local ROUTE_RETRY_TIME = 10
 local EXIT_DIST_SQR = 700 ^ 2 -- the ambulance stops this close to the body
 local VEHICLE_WAIT = 2 -- the medic enters the spawned ambulance after a short delay
 local STOPPED_EXIT_TIME = 5 -- an ambulance standing this long gets out even far from the body
@@ -179,8 +180,10 @@ hook.Add('BGN_OnKilledActor', 'BGN_Medics_Call', function(actor, attacker)
     -- Keep the original team and gang identity until the first sighting.
     if not Discovered(actor, npc) then undiscovered = actor end
   end
+  local now = CurTime()
   calls[#calls + 1] = {
     artagdoll = active,
+    deadline = active and now + CORPSE_TIME or nil,
     undiscovered = undiscovered,
     death_pos = active and npc:GetPos() or nil,
     pos = npc:GetPos(),
@@ -188,7 +191,7 @@ hook.Add('BGN_OnKilledActor', 'BGN_Medics_Call', function(actor, attacker)
     type = actor:GetType(),
     model = npc:GetModel(),
     skin = npc:GetSkin(),
-    time = CurTime(),
+    time = now,
     hopeless = not active and IsHopeless(npc), -- Artagdoll owns the patient's health after engine death.
   }
 end)
@@ -204,13 +207,13 @@ local function Release(medic)
   if not medic:InVehicle() and not medic:HasState('medic_revive') then medic.eternal = false end
 end
 
--- A timed-out route releases the responder and excludes it from this call's next dispatch.
+-- Give another crew priority, but let a medic retry if the patient can move.
 function Medics.ReleaseResponder(medic, unreachable)
   local call = medic.medic_call
   if call then
     if unreachable then
       call.unreachable = call.unreachable or {}
-      call.unreachable[medic] = true
+      call.unreachable[medic] = call.deadline and CurTime() + ROUTE_RETRY_TIME or math.huge
     end
     if call.medic == medic then
       call.medic, call.partner = call.partner, nil
@@ -360,8 +363,9 @@ function Medics.CanSpawn()
 end
 
 local function IsFree(medic, call)
+  local retry_at = call.unreachable and call.unreachable[medic]
   return medic:IsAlive() and not medic.medic_call and not medic:EqualStateGroup('danger')
-    and not (call.unreachable and call.unreachable[medic])
+    and (not retry_at or CurTime() >= retry_at)
 end
 
 -- The medic and its partner (when free) take the call; the partner only assists
@@ -501,14 +505,53 @@ local function Respond(medic, call)
 end
 
 Medics.PARTNER_PULL_DIST_SQR = PARTNER_PULL_DIST_SQR
+
+-- Only the primary medic's current treatment may run past the NPC deadline.
+-- Allow one dispatch interval for the FSM to complete its final attempt.
+local function FinishingTreatment(call, now)
+  local medic = call.medic
+  if not medic or medic.medic_call ~= call or not medic:IsAlive() or not medic:HasState('medic_revive') then return false end
+  local data = medic:GetStateData()
+  return data.call == call and data.revive_end and not data.revive_retry
+    and not data.returning and now < data.revive_end + 1
+end
+
+-- Artagdoll owns the controller and sound loop. A failed addon callback must
+-- still release the crew and allow BGN's ordinary corpse cleanup to run.
+local function ArtagdollCallback(owner, method, ...)
+  if not owner or not owner[method] then return end
+  local ok, err = pcall(owner[method], owner, ...)
+  if not ok then ErrorNoHalt('[Background NPCs] Artagdoll ' .. method .. ': ' .. tostring(err) .. '\n') end
+end
+
+local function EndCasualty(rag)
+  local body = ActiveRagdoll.Get(rag)
+  ArtagdollCallback(DMS_Health, 'Die', rag)
+  -- Fall back to the addon's teardown if Die was missing or only ran partially.
+  if body and IsValid(body.controller) then ArtagdollCallback(body, 'Destroy') end
+  local sound = SoundManager and SoundManager.ActiveSounds and SoundManager.ActiveSounds[rag]
+  if sound and not sound.FadingOut then ArtagdollCallback(SoundManager, 'Stop', rag, 0) end
+end
+
+local function ExpireCall(call, status, now)
+  if not call.deadline then return call.time + CORPSE_TIME < now end
+  if now < call.deadline then return false end
+  if status == 'alive' then
+    if FinishingTreatment(call, now) then return false end
+    EndCasualty(call.ragdoll)
+  end
+  return true
+end
+
 timer.Create('BGN_MedicsDispatch', 1, 0, function()
   local now = CurTime()
   for i = #calls, 1, -1 do
     local call = calls[i]
     local status = call.artagdoll and not call.done and Medics.ArtagdollStatus(call)
     local medic = call.medic
+    local expired = ExpireCall(call, status, now)
     -- Remember the report even if danger temporarily prevents dispatch.
-    if call.undiscovered and status == 'alive' and Discovered(call.undiscovered, call.ragdoll) then
+    if not expired and call.undiscovered and status == 'alive' and Discovered(call.undiscovered, call.ragdoll) then
       call.undiscovered = nil
     end
     -- An assigned crew can still examine the body and announce the verdict.
@@ -517,7 +560,7 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
       call.gone = true
     end
     local body_removed = call.ragdoll ~= nil and not IsValid(call.ragdoll)
-    if call.done or call.gone or body_removed or call.time + CORPSE_TIME < now then
+    if call.done or call.gone or body_removed or expired then
       call.closed = true
       table.remove(calls, i)
       if medic and medic.medic_call == call then Release(medic) end

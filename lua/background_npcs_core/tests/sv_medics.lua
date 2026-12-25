@@ -316,6 +316,112 @@ bgNPC.Test.Add('medics.artagdoll_late_discovery', function(check)
   end
 end)
 
+-- Run the real corpse and dispatch timers independently against one NPC body.
+local function Casualty(cleanup)
+  local w = World()
+  w.enabled, w.now = true, 100
+  w.CurTime = function() return w.now end
+  w.timer.Create = function(_, _, _, fn) w.cleanup = fn end
+  local get_cvar = w.GetConVar
+  w.GetConVar = function(name)
+    if name == 'bgn_corpse_cleanup' then return {GetBool = function() return cleanup end} end
+    if name == 'bgn_corpse_cleanup_time' then return {GetFloat = function() return 60 end} end
+    return get_cvar(name)
+  end
+  w.bgNPC.Util.FadeRemove = function(ent) w.faded = ent end
+  setfenv(assert(CompileFile('background_npcs_core/systems/sv_corpses.lua')), w)()
+  local patient = w.Actor({police = true, residents = true})
+  function patient.npc:SetShouldServerRagdoll() end
+  local rag = {valid = true, GetPos = function() return Vector(40, 0, 0) end}
+  local body = {health = {currentHP = 54}, controller = {valid = true}}
+  w.ActiveRagdoll = {Get = function() return body end}
+  w.DMS_Health = {Die = function(_, ent)
+    w.killed = ent
+    body.health.dead = true
+    body.controller.valid = false
+  end}
+  w.SoundManager = {ActiveSounds = {[rag] = {}}, Stop = function(_, ent) w.stopped = ent end}
+  w.hooks['BGN_OnKilledActor:BGN_Corpses'](patient)
+  w.Kill(patient)
+  table.remove(w.bgNPC.Actors.GetAll(), 1) -- the dead officer leaves the live registry
+  w.hooks['CreateEntityRagdoll:BGN_Corpses'](patient.npc, rag)
+  w.hooks['CreateEntityRagdoll:BGN_Medics_Ragdoll'](patient.npc, rag)
+  return w, w.bgNPC.Medics.calls[1], rag, body
+end
+
+bgNPC.Test.Add('medics.artagdoll_unseen_deadline_and_cleanup', function(check)
+  for _, cleanup in ipairs({true, false}) do
+    local w, call, rag = Casualty(cleanup)
+    w.now = 189
+    w.dispatch()
+    w.cleanup()
+    check(not w.faded and not w.killed and not call.closed, 'cleanup waits for an unseen living patient')
+    w.now = 190
+    w.dispatch()
+    check(call.closed and w.killed == rag and w.stopped == rag, 'timeout ends the patient and any lingering sound')
+    w.cleanup()
+    check((w.faded == rag) == cleanup, 'only enabled cleanup fades the expired body')
+  end
+  local w, call, rag, body = Casualty(true)
+  body.health.dead = true
+  w.now = 120
+  w.dispatch()
+  w.cleanup()
+  check(call.closed and not w.faded and not w.killed, 'natural death preserves the cleanup delay')
+  w.now = 161
+  w.cleanup()
+  check(w.faded == rag, 'natural death also releases the correct body')
+end)
+
+bgNPC.Test.Add('medics.artagdoll_treatment_grace', function(check)
+  local w, call, rag = Casualty(true)
+  local medic = w.Actor({medics = true, residents = true})
+  local data = {call = call, revive_end = 194}
+  function medic:HasState(state) return state == 'medic_revive' end
+  function medic:GetStateData() return data end
+  function medic:EqualStateGroup() return false end
+  call.undiscovered = nil
+  call.medic, medic.medic_call = medic, call
+  w.now = 190
+  w.dispatch()
+  check(not call.closed and not w.killed, 'a treatment begun at 88 seconds may finish')
+  w.now = 195
+  w.dispatch()
+  check(call.closed and not medic.medic_call and w.killed == rag, 'a stalled treatment cannot keep the patient alive')
+end)
+
+bgNPC.Test.Add('medics.artagdoll_deadline_fallback', function(check)
+  local w, call, rag, body = Casualty(true)
+  function w.DMS_Health:Die() error('interrupted death') end
+  function body:Destroy() self.controller.valid = false end
+  w.ErrorNoHalt = function(message) w.failure = message end
+  w.now = 191
+  w.dispatch()
+  w.cleanup()
+  check(w.failure and not body.controller.valid and w.stopped == rag, 'report failed death and stop the active controller and sound')
+  check(call.closed and w.faded == rag, 'an addon failure cannot block cleanup')
+end)
+
+bgNPC.Test.Add('medics.artagdoll_temporary_route_exclusion', function(check)
+  local w, call = Casualty(true)
+  local medic = w.Actor({medics = true, residents = true})
+  function medic:GetPos() return self.npc:GetPos() end
+  function medic:EqualStateGroup() return false end
+  function medic:HasState() return false end
+  w.bgNPC.Actors.GetByType = function() return {medic} end
+  w.bgNPC.Actors.Count = function() return 1 end
+  w.bgNPC.Config.GetTypeLimit = function() return 1 end
+  w.dispatch()
+  check(call.medic == medic, 'a nearby medic takes the call')
+  w.now = 140
+  w.bgNPC.Medics.ReleaseResponder(medic, true)
+  w.dispatch()
+  check(not call.medic, 'a timed-out responder yields to other crews')
+  w.now = 150
+  w.dispatch()
+  check(call.medic == medic, 'the same responder can retry after ten seconds')
+end)
+
 bgNPC.Test.Add('medics.artagdoll_npc_verdict', function(check)
   local w = World()
   local victim = w.Actor({residents = true})
