@@ -42,6 +42,14 @@ local function CaptureBody(actor)
     bot_clip = npc.IsBGNNextBot and npc.clip or nil,
   }
 
+  -- The teleport timer restores only the original entity. Keep other owners' visibility settings.
+  if npc.bgn_teleport_hidden then
+    local effects = tonumber(saved.keyvalues.effects)
+    if effects then
+      saved.keyvalues.effects = bit.band(effects, bit.bnot(EF_NODRAW))
+    end
+  end
+
   for _, group in ipairs(npc:GetBodyGroups()) do
     saved.bodygroups[group.id] = npc:GetBodygroup(group.id)
   end

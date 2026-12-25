@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Boarding during a teleport no longer leaves the actor hidden after dismounting.
+
 A deployed [Rhino](systems/wanted.md) pursues threats its crew recognizes, including attackers without wanted status.
 
 Entering a vehicle during a [second arrest attempt](systems/arrest.md#second-chance) resumes pursuit. Combine soldiers keep their weapons when a ceasefire clears their enemies.

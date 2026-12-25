@@ -1054,7 +1054,7 @@ ceasefire.execute('''
 # Vehicle lifecycle: a stable logical actor replaces its physical body at the seat boundary.
 vehicles = realm(True)
 vehicles.execute('''
-    bgNPC.Actor={}; bgNPC.Assert={Arg=function() end}
+    bgNPC.Actor={Helpers={}}; bgNPC.Assert={Arg=function() end}
     bgNPC.Combat.ResolveVehicleAttacker=function(e) return e end
     bgNPC.Combat.IsAttacker=function(e) return e~=nil and e.valid~=false end
     bgNPC.Table.FindWhere=function(t,f) for k,v in ipairs(t) do if f(k,v) then return k,v end end return -1 end
@@ -1100,8 +1100,10 @@ vehicles.execute('''
         function e:GetMaterial() return '' end
         function e:GetCollisionGroup() return 5 end
         function e:GetBodyGroups() return {} end
-        function e:GetKeyValues() return {} end
-        function e:SetKeyValue() end
+        function e:GetKeyValues() return {effects=self.effects} end
+        function e:SetKeyValue(key,value)
+            if key=='effects' then self.effects=tonumber(value) end
+        end
         function e:GetModel() return self.model end
         function e:SetModel(v) self.model=v end
         function e:Health() return self.hp end
@@ -1208,6 +1210,11 @@ vehicles.execute('''
     b.enemies={old}; b.targets={old}; b.enemies_always_visible={old}; b.walkTarget=old
     a:EnterVehicle(p.car); b:EnterVehicle(p.car)
     assert(timers.bgn_actor_enter_vehicle_1 and timers.bgn_actor_enter_vehicle_2,'boarding timers are per actor')
+    -- Only the driver teleports while the boarding timers are pending.
+    EF_NODRAW,EF_NOSHADOW=32,16
+    old.bgn_teleport_hidden=true
+    old.effects=bit.bor(EF_NODRAW,EF_NOSHADOW)
+    b.npc.effects=old.effects
     timers.bgn_actor_enter_vehicle_1(); timers.bgn_actor_enter_vehicle_2()
     assert(a:InVehicle() and b:InVehicle() and not old.valid)
     assert(bgNPC.Actors.Count()==2 and bgNPC.Actors.GetByUid(a.uid)==a)
@@ -1219,6 +1226,8 @@ vehicles.execute('''
     assert(b:ExitVehicle(true) and b.npc~=visual and b.npc.class=='npc_citizen')
     assert(b.npc.hp==37 and b.npc.weapon.clip1==7 and not b:InVehicle())
     assert(a:ExitVehicle(true) and bgNPC.Actors.GetByUid(a.uid)==a and bgNPC.Actors.Count()==2)
+    assert(a.npc.effects==EF_NOSHADOW,'the teleport timer cannot restore a replacement body')
+    assert(b.npc.effects==old.effects,'boarding preserves visibility owned by other addons')
     a:EnterVehicle(p.car); timers.bgn_actor_enter_vehicle_1()
     p.car.valid=false; assert(not a:ExitVehicle(true) and a.is_removed and bgNPC.Actors.Count()==1,
         'vehicle removal never resurrects a physical body')
