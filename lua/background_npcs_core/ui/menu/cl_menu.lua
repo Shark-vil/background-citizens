@@ -328,21 +328,32 @@ function Menu.Button(parent, text, style, on_click)
   return button
 end
 
--- Modal card over the window. build(card) fills it; returns the card. Esc / a click outside closes it.
-function Menu.Dialog(width, build)
+-- build(card) fills the modal card. Standalone cards own their input and dismissal.
+function Menu.Dialog(width, build, standalone)
   local frame = Menu.frame
-  if not IsValid(frame) then return end
+  if not standalone and not IsValid(frame) then return end
   local s = Menu.Scale()
-  local overlay = frame:Add('DPanel')
-  overlay:SetSize(frame:GetSize())
+  local overlay
+  if standalone then
+    CreateFonts()
+    Menu.ApplyTheme(true)
+    overlay = vgui.Create('EditablePanel')
+    overlay:SetSize(ScrW(), ScrH())
+    overlay:MakePopup()
+    Menu.Sound('open')
+  else
+    overlay = frame:Add('DPanel')
+    overlay:SetSize(frame:GetSize())
+    overlay.OnMousePressed = function(self) self:Remove() end
+    frame.dialog = overlay
+  end
   overlay:SetAlpha(0)
   overlay:AlphaTo(255, 0.12)
   overlay.Paint = function(self, w, h) draw.RoundedBox(math.Round(10 * s), 0, 0, w, h, C.overlay) end
-  overlay.OnMousePressed = function(self) self:Remove() end
-  frame.dialog = overlay
   local pad = math.Round(24 * s)
   local card = overlay:Add('DPanel')
-  card:SetWide(math.Round(width * s))
+  local card_width = math.Round(width * s)
+  card:SetWide(standalone and math.min(card_width, ScrW()) or card_width)
   card:DockPadding(pad, pad, pad, pad)
   card.Paint = function(self, w, h)
     draw.RoundedBox(math.Round(10 * s), 0, 0, w, h, C.border)

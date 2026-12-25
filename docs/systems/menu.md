@@ -4,6 +4,9 @@ Open it with the console command `bgn_menu [page]`, the **Background NPCs** icon
 or **Spawn menu → Options → Background NPCs → New settings menu → Open the new settings menu**.
 For common actions and defaults, see [Configure the game](../tutorials/Change%20basic%20configuration.md) and the [settings reference](../reference/settings.md).
 
+After a map loads, the update video prompt waits for any open setup wizard or settings window to close. **Watch video** opens YouTube. Either button, or Esc, dismisses the prompt for this video across maps and servers on this client.
+To test the prompt again, run `bgn_update_video_reset` in the client console and reload the map.
+
 The window scales with the screen height and width (designed at 960 px of height, so 1080p is 1.125x; the narrower side wins, so it fits 4:3 and small screens, minimum 0.75x), has a light and a dark theme
 (`bgn_menu_dark`, also the sun / moon button) and soft interface sounds (`bgn_menu_sounds`).
 Texts follow the game language (English and Russian), or the one chosen in **My settings → Settings window**

@@ -1,5 +1,75 @@
 ﻿local Menu = bgNPC.Menu
 local Parse = Menu.ParseWorkshop
+
+bgNPC.Test.Add('menu.update_video_prompt', function(check)
+  local script = assert(CompileFile('background_npcs_core/ui/menu/cl_menu_update_video.lua'))
+  local expected_url = 'https://youtu.be/_BTR0MRAtfE'
+  for answer = 1, 3 do
+    local callbacks, scheduled = {}, nil
+    local commands = {}
+    local saved, opened, buttons
+    local wizard = {OnRemove = function(self) self.original_removed = true end}
+    local menu = {wizard = wizard, Text = function(key) return key end, Paragraph = function() end}
+    menu.DialogButtons = function(_, definitions) buttons = definitions end
+    menu.Dialog = function(_, build, standalone)
+      check(standalone, 'the prompt opens without the settings window')
+      local card = {}
+      card.Close = function() card.removed = true end
+      build(card)
+      return card
+    end
+
+    local world = setmetatable({
+      bgNPC = {Menu = menu},
+      IsValid = function(panel) return panel ~= nil and not panel.removed end,
+      hook = {Add = function(event, _, callback) callbacks[event] = callback end},
+      concommand = {Add = function(name, callback) commands[name] = callback end},
+      timer = {Simple = function(_, callback) scheduled = callback end},
+      util = {CRC = function(url)
+        check(url == expected_url, 'persistence is keyed to the video')
+        return 'video'
+      end},
+      cookie = {
+        GetString = function(key) return saved and saved[key] end,
+        Set = function(key, value) saved = {[key] = value} end,
+      },
+      gui = {OpenURL = function(url)
+        check(saved ~= nil, 'the answer is recorded before opening YouTube')
+        opened = url
+      end},
+    }, {__index = _G})
+
+    setfenv(script, world)()
+    callbacks.InitPostEntity()
+    scheduled()
+    check(buttons == nil, 'setup keeps focus')
+    wizard:OnRemove()
+    wizard.removed = true
+    scheduled()
+    check(wizard.original_removed and buttons ~= nil, 'the prompt opens after setup cleanup')
+    if answer == 3 then
+      check(callbacks.OnPauseMenuShow() == false, 'Escape dismisses the prompt')
+    else
+      buttons[answer][3]()
+    end
+    check(saved ~= nil, 'the answer is persisted')
+    check(opened == (answer == 2 and expected_url or nil), 'only Watch video opens the requested link')
+
+    buttons = nil
+    menu.update_video_dialog = nil
+    setfenv(script, world)()
+    callbacks.InitPostEntity()
+    scheduled()
+    check(buttons == nil, 'the prompt stays dismissed on the next map')
+
+    commands.bgn_update_video_reset()
+    check(buttons == nil, 'reset leaves the prompt closed until map load')
+    callbacks.InitPostEntity()
+    scheduled()
+    check(buttons ~= nil, 'the prompt returns after reset on the next map')
+  end
+end)
+
 bgNPC.Test.Add('menu.workshop_parse', function(check)
   local html = '<div id="sharedfile_42" class="x"><img class="workshopItemPreviewImage " src="https://a/b.jpg?x=1&amp;y=2">' .. 'SharedFileBindMouseHover( "sharedfile_42", true, {"id":"42","title":"Mod","description":"Text {x}"} );' .. '<a href="?appid=4000&amp;p=2">2</a><a href="?appid=4000&amp;p=11">11</a><a href="?numperpage=30">'
   local items, pages = Parse(html)
