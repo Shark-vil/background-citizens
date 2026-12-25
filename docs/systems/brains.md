@@ -163,6 +163,8 @@ This applies to both HL2 NPC and NextBot bodies. Custom map seats use `sit_to_ch
 
 Both bodies reserve custom seats before approach and release only their own reservations. Only the middle
 chair pose loops. Leaving restores motion on the original chair physics object if it was movable.
+Chair cleanup restores collision and NextBot locomotion on the original body if it still exists.
+A replacement body keeps its own settings.
 
 Police shoves require a living player on foot within 50 units, frontal contact, clear sight and successful
 animation playback. Calm officers warn twice. Arrest, a fire hold or a siege suppresses the shove.

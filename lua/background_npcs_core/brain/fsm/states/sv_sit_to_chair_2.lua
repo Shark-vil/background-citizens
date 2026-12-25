@@ -7,7 +7,7 @@
   update = function(actor, state, data)
     local npc = actor:GetNPC()
     local seat = data.seat
-    if seat:GetSitting() ~= npc or (not data.isSit and data.delay < CurTime()) then
+    if actor:InVehicle() or seat:GetSitting() ~= npc or (not data.isSit and data.delay < CurTime()) then
       data.isStand = true
       actor:SetState('walk')
       return
@@ -26,27 +26,20 @@
     actor:GetBody():StopMoving()
     data.isSit = true
     data.old_pos = npc:GetPos()
-    -- NextBot physics would push the seated body up onto the bench.
     npc:SetCollisionGroup(COLLISION_GROUP_WORLD)
-    if npc.loco then
-      data.oldSolidMask, data.oldGravity = npc:GetSolidMask(), npc.loco:GetGravity()
-      npc:SetSolidMask(0)
-      npc.loco:SetGravity(0)
-    end
+    data.oldSolidMask, data.oldGravity = bgNPC.Seating.SuspendLocomotion(npc)
 
     npc:SetPos(seat:GetPos())
     npc:SetAngles(seat:GetAngles())
     bgNPC.Seating.Play(actor, data)
   end,
   stop = function(actor, state, data)
-    local npc = actor:GetNPC()
+    -- Active reservations from before a Lua refresh may not have an owner snapshot.
+    local npc = data.occupant and data.occupant.npc or actor:GetNPC()
     bgNPC.Seating.ReleaseCustom(npc, data.seat)
-    if not IsValid(npc) or not data.isSit then return end
+    if not IsValid(npc) or not data.isSit or (not data.occupant and actor:InVehicle()) then return end
     npc:SetCollisionGroup(data.oldCollisionGroup)
-    if data.oldSolidMask then
-      npc:SetSolidMask(data.oldSolidMask)
-      npc.loco:SetGravity(data.oldGravity)
-    end
+    bgNPC.Seating.RestoreLocomotion(npc, data.oldSolidMask, data.oldGravity)
 
     if data.isStandAnimation then
       npc:SetPos(data.seat:GetStartSittingPos())

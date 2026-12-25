@@ -39,6 +39,7 @@ bgNPC.States.Register('sit_to_chair', 'calm', {
     chair.occupied = true
     return state, {
       chair = chair,
+      occupant = {npc = npc},
       chairDataId = chairId,
       delay = CurTime() + math.random(10, 30),
       isSit = false,
@@ -53,7 +54,8 @@ bgNPC.States.Register('sit_to_chair', 'calm', {
   update = function(actor, state, data)
     local npc = actor:GetNPC()
     local chair = data.chair
-    if not IsValid(chair) or (not data.isSit and data.delay < CurTime()) then
+    if actor:InVehicle() or (data.occupant and data.occupant.npc ~= npc)
+      or not IsValid(chair) or (not data.isSit and data.delay < CurTime()) then
       data.isStand = true
       actor:SetState('walk')
       return
@@ -69,25 +71,18 @@ bgNPC.States.Register('sit_to_chair', 'calm', {
     if npc:GetPos():DistToSqr(chair:GetPos()) > 3600 then return end
     actor:WalkToPos(nil)
     actor:GetBody():StopMoving()
-    if npc.loco then
-      data.oldSolidMask, data.oldGravity = npc:GetSolidMask(), npc.loco:GetGravity()
-      npc:SetSolidMask(0)
-      npc.loco:SetGravity(0)
-    end
+    data.oldSolidMask, data.oldGravity = bgNPC.Seating.SuspendLocomotion(npc)
 
     data.isSit = true
     data.detach = bgNPC.Seating.PlaceOnChair(npc, chair, bgNPC.cfg.sit_chairs[data.chairDataId])
     bgNPC.Seating.Play(actor, data)
   end,
   stop = function(actor, state, data)
-    local npc = actor:GetNPC()
-    if IsValid(npc) then
+    local npc = data.occupant and data.occupant.npc or actor:GetNPC()
+    if IsValid(npc) and (data.occupant or not actor:InVehicle()) then
       npc:RemoveCallOnRemove('BGN_Chair')
       npc:SetParent(nil)
-      if data.oldSolidMask then
-        npc:SetSolidMask(data.oldSolidMask)
-        npc.loco:SetGravity(data.oldGravity)
-      end
+      bgNPC.Seating.RestoreLocomotion(npc, data.oldSolidMask, data.oldGravity)
 
       local yaw = IsValid(data.chair) and data.chair:GetAngles().y or 0
       npc:SetAngles(Angle(0, yaw, 0))

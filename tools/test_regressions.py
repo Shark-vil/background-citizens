@@ -168,6 +168,7 @@ def luajit_source(path):
             '  for ply, allies in pairs(alliances) do',
         ],
         'systems/sv_police_cover.lua': ['  for _, officer in ipairs(Actors.GetInRadius(origin, 1200)) do'],
+        'brain/fsm/states/sv_sit_to_chair.lua': ['  for _, ent in ipairs(entities) do'],
         'spawner/sv_actor_remover.lua': ['  for i = 1, actors_count do', '  while true do'],
         'spawner/sv_spawner.lua': ['  for i = 1, points_count do'],
         'actor/events/sv_enemy_events.lua': ['  for i = 1, #actors do'],
@@ -2663,6 +2664,7 @@ audit.execute("""
     function vec:Normalize() self:Div(math.sqrt(self:LengthSqr())) end
     function vec:Cross(b) return Vector(self.y*b.z-self.z*b.y,self.z*b.x-self.x*b.z,self.x*b.y-self.y*b.x) end
     CAP_DUCK=1 CAP_MOVE_SHOOT=2 CAP_USE=4 CAP_TURN_HEAD=8 CAP_SQUAD=16 CAP_AIM_GUN=32
+    COLLISION_GROUP_WORLD=20 COLLISION_GROUP_NPC=9 COLLISION_GROUP_IN_VEHICLE=10 MASK_NPCSOLID=1
     D_HT=1 D_NU=2 D_FR=3 D_LI=4
     function vec.__mul(v,n) return Vector(v.x*n,v.y*n,v.z*n) end
     function vec.__sub(a,b) return Vector(a.x-b.x,a.y-b.y,a.z-b.z) end
@@ -2675,7 +2677,7 @@ audit.execute("""
 load(audit, 'core/sh_util.lua', 'core/sh_class.lua', 'actor/body/sv_body.lua', 'actor/body/sv_nextbot_body.lua',
      'tests/sv_death_lifecycle.lua', 'tests/sv_medics.lua', 'tests/sv_spawn_danger.lua',
      'tests/sv_theft.lua', 'tests/sv_pursuit.lua', 'tests/sv_n2money_drop.lua',
-     'tests/sv_conflicts.lua', 'tests/sv_team_damage.lua')
+     'tests/sv_conflicts.lua', 'tests/sv_team_damage.lua', 'config/states/sh_sit_chair.lua', 'tests/sv_seating.lua')
 audit.execute("""
     local failed=0
     for name, test in SortedPairs(tests) do

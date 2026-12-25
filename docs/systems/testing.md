@@ -4,7 +4,7 @@
 
 Install Python with `lupa`, then run `python tools/test_core_audit.py` and `python tools/test_regressions.py` from the repository root. The first runs isolated cases from `lua/background_npcs_core/tests/sv_engineering_audit.lua`, including [previous audit](../core-audit.md) contracts, rebind during a send burst, weather and mixed weapon bases. The runner's `--baseline` refers to historical `cde2f701`.
 
-The regression script also runs the server tests for death and vehicle transitions, medic dispatch and reloads, spawn danger, theft, nMoney2, pursuit, conflicts and team damage. It uses LuaJIT with isolated engine stubs and translates selected GLua `continue` loops. These tests cannot verify engine hook timing or physics.
+The regression script also runs the server tests for death and vehicle transitions, medic dispatch and reloads, spawn danger, theft, nMoney2, pursuit, conflicts, team damage and seating. It uses LuaJIT with isolated engine stubs and translates selected GLua `continue` loops. These tests cannot verify engine hook timing or physics.
 
 For native tests load a clean Sandbox map with the checkout as the only BGN installation. Run `bgn_selftest` as superadmin or server console and `bgn_selftest_cl` in the client console. Both print totals. For an optional SERVER fixture, copy just the named file into the test installation's `garrysmod/lua/` and run e.g. `lua_openscript dv_stage1.lua` in single-player. Use `lua_openscript_cl` for CLIENT fixtures. Read map and port checks first. Remove your copy afterwards.
 

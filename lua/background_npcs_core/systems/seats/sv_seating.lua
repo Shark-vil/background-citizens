@@ -17,12 +17,33 @@ function Seating.ReserveCustom(npc)
   seat:SetSitting(npc)
   return {
     seat = seat,
+    -- Actor rebinding remaps direct entity fields in state data. The reservation owns this body.
+    occupant = {npc = npc},
     delay = CurTime() + math.random(10, 30),
     isSit = false,
     isMove = false,
     isStand = false,
     oldCollisionGroup = npc:GetCollisionGroup()
   }
+end
+
+local function CanSetLocomotion(npc)
+  return IsValid(npc) and npc.loco and isfunction(npc.SetSolidMask) and isfunction(npc.loco.SetGravity)
+end
+
+-- NextBot physics can move the body out of the seated pose.
+function Seating.SuspendLocomotion(npc)
+  if not CanSetLocomotion(npc) or not isfunction(npc.GetSolidMask) or not isfunction(npc.loco.GetGravity) then return end
+  local mask, gravity = npc:GetSolidMask(), npc.loco:GetGravity()
+  npc:SetSolidMask(0)
+  npc.loco:SetGravity(0)
+  return mask, gravity
+end
+
+function Seating.RestoreLocomotion(npc, mask, gravity)
+  if mask == nil or gravity == nil or not CanSetLocomotion(npc) then return end
+  npc:SetSolidMask(mask)
+  npc.loco:SetGravity(gravity)
 end
 
 function Seating.ReleaseCustom(npc, seat)
