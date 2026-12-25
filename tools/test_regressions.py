@@ -162,6 +162,15 @@ def translate_continue(source, loop):
 def luajit_source(path):
     source = (ROOT / path).read_text(encoding='utf-8-sig')
     loops = {
+        'systems/sv_conflict_allies.lua': [
+            '  for _, actor in ipairs(Actors.GetInRadius(ply:GetPos(), 2500)) do',
+            '    for i = #actors, 1, -1 do', '      for _, threat in ipairs(threats) do',
+            '  for ply, allies in pairs(alliances) do',
+        ],
+        'systems/sv_police_cover.lua': ['  for _, officer in ipairs(Actors.GetInRadius(origin, 1200)) do'],
+        'spawner/sv_actor_remover.lua': ['  for i = 1, actors_count do', '  while true do'],
+        'spawner/sv_spawner.lua': ['  for i = 1, points_count do'],
+        'actor/events/sv_enemy_events.lua': ['  for i = 1, #actors do'],
         'spawner/sv_dv_remover.lua': ['  for i = count, 1, -1 do'],
         'nav/io/sv_map_save.lua': ['  for key, path in SortedPairs(Paths(game.GetMap())) do'],
         'modules/dv/sv_vehicle_traffic.lua': ['  for _, other in ipairs(ents.FindInSphere(center, car:BoundingRadius() + 16)) do'],
@@ -385,11 +394,8 @@ recycle.execute('''
     bgNPC.Actors.GetAll=function() return {actor} end
     removed=0
 ''')
-# LuaJIT supports goto; translate only GLua's continue in this actor loop for execution outside GMod.
-recycle_source = (ROOT / 'spawner/sv_actor_remover.lua').read_text(encoding='utf-8-sig')
+recycle_source = luajit_source('spawner/sv_actor_remover.lua')
 recycle_source = recycle_source.split("bgNPC.Tasks.Add('bgn_actors_remover_process'",1)[0]
-recycle_source = recycle_source.replace('continue', 'goto next_actor').replace(
-    '\n    end\n  end\nend\n', '\n    end\n    ::next_actor::\n  end\nend\n')
 recycle.execute(spawn_source.split('local function IsNotBlockSpawnPosition', 1)[0])
 recycle.execute('bgNPC.IsPointHiddenFrom=function(ply) return ply.blocked end')
 recycle.execute(recycle_source + '\ncan_recycle=CanRecycle; run_recycle=run_remover_process_async')
@@ -1262,7 +1268,6 @@ vehicles.execute('''
     end
     near_player={valid=true,pos=Vector(),Health=function() return 100 end,Alive=function() return true end,GetPos=function(self) return self.pos end}
     near_player.GetClass=function() return "player" end
-    function near_player:Alive() return true end
     function vmeta:Length2DSqr() return self.x^2+self.y^2 end
     near_player.IsPlayer=function() return true end
     near_player.GetVehicle=function(self) return self.car end
@@ -1325,6 +1330,7 @@ vehicles.execute('''
     local create=ents.Create
     ents.Create=function(class) local e=create(class); if class=='prop_ragdoll' then corpse=e end; return e end
     local deaths=0
+    function bgNPC.Actors.FinishVehicleDeath(actor) assert(actor.vehicle_body.dying) end
     hook.Add('OnNPCKilled','death_count',function() deaths=deaths+1 end)
     a:TakeVehicleDamage(100,near_player)
     assert(a.is_removed and deaths==1 and corpse, 'a lethal hit creates a corpse and reports one death')
@@ -2616,3 +2622,69 @@ damage.execute("""
     assert(#damage_victim.enemies==0, 'reaction cancellation still prevents adding enemies')
 """)
 print('PASS: first-hit enemy registration, shared-team immunity and reaction cancellation')
+
+# Exercise the same isolated hook chains as the server self-tests.
+audit = realm(True)
+
+
+def audit_source(path):
+    if path.startswith('background_npcs_core/'):
+        return luajit_source(path.removeprefix('background_npcs_core/'))
+    return luajit_source('../' + path)
+
+
+audit.globals().read_source = audit_source
+audit.execute("""
+    function CompileFile(path) return assert(loadstring(read_source(path), '@'..path)) end
+    function isbool(v) return type(v)=='boolean' end
+    function table.Empty(t) for k in pairs(t) do t[k]=nil end end
+    function table.HasValue(t, item)
+        for _, value in pairs(t) do if value==item then return true end end
+        return false
+    end
+    function table.RemoveByValue(t, item)
+        for i, value in ipairs(t) do if value==item then return table.remove(t,i) end end
+    end
+    function string.StartWith(s, prefix) return s:sub(1,#prefix)==prefix end
+    function math.Clamp(v, lo, hi) return math.max(lo, math.min(v, hi)) end
+    function Angle(p,y,r) return {x=p or 0,y=y or 0,z=r or 0} end
+    vector_origin=Vector()
+    vector_up=Vector(0,0,1)
+    local vec=getmetatable(vector_origin)
+    function math.Rand(lo,hi) return (lo+hi)/2 end
+    function vec:Length2DSqr() return self.x*self.x+self.y*self.y end
+    local make_vector=Vector
+    function Vector(x,y,z)
+        if isvector(x) then return make_vector(x.x,x.y,x.z) end
+        return make_vector(x,y,z)
+    end
+    function vec:Add(b) self.x=self.x+b.x self.y=self.y+b.y self.z=self.z+b.z end
+    function vec:Div(n) self.x=self.x/n self.y=self.y/n self.z=self.z/n end
+    function vec:Normalize() self:Div(math.sqrt(self:LengthSqr())) end
+    function vec:Cross(b) return Vector(self.y*b.z-self.z*b.y,self.z*b.x-self.x*b.z,self.x*b.y-self.y*b.x) end
+    CAP_DUCK=1 CAP_MOVE_SHOOT=2 CAP_USE=4 CAP_TURN_HEAD=8 CAP_SQUAD=16 CAP_AIM_GUN=32
+    D_HT=1 D_NU=2 D_FR=3 D_LI=4
+    function vec.__mul(v,n) return Vector(v.x*n,v.y*n,v.z*n) end
+    function vec.__sub(a,b) return Vector(a.x-b.x,a.y-b.y,a.z-b.z) end
+    function vec:Angle() return Angle() end
+    function vec:Dot(b) return self.x*b.x+self.y*b.y+self.z*b.z end
+    function vec:LengthSqr() return self:Dot(self) end
+    bgNPC.cfg.spawn_danger_groups={}
+    bgNPC.CVars={IsRegistered=function() return false end}
+""")
+load(audit, 'core/sh_util.lua', 'core/sh_class.lua', 'actor/body/sv_body.lua', 'actor/body/sv_nextbot_body.lua',
+     'tests/sv_death_lifecycle.lua', 'tests/sv_medics.lua', 'tests/sv_spawn_danger.lua',
+     'tests/sv_theft.lua', 'tests/sv_pursuit.lua', 'tests/sv_n2money_drop.lua',
+     'tests/sv_conflicts.lua', 'tests/sv_team_damage.lua')
+audit.execute("""
+    local failed=0
+    for name, test in SortedPairs(tests) do
+        local ok, err=pcall(test, function(value,message) assert(value,message) end)
+        if not ok then
+            failed=failed+1
+            print('FAIL: '..name..': '..tostring(err))
+        end
+    end
+    assert(failed==0, failed..' lifecycle regressions failed')
+    print('PASS: '..table.Count(tests)..' server lifecycle regressions')
+""")

@@ -1,4 +1,6 @@
 ﻿local EntityRemovedLock = false
+-- Only bridge the damage/removal sequence for bases without OnNPCKilled.
+local REMOVAL_CREDIT_WINDOW = 1
 --
 local none_name = 'Gabe Newell'
 local function GetEntityName(ent)
@@ -64,13 +66,10 @@ hook.Add('PlayerDeath', 'BGN_OnPlayerDeath', function(victim, inflictor, attacke
   bgNPC.Net.Send('bgn_base_on_npc_killed_player', nil, killed_data)
 end)
 
-hook.Add('OnNPCKilled', 'BGN_OnKilledActor', function(npc, attacker, inflictor, occupant)
+local function ProcessDeath(npc, attacker, inflictor, actor)
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)
-  local actor = bgNPC.Actors.Get(npc)
-  if not actor and istable(occupant) and occupant.vehicle_body and occupant.vehicle_body.dying and occupant.npc == npc then
-    actor = occupant
-  end
-  if attacker and (actor or bgNPC.Actors.Get(attacker)) then
+  if actor and actor.OnNPCKilled then return end
+  if IsValid(attacker) and (actor or bgNPC.Actors.Get(attacker)) then
     bgNPC.Net.Send('bgn_base_on_npc_killed', nil, {
       attacker = GetEntityName(attacker),
       team = attacker:IsPlayer() and attacker:Team() or -1,
@@ -81,9 +80,26 @@ hook.Add('OnNPCKilled', 'BGN_OnKilledActor', function(npc, attacker, inflictor, 
   end
 
   -- Both assistance and medic eligibility need the original, possibly one-sided hostility.
-  if actor and not actor.OnNPCKilled and not EntityRemovedLock then Call_BGN_OnKilledActor(actor, attacker) end
+  if actor and not EntityRemovedLock then Call_BGN_OnKilledActor(actor, attacker) end
   ForgetVictim(npc)
+end
+
+hook.Add('OnNPCKilled', 'BGN_OnKilledActor', function(npc, attacker, inflictor)
+  if not IsValid(npc) then return end
+  -- IsAlive can retire an on-foot actor before the engine delivers its death.
+  -- Rebind clears the old pointer, and explicit removals must never gain credit.
+  local actor = bgNPC.Actors.Get(npc) or npc.BGN_ACTOR_OBJECT
+  if actor and (actor:GetNPC() ~= npc or actor.removing_entity) then return end
+  ProcessDeath(npc, attacker, inflictor, actor)
 end)
+
+-- A missing visual or a third-party hook return can skip the engine listener.
+-- Complete the same actor transaction without broadcasting OnNPCKilled again.
+function bgNPC.Actors.FinishVehicleDeath(actor, attacker)
+  if actor.OnNPCKilled or actor.is_removed then return end
+  local ok, err = pcall(ProcessDeath, actor:GetNPC(), attacker, attacker, actor)
+  if not ok then ErrorNoHaltWithStack('[Background NPCs] Vehicle death fallback: ' .. tostring(err) .. '\n') end
+end
 
 hook.Add('EntityRemoved', 'BGN_OnKilledActorByRemoved', function(npc)
   -- The registry remover may have run first. Only a still-bound, dying body
@@ -91,6 +107,7 @@ hook.Add('EntityRemoved', 'BGN_OnKilledActorByRemoved', function(npc)
   if EntityRemovedLock or not IsValid(npc) or npc.bgn_arrested or npc.bgn_fade_remove then return end
   local actor = bgNPC.Actors.Get(npc) or npc.BGN_ACTOR_OBJECT
   if not actor or actor:GetNPC() ~= npc or actor.removing_entity or actor.vehicle_body or actor.OnNPCKilled then return end
+  if not actor.removal_credit_until or CurTime() > actor.removal_credit_until then return end
   if npc:Health() > 0 and not (actor.body and actor.body:IsDead()) then return end
   local attacker = actor._onKilledActorLastDamageAttacker
   if not IsValid(attacker) then return end
@@ -106,6 +123,7 @@ hook.Add('EntityTakeDamage', 'BGN_OnKilledActorByRemoved', function(target, dmgi
     actor._onKilledActorLastDamageAttacker, actor.last_damage_was_traffic = nil, nil
     return
   end
+  actor.removal_credit_until = CurTime() + REMOVAL_CREDIT_WINDOW
   actor._onKilledActorLastDamageAttacker = attacker
   actor.last_damage_was_traffic = bgNPC.Combat.IsTrafficHit(target, dmginfo)
 end)

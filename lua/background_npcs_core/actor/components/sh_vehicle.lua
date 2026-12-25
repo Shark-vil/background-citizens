@@ -364,6 +364,12 @@ function Actor:ExitVehicle(forced, squeeze)
 end
 
 local POLICE_HIT_GAP = 60 -- a pause in police hits this long ends the attempt to kill the driver
+-- On a lethal hit an addon callback must not prevent the remaining cleanup.
+local function RunDeathHook(event, ...)
+  local ok, err = pcall(hook.Run, event, ...)
+  if not ok then ErrorNoHaltWithStack('[Background NPCs] ' .. event .. ': ' .. tostring(err) .. '\n') end
+end
+
 -- Damage belongs to the stored character, never to the DV controller's health/lifetime.
 function Actor:TakeVehicleDamage(amount, attacker, inflictor)
   local saved = self.vehicle_body
@@ -395,8 +401,14 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
   saved.health = math.max(0, self:Health() - amount)
   saved.dying = saved.health <= 0
   if IsValid(self.npc) then self.npc:SetHealth(saved.health) end
-  hook.Run('BGN_PostVehicleDamage', self, attacker, amount)
-  if saved.health <= 0 then
+  if not saved.dying then
+    -- A listener can deal the lethal hit recursively. Only that hit owns the corpse.
+    hook.Run('BGN_PostVehicleDamage', self, attacker, amount)
+    return
+  end
+
+  RunDeathHook('BGN_PostVehicleDamage', self, attacker, amount)
+  if self.vehicle_body == saved then
     -- The seated DV entity cannot produce the character's death ragdoll.
     local ragdoll = ents.Create('prop_ragdoll')
     if IsValid(ragdoll) then
@@ -417,9 +429,9 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
       ragdoll:Activate()
     end
 
-    if IsValid(ragdoll) then hook.Run('CreateEntityRagdoll', self.npc, ragdoll) end
-    -- A removed DV visual can no longer be looked up through Actors.Get.
-    hook.Run('OnNPCKilled', self.npc, attacker, attacker, self)
+    if IsValid(ragdoll) then RunDeathHook('CreateEntityRagdoll', self.npc, ragdoll) end
+    RunDeathHook('OnNPCKilled', self.npc, attacker, attacker)
+    if not self.OnNPCKilled then bgNPC.Actors.FinishVehicleDeath(self, attacker) end
     self:Remove()
   end
 end

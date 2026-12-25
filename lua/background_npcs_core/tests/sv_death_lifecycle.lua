@@ -1,6 +1,9 @@
 -- Run the real registry, witness, damage and removal hooks without touching live actors.
 local function World(reverse)
   local w = setmetatable({kills = 0, credits = 0}, {__index = _G})
+  w.BGN_ACTOR = {} -- sh_actor also installs the compatibility constructor
+  w.now = 100
+  w.CurTime = function() return w.now end
   local events = {}
   local function Ignore() end
   local function No() return false end
@@ -115,6 +118,7 @@ bgNPC.Test.Add('death.missing_visual', function(check)
   w.actor.vehicle_body = {health = 10}
   w.actor.vehicle = {IsValid = function() return true end, RemovePassenger = function() end}
   w.victim:Remove()
+  setmetatable(w.victim, {__newindex = function() error('write to removed visual') end})
   w.actor:TakeVehicleDamage(10, w.shooter)
   w.delayed()
   check(w.kills == 1 and w.credits == 1 and w.seated, 'delayed seat recovery cannot lose or repeat a death')
@@ -160,6 +164,7 @@ bgNPC.Test.Add('death.danger_tracks_character', function(check)
   local data = {spawn_danger = 'test'}
   local victim = {
     GetNPC = function() return w.shooter end,
+    RemoveActor = function() end,
     GetData = function() return data end,
     InVehicle = function() return false end,
   }
@@ -273,4 +278,83 @@ bgNPC.Test.Add('theft.seated_recovery', function(check)
   w.bgNPC.Actors.Rebind(w.actor, restored)
   w.hook.Run('BGN_PreReactionTakeDamage', w.shooter, restored)
   check(total == 30 and restored.bgn_moneySteal == 0, 'exit cannot restore money already recovered')
+end)
+
+bgNPC.Test.Add('death.stale_credit', function(check)
+  for _, reverse in ipairs({false, true}) do
+    local w = World(reverse)
+    w.now = w.now + 120
+    w.victim.hp = 0
+    w.victim:Remove()
+    check(w.kills == 0 and w.credits == 0, 'an unrelated removal cannot confirm an old hit')
+  end
+end)
+
+bgNPC.Test.Add('death.duplicate_notice', function(check)
+  local w = World()
+  local notices = 0
+  w.bgNPC.Net.Send = function(name)
+    if name == 'bgn_base_on_npc_killed' then notices = notices + 1 end
+  end
+  w.shooter.isBgnActor, w.shooter.BGN_ACTOR_OBJECT = true, {}
+  w.hook.Run('OnNPCKilled', w.victim, w.shooter)
+  w.hook.Run('OnNPCKilled', w.victim, w.shooter)
+  check(notices == 1 and w.kills == 1 and w.credits == 1, 'duplicate actor kills send one kill feed entry')
+end)
+
+bgNPC.Test.Add('death.nested_post_damage', function(check)
+  local w = World()
+  w.actor.vehicle_body = {health = 10}
+  w.actor.vehicle = {IsValid = function() return true end, RemovePassenger = function() end}
+  local deaths, corpses = 0, 0
+  w.hook.Add('OnNPCKilled', 'Count', function() deaths = deaths + 1 end)
+  w.ents.Create = function() corpses = corpses + 1 end
+  w.hook.Add('BGN_PostVehicleDamage', 'SecondHit', function(actor, attacker, damage)
+    if damage == 1 then actor:TakeVehicleDamage(9, attacker) end
+  end)
+  w.actor:TakeVehicleDamage(1, w.shooter)
+  check(deaths == 1 and corpses == 1 and w.kills == 1, 'only the nested lethal hit owns ragdoll and death')
+end)
+
+bgNPC.Test.Add('death.post_damage_error', function(check)
+  local w = World()
+  w.actor.vehicle_body = {health = 10}
+  w.actor.vehicle = {IsValid = function() return true end, RemovePassenger = function() end}
+  w.ErrorNoHaltWithStack = function(message) w.reported = message end
+  w.hook.Add('BGN_PostVehicleDamage', 'Failure', function() error('test listener') end)
+  w.actor:TakeVehicleDamage(10, w.shooter)
+  check(w.reported and w.kills == 1 and w.actor.is_removed, 'a broken damage listener cannot strand a dead occupant')
+end)
+
+bgNPC.Test.Add('death.intercepted_notification', function(check)
+  local w = World()
+  w.actor.vehicle_body = {health = 10}
+  w.actor.vehicle = {IsValid = function() return true end, RemovePassenger = function() end}
+  local notices = 0
+  w.hook.Add('OnNPCKilled', 'AnotherAddon', function()
+    notices = notices + 1
+    return true
+  end)
+  w.actor:TakeVehicleDamage(10, w.shooter)
+  check(notices == 1 and w.kills == 1 and w.credits == 1, 'an early engine hook return cannot suppress actor death')
+end)
+
+bgNPC.Test.Add('death.observed_before_notification', function(check)
+  local w = World()
+  w.victim.hp = 0
+  check(not w.actor:IsAlive(), 'an on-foot scan observes death first')
+  w.hook.Run('OnNPCKilled', w.victim, w.shooter)
+  w.victim:Remove()
+  check(w.kills == 1 and w.credits == 1, 'the still-bound body identifies the fallen actor')
+end)
+
+bgNPC.Test.Add('death.fallback_listener_error', function(check)
+  local w = World()
+  w.actor.vehicle_body = {health = 10}
+  w.actor.vehicle = {IsValid = function() return true end, RemovePassenger = function() end}
+  w.ErrorNoHaltWithStack = function(message) w.reported = message end
+  w.hook.Add('BGN_OnKilledActor', 'Failure', function() error('test death listener') end)
+  w.victim:Remove()
+  w.actor:TakeVehicleDamage(10, w.shooter)
+  check(w.reported and w.actor.is_removed and w.credits == 1, 'fallback listener failure cannot strand a seat')
 end)

@@ -414,6 +414,8 @@ the model, so it survives revival and leaving a car. The recolors are made from 
 
 **Gang support and walking.** Members walk in packs of up to three; all visible same-gang allies receive a threat without a chance roll or roster cap, including late arrivals. Combat support is independent of walking packs. See [gangs](gangs.md) for visibility, sharing interval and war rules.
 
+**Death and removal.** SERVER dispatches `BGN_OnKilledActor` before releasing a seat and clearing observers’ enemy lists. An occupant can already report `IsAlive() == false` during dispatch. For bases that omit `OnNPCKilled`, removal can credit a valid attacker only within one second of the hit and with zero health or a dying body. Arrest, fading, explicit removal and map cleanup do not use this fallback. Bases with longer death animations should emit `OnNPCKilled` when death is confirmed.
+
 Orphan bodies: `Actor:RemoveActor` leaves the entity to the engine, right for a death only. Every 2 s an NPC or
 NextBot that is an actor body (`BGN_ACTOR_OBJECT`, or `bgn_npc_class` from the spawner) without a live registered
 actor is removed after 3 seconds, even with `bgn_enable 0` (`spawner/sv_actor_remover.lua`, with `developer 1` the

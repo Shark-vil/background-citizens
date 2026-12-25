@@ -1244,6 +1244,9 @@ bgNPC.Test.Add('audit.vehicle_missing_model', function(check)
     end
   }
 
+  w.bgNPC.Actors.FinishVehicleDeath = function(victim)
+    check(victim == actor and deaths == 1, 'missing visual fallback runs after the one synthetic notification')
+  end
   w.hook.Run = function(name) if name == 'OnNPCKilled' then deaths = deaths + 1 end end
   actor:TakeVehicleDamage(100)
   check(actor.is_removed and deaths == 1 and corpse_pos.x == 1000 and corpse_pos.z == 2, 'lethal damage works after visual removal and leaves the corpse beside the car')
