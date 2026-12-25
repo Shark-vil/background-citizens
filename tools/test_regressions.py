@@ -177,8 +177,7 @@ spawn.execute('''
     setcv('bgn_spawn_radius_visibility',2500)
     setcv('bgn_spawn_block_radius',600)
     setcv('bgn_spawn_no_visibility_trace',0)
-    bgNPC.Vision.PlayerCanSeePos=function(ply) return ply.in_view end
-    bgNPC.Util.CanSeeEntity=function(ply) return ply.sees_target end
+    bgNPC.Vision.PlayerCanSeePos=function(ply,pos) return ply.in_view or pos.x==2000 end
     function watcher(in_view)
         return {in_view=in_view, GetPos=function() return Vector() end,
             EyePos=function() return Vector(0,0,64) end,GetVehicle=function() end,InVehicle=function() return false end}
@@ -221,9 +220,9 @@ spawn.execute('''
     assert(spawn_allowed(Vector(1000,0,0),{behind}), 'initial offscreen search succeeds')
     behind.in_view=true; covered=false
     assert(not spawn_allowed(Vector(1000,0,0),{behind}), 'recheck rejects a player turning toward the spawn')
-    behind.in_view=false; behind.sees_target=true
-    assert(not spawn_allowed(Vector(1000,0,0),{behind},{valid=true}), 'visible actors must not teleport')
-    behind.sees_target=false
+    behind.in_view=false
+    local visible_actor={valid=true,GetPos=function() return Vector(2000,0,0) end}
+    assert(not spawn_allowed(Vector(1000,0,0),{behind},visible_actor), 'visible actors must not teleport')
     setcv('bgn_spawn_block_radius',1200)
     assert(not spawn_allowed(Vector(1000,0,0),{behind}), 'final checks must read the current block radius')
     setcv('bgn_spawn_block_radius',600)
@@ -241,9 +240,8 @@ priority.execute('''
     bgNPC.Tasks.Budget=function() budgets=budgets+1 end
     bgNPC.Vision.PlayerCanSeePos=function(ply,pos) views=views+1; return ply.all or ply.front==pos.y end
     bgNPC.Util.IsVectorInWater=function(pos) water_checks=water_checks+1; return wet or pos.y==1 end
-    bgNPC.Util.CanSeeEntity=function() return visible_target end
     util.IsInWorld=function() return true end
-    util.TraceLine=function(t) return {Hit=true,HitPos=Vector(t.endpos.x-100,t.endpos.y,t.endpos.z)} end
+    util.TraceLine=function(t) return {Hit=t.endpos.x~=2000,HitPos=Vector(t.endpos.x-100,t.endpos.y,t.endpos.z)} end
     setcv('bgn_spawn_radius_visibility',2500); setcv('bgn_spawn_block_radius',600)
 ''')
 priority.execute(spawn_source.split('local function FindSpawnLocationProcess', 1)[0]
@@ -273,8 +271,8 @@ priority.execute('''
     pos,checked=find_front(points,{all})
     assert(pos==nil and water_checks==32 and checked[32] and not checked[33],
         'failed priority candidates are marked to avoid repeating expensive validation')
-    wet=false; visible_target=true
-    pos,checked=find_front({points[2]},{all},{valid=true})
+    wet=false
+    pos,checked=find_front({points[2]},{all},{valid=true,GetPos=function() return Vector(2000,0,0) end})
     assert(pos==nil and checked[1], 'priority cannot teleport a visible actor')
     assert(find_front({},players)==nil)
 ''')
@@ -329,12 +327,13 @@ recycle.execute('''
     bgNPC.Config={IsTypeActive=function() return true end,GetPopulationLimit=function() return 10 end}
     bgNPC.Actors.GetNPCsByType=function() return {npc} end
     bgNPC.Actors.Count=function() return 1 end
-    bgNPC.Util.CanSeeEntity=function(ply) return ply.looking and not ply.blocked end
+    bgNPC.InSpawnView=function(ply) return ply.looking end
     setcv('bgn_spawn_radius',3000)
     npc={valid=true,GetPos=function() return Vector(4000,0,0) end}
     viewers={{valid=true,looking=false},{valid=true,looking=false}}
     for _,ply in ipairs(viewers) do
         ply.GetPos=function(self) return self.pos or Vector() end
+        ply.GetVelocity=function() return Vector() end
         ply.GetVehicle=function(self) return self.car end
         ply.InVehicle=function(self) return self.car~=nil end
     end
@@ -353,6 +352,7 @@ recycle_source = recycle_source.split("bgNPC.Tasks.Add('bgn_actors_remover_proce
 recycle_source = recycle_source.replace('continue', 'goto next_actor').replace(
     '\n    end\n  end\nend\n', '\n    end\n    ::next_actor::\n  end\nend\n')
 recycle.execute(spawn_source.split('local function IsNotBlockSpawnPosition', 1)[0])
+recycle.execute('bgNPC.IsPointHiddenFrom=function(ply) return ply.blocked end')
 recycle.execute(recycle_source + '\ncan_recycle=CanRecycle; run_recycle=run_remover_process_async')
 recycle.execute('''
     hooks.BGN_InitActor.BGN_Recycle_LastSeen(actor)
@@ -360,7 +360,6 @@ recycle.execute('''
     viewers[1].car={valid=true,GetParent=function() end,GetVelocity=function()
         return {LengthSqr=function() return 800^2 end,GetNormalized=function() return Vector(1,0,0) end}
     end}
-    bgNPC.InSpawnView=function() return false end
     now=101; assert(not can_recycle(actor,viewers), 'keep a short grace period for drivers')
     now=102; assert(can_recycle(actor,viewers), 'distant unseen actors can follow a driver')
     viewers[2].pos=Vector(1000,0,0)
@@ -397,6 +396,7 @@ recycle.execute('''
     bgNPC.Config.GetWantedLevel=function() end
     bgNPC.EnterActorInExistVehicle=function() return false end
     bgNPC.SpawnVehicleWithActor=function() return false end
+    bgNPC.FindZoneSpawnPosition=function() end
     bgNPC.FindSpawnPositionAsync=function() return Vector(1000,0,0) end
     bgNPC.IsValidSpawnArea=function() return true end
     bgNPC.IsHiddenSpawnPosition=function() return true end
@@ -1721,13 +1721,17 @@ medics = realm(True)
 medics.execute('''
     function table.Empty(t) for k in pairs(t) do t[k]=nil end end
     setcv('bgn_medic_danger_time',60); setcv('bgn_medic_danger_radius',1500)
-    local medic_config={spawn_danger='medics'}
+    bgNPC.CVars={IsRegistered=function(name) return name=='bgn_medic_danger_time' or name=='bgn_medic_danger_radius' end}
+''')
+load(medics, 'core/sh_util.lua', 'config/sh_main.lua', 'config/sh_config.lua', 'config/actors/sh_medic.lua')
+medics.execute('''
+    local medic_config=bgNPC.cfg.actors.medic
     bgNPC.Config={IsTypeActive=function() return true end,GetTypeLimit=function() return 0 end,
         GetActor=function(kind) return kind=='medic' and medic_config or {} end}
     bgNPC.Combat.ResolveVehicleAttacker=function(ent) return ent end
     bgNPC.Combat.IsAttacker=function(e) return e~=nil and e.valid~=false end
     function Person(pos)
-        return {valid=true,pos=pos or Vector(),hp=100,Health=function(self) return self.hp end,
+        return {valid=true,pos=pos or Vector(),hp=100,IsPlayer=function() return false end,Health=function(self) return self.hp end,
             GetPos=function(self) return self.pos end,GetModel=function() return 'model' end,
             GetSkin=function() return 0 end,GetMaxHealth=function() return 100 end}
     end

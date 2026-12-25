@@ -1,6 +1,6 @@
 # Version history and documentation baseline
 
-The [Actors menu](systems/menu.md) shows spawn restrictions per actor type and holds the medic settings. Both street gangs explicitly join the shared `bandits` spawn danger group.
+The victim's config sets [spawn danger radius and duration](tutorials/Actor-Config-Settings.md#spawn_danger). The [Actors menu](systems/menu.md) shows restrictions and medic controls. Both street gangs join the `bandits` group.
 
 Boarding during a teleport no longer leaves the actor hidden after dismounting.
 

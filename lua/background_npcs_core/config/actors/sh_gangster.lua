@@ -12,6 +12,7 @@ bgNPC.cfg:SetActor('gangster', {
   fullness = 10,
   respawn_delay = 30, -- the gangs inherit it
   team = {'bandits'},
+  spawn_danger = 'bandits',
   weapons = {'weapon_pistol', 'weapon_shotgun', 'weapon_ar2', 'weapon_crowbar'},
   getting_weapon_chance = false, -- Overrides an inherited setting
   money = {0, 150},

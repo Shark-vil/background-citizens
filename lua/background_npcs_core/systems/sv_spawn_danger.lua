@@ -2,9 +2,16 @@ local SpawnDanger = bgNPC.SpawnDanger
 
 local areas = {}
 
-local function GetDuration(settings)
-  if settings.duration_cvar then return GetConVar(settings.duration_cvar):GetFloat() end
-  return settings.duration
+-- Bind once per death so spawn checks never look up ConVars by name.
+local function BindLimit(settings, key)
+  local value = SpawnDanger.GetLimit(settings, key)
+  if isstring(value) then return GetConVar(value) end
+  return value
+end
+
+local function ReadLimit(value)
+  if isnumber(value) then return value end
+  return math.max(0, value:GetFloat())
 end
 
 local function IsExpired(area, now)
@@ -14,18 +21,17 @@ end
 -- Used by the spawn veto and medic dispatch with the actor's resolved config.
 function SpawnDanger.IsBlocked(data, pos)
   if #areas == 0 then return false end
-  local settings, group = SpawnDanger.GetSettings(data)
-  if not settings or GetDuration(settings) <= 0 then return false end
-  local radius = settings.radius
-  if settings.radius_cvar then radius = math.max(0, GetConVar(settings.radius_cvar):GetFloat()) end
-  local radius_sqr = radius ^ 2
+  local _, group = SpawnDanger.GetSettings(data)
+  if not group then return false end
   local now = CurTime()
   for i = #areas, 1, -1 do
     local area = areas[i]
     if IsExpired(area, now) then
       table.remove(areas, i)
-    elseif area.group == group and area.pos:DistToSqr(pos) <= radius_sqr then
-      return true
+    elseif area.group == group then
+      -- Radius and the disable switch stay live even for existing areas.
+      local radius = ReadLimit(area.radius)
+      if area.pos:DistToSqr(pos) <= radius ^ 2 and ReadLimit(area.duration) > 0 then return true end
     end
   end
   return false
@@ -59,12 +65,16 @@ hook.Add('BGN_OnKilledActor', 'BGN_SpawnDanger', function(actor, attacker)
   if not IsValid(npc) then return end
   local settings, group = SpawnDanger.GetSettings(actor:GetData())
   if not settings then return end
-  local duration = GetDuration(settings)
+  -- Capture the victim's settings so other members cannot change this area's limits.
+  local duration_setting = BindLimit(settings, 'duration')
+  local duration = ReadLimit(duration_setting)
   if duration <= 0 then return end
 
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker)
   areas[#areas + 1] = {
     group = group,
+    duration = duration_setting,
+    radius = BindLimit(settings, 'radius'),
     pos = npc:GetPos(),
     expires = CurTime() + duration,
     attacker = attacker ~= npc and bgNPC.Util.IsLivingEntity(attacker) and attacker or nil,

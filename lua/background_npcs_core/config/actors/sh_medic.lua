@@ -3,6 +3,13 @@
   ['russian'] = 'Врач'
 })
 
+-- Actors using the old group name share the same controls.
+bgNPC.cfg.spawn_danger_groups.medics = {
+  duration_cvar = 'bgn_medic_danger_time',
+  radius_cvar = 'bgn_medic_danger_radius',
+  radius_help = '#bgn.menu.medic_danger_radius.help',
+}
+
 -- Dispatch is handled by bgNPC.Medics (systems/sv_medics.lua); with Decent Vehicle and a car in
 -- "vehicles" a medic comes by ambulance (siren on, shortest way, like the police chasing).
 bgNPC.cfg:SetActor('medic', {
@@ -14,6 +21,9 @@ bgNPC.cfg:SetActor('medic', {
   limit = 4, -- two pairs (systems/sv_medics.lua)
   team = {'residents', 'medics'},
   spawn_danger = 'medics',
+  menu_sliders = {
+    {cvar = 'bgn_medic_hopeless_chance', label = '#bgn.menu.medic_hopeless_chance', min = 0, max = 100},
+  },
   weapons = {},
   getting_weapon_chance = false,
   health = 50,

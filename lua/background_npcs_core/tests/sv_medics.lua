@@ -79,6 +79,8 @@ local function World()
   end
 
   w.bgNPC = {
+    cfg = {spawn_danger_groups = bgNPC.cfg.spawn_danger_groups, spawn_danger_teams = {}},
+    CVars = bgNPC.CVars,
     Net = {
       Receive = function() end
     },
@@ -298,7 +300,7 @@ bgNPC.Test.Add('medics.assigned_responder_announces_artagdoll_death', function(c
   w.enabled = true
   w.ActiveRagdoll = {Get = function() end}
   w.DMS_Health = {Active = {[rag] = {dead = true, currentHP = 0}}}
-  w.bgNPC.cfg = {replics = {medic_cannot_save = {'No pulse.'}}}
+  w.bgNPC.cfg.replics = {medic_cannot_save = {'No pulse.'}}
   w.bgNPC.States = {Register = function(_, _, definition) state = definition end}
   setfenv(assert(CompileFile('background_npcs_core/brain/fsm/states/sv_medic_revive.lua')), w)()
   function medic:GetPos() return Vector() end

@@ -62,17 +62,22 @@ team = { 'residents', 'police' }
 
 ## spawn_danger
 
-Set `spawn_danger` to a group name to enable the server-side restriction. When an actor in the group dies,
-new spawns in that group are blocked within 1500 units for 60 seconds or until the tracked killer dies.
-Use the same name on several actor types to share their areas. Map cleanup clears all areas.
+When an actor dies, the server blocks spawns of its group around the death position. The **victim** determines the limits. Two types in one group can create areas of different sizes. Areas expire on timeout, tracked killer death or map cleanup.
+
+In shared config after registering the types, give two types a shared radius slider and a fixed duration.
 
 ```lua
-bgNPC.cfg:EditActor('police', { spawn_danger = 'patrol' })
+bgNPC.CVars.Register('bgn_patrol_radius', 2500, 'Patrol danger radius', 0, 5000)
+bgNPC.cfg:EditActor('police', {
+  spawn_danger = {group = 'patrol', radius = 'bgn_patrol_radius', duration = 90},
+})
+bgNPC.cfg:EditActor('thief', {spawn_danger = '@police'})
 ```
 
-Set the field to `false` to opt out, including when a parent config enables it. If the field is absent
-after inheritance, actors on the `bandits` team default to the `bandits` group. The built-in medic
-uses the `medics` group, whose radius and duration come from the [medic settings](../systems/medics.md).
+- For a fixed radius use a number such as `radius = 2500` and omit ConVar registration. A table requires a nonempty string `group`.
+- A string such as `spawn_danger = 'patrol'` uses `bgNPC.cfg.spawn_danger_groups.patrol` if defined. Otherwise the defaults are 1500 units and 60 seconds. An inline table supplies its own limits. Each missing or invalid limit, including an unregistered ConVar, falls back to its default.
+- `duration = 0` prevents new areas. The server sets expiry at death. Radius ConVar changes apply immediately. A zero duration ConVar suspends existing restrictions until re-enabled within their original lifetime.
+- `false` opts out even with inheritance. When absent after inheritance, the first team matching `bgNPC.cfg.spawn_danger_teams` applies (default `bandits`). The `medics` group uses [medic settings](../systems/medics.md).
 
 ## weapons
 - *table*

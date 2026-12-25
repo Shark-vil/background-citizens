@@ -4,6 +4,8 @@
 
 Loaded in both realms. Client reads reflect received data, not an authoritative simulation. Check for a missing actor and validate its entity.
 
+`bgNPC.SpawnDanger.GetSettings(data)` takes a resolved actor config and returns the shared read-only settings table and group name, or no values. `bgNPC.SpawnDanger.GetLimit(settings, key)` returns a number or registered ConVar name for `radius` or `duration`. See [spawn danger](../tutorials/Actor-Config-Settings.md#spawn_danger).
+
 ## Actor
 
 ### EnemiesCount

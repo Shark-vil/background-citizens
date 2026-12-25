@@ -180,20 +180,29 @@ Menu.AddPage('general', {
   end,
 })
 
--- Show the same group rules the server uses, including groups with fixed limits.
+-- Each limit can be fixed or controlled by a registered server setting.
 local function AddSpawnDangerRows(page, data)
   local settings, group = bgNPC.SpawnDanger.GetSettings(data)
   if not settings then return end
 
-  if settings.duration_cvar then
-    page:Slider(settings.duration_cvar, '#bgn.menu.spawn_danger_duration', 0, 600)
-    page:Slider(settings.radius_cvar, '#bgn.menu.spawn_danger_radius', 0, 5000, {
-      help = group == 'medics' and '#bgn.menu.medic_danger_radius.help' or nil,
-    })
-  else
-    local help = string.format(Menu.Text('#bgn.menu.spawn_danger_fixed.help'), group, settings.radius, settings.duration)
+  local duration = bgNPC.SpawnDanger.GetLimit(settings, 'duration')
+  local radius = bgNPC.SpawnDanger.GetLimit(settings, 'radius')
+  if isnumber(duration) and isnumber(radius) then
+    local help = string.format(Menu.Text('#bgn.menu.spawn_danger_fixed.help'), group, radius, duration)
     page:Row('#bgn.menu.spawn_danger_fixed', help, true)
+    return
   end
+
+  local function AddLimit(value, label, maximum, help)
+    if isstring(value) then
+      page:Slider(value, label, 0, maximum, {help = help, badge = group})
+    else
+      page:Row(label, help or label .. '.help', true, nil, nil, group .. ' / ' .. tostring(value))
+    end
+  end
+
+  AddLimit(duration, '#bgn.menu.spawn_danger_duration', 600)
+  AddLimit(radius, '#bgn.menu.spawn_danger_radius', 5000, settings.radius_help)
 end
 
 Menu.AddPage('actors', {
@@ -224,7 +233,15 @@ Menu.AddPage('actors', {
         end
 
         AddSpawnDangerRows(page, resolved)
-        if actor_type == 'medic' then page:Slider('bgn_medic_hopeless_chance', '#bgn.menu.medic_hopeless_chance', 0, 100) end
+        -- Actor-specific controls appear only on the declaring card, even for inherited types.
+        if istable(data.menu_sliders) then
+          for _, slider in ipairs(data.menu_sliders) do
+            if istable(slider) and bgNPC.CVars.IsRegistered(slider.cvar) and isstring(slider.label)
+              and isnumber(slider.min) and isnumber(slider.max) and slider.min < slider.max then
+              page:Slider(slider.cvar, slider.label, slider.min, slider.max)
+            end
+          end
+        end
       end
     end
   end,

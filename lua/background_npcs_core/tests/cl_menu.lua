@@ -62,7 +62,8 @@ end)
 bgNPC.Test.Add('menu.actor_spawn_danger', function(check)
   local pages = {}
   local actors = {
-    medic = {spawn_danger = 'medics'},
+    mixed = {spawn_danger = {group = 'patrol', radius = 'bgn_medic_danger_radius', duration = 3}},
+    timed = {spawn_danger = {group = 'guards', radius = 30, duration = 'bgn_medic_danger_time'}},
     medic_variant = {inherit = 'medic'},
     opted_out = {spawn_danger = false, team = {'bandits'}},
     custom = {spawn_danger = 'patrol'},
@@ -77,10 +78,13 @@ bgNPC.Test.Add('menu.actor_spawn_danger', function(check)
       Config = {GetActor = function(id) return id == 'medic_variant' and actors.medic or actors[id] end},
       cfg = {actors = actors, SetActor = function(_, id, data) actors[id] = data end},
       Util = {Lang = function(text) return text.default end},
-      SpawnDanger = bgNPC.SpawnDanger,
+      CVars = bgNPC.CVars,
     },
   }, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/config/sh_main.lua')), world)()
+  setfenv(assert(CompileFile('background_npcs_core/config/actors/sh_medic.lua')), world)()
   setfenv(assert(CompileFile('background_npcs_core/config/actors/sh_gangs.lua')), world)()
+  setfenv(assert(CompileFile('background_npcs_core/systems/sh_spawn_danger.lua')), world)()
   setfenv(assert(CompileFile('background_npcs_core/ui/menu/cl_menu_pages.lua')), world)()
 
   local cards, rows = {}, {}
@@ -94,10 +98,14 @@ bgNPC.Test.Add('menu.actor_spawn_danger', function(check)
   pages.actors.build(page)
 
   local fixed = '#bgn.menu.spawn_danger_fixed'
-  check(cards.medic.bgn_medic_danger_time and cards.medic.bgn_medic_danger_radius and cards.medic.bgn_medic_hopeless_chance,
+  check(cards.Medic.bgn_medic_danger_time and cards.Medic.bgn_medic_danger_radius and cards.Medic.bgn_medic_hopeless_chance,
     'the medic card has all three settings')
   check(cards.medic_variant.bgn_medic_danger_time and not cards.medic_variant.bgn_medic_hopeless_chance,
     'inherited danger settings are shared while the verdict belongs to the medic card')
+  check(cards.mixed.bgn_medic_danger_radius and cards.mixed['#bgn.menu.spawn_danger_duration'],
+    'a fixed duration and editable radius are independent')
+  check(cards.timed.bgn_medic_danger_time and cards.timed['#bgn.menu.spawn_danger_radius'],
+    'a fixed radius and editable duration are independent')
   check(cards['Black Raven'][fixed] and cards['Red Wolf'][fixed] and cards.thief[fixed] and cards.custom[fixed],
     'both gangs, the team fallback and custom groups show fixed restrictions')
   check(not cards.opted_out[fixed] and not cards.citizen[fixed], 'actors outside a group have no restriction row')

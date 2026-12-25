@@ -11,6 +11,7 @@ bgNPC.cfg:SetActor('thief', {
   name = name,
   fullness = 8,
   team = {'bandits'},
+  spawn_danger = 'bandits',
   getting_weapon_chance = 10,
   money = {0, 100},
   health = 35,

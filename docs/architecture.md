@@ -117,7 +117,7 @@ reuse the cache, and only a newly learned class rewrites the full file. See [hel
 
 Cvar defaults are defined in `cvars/sh_cvars.lua`, `sv_cvars.lua`, `cl_cvars.lua`; registration and permissions are in `core/sh_cvars.lua`. Server settings are admin-controlled; client voice/UI options stay local. Actor definitions resolve `inherit` and `@type` references, cache the result and copy it on creation. After editing definitions, clear the config cache; existing actors retain their copy.
 
-`systems/sh_spawn_danger.lua` resolves group membership and settings for the Actors menu and `systems/sv_spawn_danger.lua`. The server owns active areas and their expiry.
+Actor configs define [spawn danger areas](tutorials/Actor-Config-Settings.md#spawn_danger). The menu and server resolve limits through `systems/sh_spawn_danger.lua`. The server owns areas and expiry in `systems/sv_spawn_danger.lua`.
 
 `ui/spawnmenu/sv_spawnmenu.lua` loads `custom.dat` at initialization/reload, rather than on entity creation,
 and clears the resolved config cache after mapping changes. Player spawns from the menu and Actor spawner Tool
