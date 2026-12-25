@@ -46,6 +46,8 @@ These panels include [actor vision and attention time](brains.md#actor-fov). The
 They also contain **Panic and threat search** (`bgn_threat_search`, SERVER/admin, default `0`);
 see [panic and threat search](brains.md#threat-search).
 
+**Behavior → Doors** contains the controls for opening doors and locked doors; see [navigation](navigation.md).
+
 ## Spawn and recycling settings
 
 While seated, the client reports the rendered camera offset and direction up to ten times per second. Without a fresh report the server checks every direction from the seat. The player's car cannot hide a spawn. In third person, cover must block both the camera and the seat, including the pedestrian's shoulders.

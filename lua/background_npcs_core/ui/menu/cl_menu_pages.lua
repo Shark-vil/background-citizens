@@ -174,9 +174,6 @@ Menu.AddPage('general', {
     page:Toggle('bgn_agressive_mode', '#bgn.settings.general.bgn_agressive_mode')
     page:Toggle('bgn_ignore_another_npc', '#bgn.settings.general.ignore_another_npc')
     page:Toggle('bgn_team_damage', '#bgn.settings.general.team_damage')
-    page:Section('#bgn.menu.section.doors')
-    page:Toggle('bgn_npc_open_doors', '#bgn.settings.general.npc_open_doors')
-    page:Toggle('bgn_npc_open_locked_doors', '#bgn.settings.general.npc_open_locked_doors')
   end,
 })
 
@@ -288,6 +285,9 @@ Menu.AddPage('behavior', {
     page:Toggle('bgn_nextbot_jump', '#bgn.menu.nextbot_jump')
     page:Slider('bgn_enemy_share_period', '#bgn.menu.enemy_share_period', 0, 10)
     page:Slider('bgn_fight_cooldown', '#bgn.menu.fight_cooldown', 0, 120)
+    page:Section('#bgn.menu.section.doors')
+    page:Toggle('bgn_npc_open_doors', '#bgn.settings.general.npc_open_doors')
+    page:Toggle('bgn_npc_open_locked_doors', '#bgn.settings.general.npc_open_locked_doors')
     page:Section('#bgn.menu.section.main')
     page:Toggle('bgn_all_models_random', '#bgn.settings.extension.all_models_random')
     page:Toggle('bgn_drop_money', '#bgn.settings.extension.drop_money', {
