@@ -182,3 +182,95 @@ bgNPC.Test.Add('death.danger_tracks_character', function(check)
   w.hook.Run('OnNPCKilled', restored, w.shooter)
   check(not blocked(data, Vector()), 'actual death clears the original zone')
 end)
+
+bgNPC.Test.Add('theft.rebind_and_recovery', function(check)
+  local w = World()
+  w.bgNPC.States = {Register = function() end}
+  w.engine = {ActiveGamemode = function() return 'sandbox' end}
+  for _, path in ipairs({'brain/fsm/states/sv_steal', 'systems/steal_money/sv_sandbox'}) do
+    setfenv(assert(CompileFile('background_npcs_core/' .. path .. '.lua')), w)()
+  end
+  local player = w.shooter
+  local active = {GetClass = function() return 'active' end}
+  local spare = {
+    class = 'weapon_pistol', GetClass = function(self) return self.class end,
+    Clip1 = function() return 7 end, Clip2 = function() return 2 end,
+  }
+  function player:IsNPC() return false end
+  function player:IsNextBot() return false end
+  function player:IsPlayer() return true end
+  function player:GetWeapons() return {active, spare} end
+  function player:GetActiveWeapon() return active end
+  local stripped = {}
+  function player:StripWeapon(class) stripped[#stripped + 1] = class end
+  local function Steal()
+    w.hook.Run('BGN_StealFinish', w.actor, player, true)
+  end
+  w.victim.bgn_is_stealer = true
+  w.victim.bgn_moneySteal, w.victim.bgn_nMoney2Steal = 27, 32
+  Steal()
+  spare.class = 'weapon_ar2'
+  Steal()
+  check(#stripped == 1 and stripped[1] == 'weapon_pistol', 'a second theft leaves the next weapon equipped or in inventory')
+  local seat = w.Entity()
+  w.actor.vehicle_body = {health = 10}
+  w.bgNPC.Actors.Rebind(w.actor, seat)
+  w.victim:Remove()
+  seat:Remove()
+  local restored = w.Entity()
+  w.actor.vehicle_body = nil
+  w.bgNPC.Actors.Rebind(w.actor, restored)
+  w.delayed()
+  Steal()
+  check(#stripped == 1 and restored.bgn_moneySteal == 27 and restored.bgn_nMoney2Steal == 32, 'all loot survives a lost visual')
+  function restored:GetUp() return Vector(0, 0, 1) end
+  function restored:GetForward() return Vector(1, 0, 0) end
+  local function Recover()
+    w.hook.Run('BGN_PreReactionTakeDamage', player, restored)
+  end
+  Recover()
+  Steal()
+  check(#stripped == 1, 'a failed drop still reserves the inventory slot')
+  local drops = {}
+  w.ents.Create = function(class)
+    local weapon = {valid = true, class = class}
+    function weapon:SetPos() end
+    function weapon:Spawn() self.clip1, self.clip2 = 18, 0 end
+    function weapon:SetClip1(n) self.clip1 = n end
+    function weapon:SetClip2(n) self.clip2 = n end
+    drops[#drops + 1] = weapon
+    return weapon
+  end
+  Recover()
+  Recover()
+  check(#drops == 1 and drops[1].class == stripped[1] and drops[1].clip1 == 7 and drops[1].clip2 == 2,
+    'the first weapon and both clips are recoverable exactly once')
+  Steal()
+  check(#stripped == 2 and stripped[2] == 'weapon_ar2', 'successful recovery frees the slot')
+end)
+
+bgNPC.Test.Add('theft.seated_recovery', function(check)
+  local w = World()
+  w.bgNPC.States = {Register = function() end}
+  w.engine = {ActiveGamemode = function() return 'darkrp' end}
+  local total = 0
+  w.DarkRP = {createMoneyBag = function(_, amount) total = total + amount end}
+  setfenv(assert(CompileFile('background_npcs_core/brain/fsm/states/sv_steal.lua')), w)()
+  setfenv(assert(CompileFile('background_npcs_core/systems/steal_money/sv_darkrp.lua')), w)()
+  w.victim.bgn_is_stealer, w.victim.bgn_moneySteal = true, 30
+  function w.shooter:IsPlayer() return true end
+  function w.shooter:IsNPC() return false end
+  function w.shooter:IsNextBot() return false end
+  local seat = w.Entity()
+  function seat:GetUp() return Vector(0, 0, 1) end
+  function seat:GetForward() return Vector(1, 0, 0) end
+  w.actor.vehicle_body = {health = 10}
+  w.bgNPC.Actors.Rebind(w.actor, seat)
+  w.hook.Run('BGN_PreReactionTakeDamage', w.shooter, seat)
+  check(total == 30 and not w.victim.bgn_moneySteal, 'damage in the car releases the same money')
+  w.actor.vehicle_body = nil
+  local restored = w.Entity()
+  w.bgNPC.Actors.Rebind(w.actor, restored)
+  w.hook.Run('BGN_PreReactionTakeDamage', w.shooter, restored)
+  check(total == 30 and restored.bgn_moneySteal == 0, 'exit cannot restore money already recovered')
+end)

@@ -6,6 +6,26 @@ local PURSUIT_TIME = 8
 local PUNCH_REACH_SQR = 60 ^ 2
 local arrest_mode = GetConVar('bgn_arrest_mode')
 
+-- Keep one inventory while seated. A destroyed DV visual may be invalid by
+-- the time the new walking body is bound. Hits in the car use the same table.
+local loot_fields = {'bgn_is_stealer', 'bgn_weaponStealData', 'bgn_moneySteal', 'bgn_nMoney2Steal'}
+hook.Add('BGN_ActorEntityChanged', 'BGN_StealRebind', function(actor, old, npc)
+  local source = actor.seated_loot or old
+  if not actor.seated_loot and (not IsValid(old) or not old.bgn_is_stealer) then return end
+  local destination = npc
+  if actor.vehicle_body then
+    destination = {}
+    actor.seated_loot = destination
+    npc.bgn_seated_loot = destination
+  else
+    actor.seated_loot = nil
+  end
+  for _, key in ipairs(loot_fields) do
+    destination[key], source[key] = source[key], nil
+  end
+  if IsValid(old) then old.bgn_seated_loot = nil end
+end)
+
 local function IsTargetAvailable(ent)
   if not bgNPC.Util.IsLivingEntity(ent) or bgNPC.Combat.IsIgnored(ent) then return false end
   if ent:IsPlayer() then return not ent:InVehicle() end

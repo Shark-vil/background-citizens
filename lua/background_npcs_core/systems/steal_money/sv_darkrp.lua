@@ -13,7 +13,8 @@ end)
 
 hook.Add('BGN_PreReactionTakeDamage', 'BGN_DarkRp_DropStealMoney', function(attacker, target)
   if engine.ActiveGamemode() ~= 'darkrp' then return end
-  if not target.bgn_is_stealer then return end
+  local loot = target.bgn_seated_loot or target
+  if not loot.bgn_is_stealer then return end
   if attacker:IsNPC() or attacker:IsNextBot() then
     local actor = bgNPC.Actors.Get(attacker)
     if actor == nil or not actor:HasTeam('police') then return end
@@ -21,9 +22,9 @@ hook.Add('BGN_PreReactionTakeDamage', 'BGN_DarkRp_DropStealMoney', function(atta
     return
   end
 
-  local moneySteal = target.bgn_moneySteal or 0
+  local moneySteal = loot.bgn_moneySteal or 0
   if moneySteal ~= 0 then
     DarkRP.createMoneyBag(target:GetPos() + target:GetUp() * 10 + target:GetForward() * 20, moneySteal)
-    target.bgn_moneySteal = 0
+    loot.bgn_moneySteal = 0
   end
 end)

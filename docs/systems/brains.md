@@ -167,7 +167,8 @@ chair pose loops. Leaving restores motion on the original chair physics object i
 Police shoves require a living player on foot within 50 units, frontal contact, clear sight and successful
 animation playback. Calm officers warn twice. Arrest, a fire hold or a siege suppresses the shove.
 
-In Sandbox a thief can take a spare eligible weapon. A BGN NextBot exposes only its active weapon, so it
+In Sandbox a thief can hold one stolen spare weapon at a time. A failed drop keeps that slot occupied.
+Stolen weapons and money stay with the thief through boarding and leaving a vehicle. A BGN NextBot exposes only its active weapon, so it
 has no spare to steal. A hit by a player or either police body can release the loot with its saved clips.
 DarkRP wallet theft applies to players. A missing nMoney2 drop entity leaves the amount with the thief.
 
