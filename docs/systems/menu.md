@@ -35,6 +35,8 @@ the state/decision inspector, sight visualization and an actor first-person came
 **Modules → Scenic NPCs (gear)** has a checkbox for each automatically eligible scene (`bgn_scenic_<id>`).
 **Actors** shows the vehicle count of a type with a blue **Decent Vehicle** badge (only while Decent Vehicle is loaded) and **Spawn with carried items** (`bgn_carry_items_<type>`) only for types with a `carry_items`
 config table. Both controls also exist in Classic settings and affect future spawning, including ghost items.
+Admins can disable all danger zones under NPC spawning (`bgn_spawn_danger 0`). No new zones form and existing zones are ignored until re-enabled or expired. All bandit cards share duration and radius sliders (60 seconds and 1500 units). Set duration to 0 to disable just one group.
+
 Each card shows the [area created by that actor's death](../tutorials/Actor-Config-Settings.md#spawn_danger). Numbers are fixed. Bound ConVars get sliders for duration (0–600 seconds) and radius (0–5000 units). Extra `menu_sliders` appear only on the declaring card, such as the medic's [hopeless death chance](medics.md).
 Tools are split into **Background NPCs: Editor** (route points, spawn areas, seats) and **Background NPCs: Debugging** (actor inspector, navigation, movement, scenes, carried items). The debug page shares UID selection, visualization modes, distance/limit filters and freeze controls with the inspector Tool.
 

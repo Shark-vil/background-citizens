@@ -7,6 +7,11 @@ bgNPC.Test.Add('spawner.danger_groups', function(check)
   }
   world.CurTime = function() return now end
   world.IsValid = function(ent) return ent ~= nil and ent.valid end
+  local enabled = true
+  world.GetConVar = function(name)
+    assert(name == 'bgn_spawn_danger')
+    return {GetBool = function() return enabled end}
+  end
   world.bgNPC = {
     cfg = {spawn_danger_teams = {bandits = 'bandits'}, spawn_danger_groups = {}},
     CVars = {IsRegistered = function(name) return name == 'bgn_medic_danger_time' or name == 'bgn_medic_danger_radius' end},
@@ -43,6 +48,11 @@ bgNPC.Test.Add('spawner.danger_groups', function(check)
   check(not blocked(bandit, Vector(1501, 0, 0)), 'bandit spawn allowed outside radius')
   check(not blocked(opt_out, Vector()), 'false overrides the team default')
   check(not blocked(ranger, Vector()), 'custom group is independent of bandits')
+  enabled = false
+  check(not blocked(bandit, Vector()), 'the global switch bypasses active zones')
+  kill(ranger)
+  enabled = true
+  check(not blocked(scout, Vector()), 'disabled zones are not recorded')
   kill(ranger)
   check(blocked(scout, Vector()), 'different actor types share the configured group')
   check(not blocked(civilian, Vector()), 'the same team alone does not join a custom group')

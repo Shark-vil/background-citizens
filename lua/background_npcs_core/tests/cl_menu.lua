@@ -106,8 +106,11 @@ bgNPC.Test.Add('menu.actor_spawn_danger', function(check)
     'a fixed duration and editable radius are independent')
   check(cards.timed.bgn_medic_danger_time and cards.timed['#bgn.menu.spawn_danger_radius'],
     'a fixed radius and editable duration are independent')
-  check(cards['Black Raven'][fixed] and cards['Red Wolf'][fixed] and cards.thief[fixed] and cards.custom[fixed],
-    'both gangs, the team fallback and custom groups show fixed restrictions')
+  for _, card in ipairs({'Black Raven', 'Red Wolf', 'thief'}) do
+    check(cards[card].bgn_bandit_danger_time and cards[card].bgn_bandit_danger_radius,
+      card .. ' uses the shared bandit sliders')
+  end
+  check(cards.custom[fixed], 'custom groups without settings retain fixed limits')
   check(not cards.opted_out[fixed] and not cards.citizen[fixed], 'actors outside a group have no restriction row')
   pages.behavior.build(page)
   check(not cards['#bgn.menu.section.medics'], 'Behavior no longer has the Medics card')

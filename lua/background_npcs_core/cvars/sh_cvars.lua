@@ -47,6 +47,9 @@ bgNPC.cvar.bgn_npc_open_doors = 1
 bgNPC.cvar.bgn_npc_open_locked_doors = 0
 bgNPC.cvar.bgn_corpse_cleanup = 0
 bgNPC.cvar.bgn_corpse_cleanup_time = 60
+bgNPC.cvar.bgn_spawn_danger = 1
+bgNPC.cvar.bgn_bandit_danger_time = 60
+bgNPC.cvar.bgn_bandit_danger_radius = 1500
 bgNPC.cvar.bgn_medic_danger_time = 60
 bgNPC.cvar.bgn_medic_danger_radius = 1500
 bgNPC.cvar.bgn_medic_hopeless_chance = 25
@@ -179,6 +182,9 @@ bgNPC.CVars.Register('bgn_ghost_crowd', bgNPC.cvar.bgn_ghost_crowd, 'EXPERIMENTA
 bgNPC.CVars.Register('bgn_ghost_crowd_max', bgNPC.cvar.bgn_ghost_crowd_max, 'The most server ghosts at once, shared between the players.')
 bgNPC.CVars.Register('bgn_corpse_cleanup', bgNPC.cvar.bgn_corpse_cleanup, 'Bodies of dead actors fade out after bgn_corpse_cleanup_time seconds (a medic or an officer busy with a body gets their time first). npc_battle_cleanup leaves these bodies to this setting. 1 - enabled, 0 - disabled.')
 bgNPC.CVars.Register('bgn_corpse_cleanup_time', bgNPC.cvar.bgn_corpse_cleanup_time, 'Seconds the body of a dead actor stays (bgn_corpse_cleanup).')
+bgNPC.CVars.Register('bgn_spawn_danger', bgNPC.cvar.bgn_spawn_danger, 'Enable danger zones for spawning and medic dispatch.')
+bgNPC.CVars.Register('bgn_bandit_danger_time', bgNPC.cvar.bgn_bandit_danger_time, 'Seconds to block bandit spawns after a death. 0 disables the restriction.')
+bgNPC.CVars.Register('bgn_bandit_danger_radius', bgNPC.cvar.bgn_bandit_danger_radius, 'Spawn restriction radius around a killed bandit.')
 bgNPC.CVars.Register('bgn_medic_danger_time', bgNPC.cvar.bgn_medic_danger_time, 'Seconds medics avoid an area where a medic was killed, or until the killer dies. 0 disables the restriction.')
 bgNPC.CVars.Register('bgn_medic_danger_radius', bgNPC.cvar.bgn_medic_danger_radius, 'Radius around a killed medic where medics cannot spawn or answer calls.')
 bgNPC.CVars.Register('bgn_gang_help_chance', bgNPC.cvar.bgn_gang_help_chance, 'Obsolete compatibility setting. Visible gang members always help; this value is ignored.')

@@ -1,5 +1,6 @@
 local SpawnDanger = bgNPC.SpawnDanger
 
+local enabled = GetConVar('bgn_spawn_danger')
 local areas = {}
 
 -- Bind once per death so spawn checks never look up ConVars by name.
@@ -20,7 +21,7 @@ end
 
 -- Used by the spawn veto and medic dispatch with the actor's resolved config.
 function SpawnDanger.IsBlocked(data, pos)
-  if #areas == 0 then return false end
+  if #areas == 0 or not enabled:GetBool() then return false end
   local _, group = SpawnDanger.GetSettings(data)
   if not group then return false end
   local now = CurTime()
@@ -62,7 +63,7 @@ hook.Add('BGN_OnKilledActor', 'BGN_SpawnDanger', function(actor, attacker)
   local npc = actor:GetNPC()
   -- Actor deaths also cover NextBots, whose deaths can bypass OnNPCKilled.
   ClearAttacker(npc)
-  if not IsValid(npc) then return end
+  if not enabled:GetBool() or not IsValid(npc) then return end
   local settings, group = SpawnDanger.GetSettings(actor:GetData())
   if not settings then return end
   -- Capture the victim's settings so other members cannot change this area's limits.
