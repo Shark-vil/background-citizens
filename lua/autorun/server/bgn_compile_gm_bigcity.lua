@@ -1,6 +1,6 @@
 if game.GetMap() ~= 'gm_bigcity' then return end
 
-local install = include('background_npcs_preset/sv_migration.lua')
+local install = include('background_npcs_preset/sv_components.lua')
 install({
   nodes = {
     path = 'background_npcs/nodes/gm_bigcity.dat',

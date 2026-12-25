@@ -125,8 +125,8 @@ return function(files)
   local graph = 'background_npcs/graph/' .. map .. '.dat'
   local history = false
   for key, entry in pairs(files) do
-    Seed(entry.path, entry.data)
-    if entry.previous then
+    if key ~= 'graph' then Seed(entry.path, entry.data) end
+    if key ~= 'graph' and entry.previous then
       entry.hash = Digest(entry.data, key == 'spawn_areas')
       if not entry.hash then
         Report('Invalid preset', entry.path)
@@ -135,6 +135,11 @@ return function(files)
         history = true
       end
     end
+  end
+  -- The native snapshot belongs to the bundled nodes. A local route must
+  -- remain the conversion source when the user has no Core graph yet.
+  if files.graph and files.nodes and Read(files.nodes.path) == files.nodes.data then
+    Seed(graph, files.graph.data)
   end
   if BGN_LOADER == 'legacy' or not history then return end
 

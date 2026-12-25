@@ -33,7 +33,7 @@ local function PresetFixture(saved, loader)
       Send = function(ply) state.sent[ply] = state.message end,
     },
   }, {__index = _G})
-  local load = CompileFile('background_npcs_preset/sv_migration.lua')
+  local load = CompileFile('background_npcs_preset/sv_components.lua')
   setfenv(load, env)
   load()({
     nodes = {path = nodes, revision = 2, data = util.Compress('new nodes'), previous = {[1] = util.SHA256('old nodes')}},
