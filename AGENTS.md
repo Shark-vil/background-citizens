@@ -4,7 +4,7 @@ These rules are mandatory for all contributors and AI agents working on this rep
 
 ## Project context and scope
 
-Read [documentation maintenance rules](docs/ai.md) ([по-русски](docs/ai.ru.md)) before changing documentation or public behavior. Start with [project architecture](docs/architecture.md) and [version history](docs/history.md). Consult the relevant subsystem documentation and actual implementation before making changes.
+Read the mandatory [documentation specification](SPEC_DOCS.md) and [documentation maintenance rules](docs/ai.md) ([по-русски](docs/ai.ru.md)) before changing documentation or public behavior. Start with [project architecture](docs/architecture.md) and [version history](docs/history.md). Consult the relevant subsystem documentation and actual implementation before making changes.
 
 - Work only with the current version of the project. The Legacy core (`lua/background_npcs_legacy/`), the legacy STools (`lua/weapons/gmod_tool/stools/bgn_legacy_*.lua`) and the legacy entities (`lua/entities/bgn_legacy_*`) are obsolete: do not change or analyze them during normal work unless the user explicitly asks.
 - Check the working tree before editing. Preserve unrelated work and keep changes within the user's task. Do not silently revert, overwrite or clean up unrelated changes.
@@ -60,6 +60,7 @@ Read [documentation maintenance rules](docs/ai.md) ([по-русски](docs/ai.
 
 ## Documentation maintenance (mandatory)
 
+- Follow [SPEC_DOCS.md](SPEC_DOCS.md) for documentation scope, audience, structure, presentation, technical accuracy, EN/RU parity, and validation. It is the authoritative detailed documentation standard and supplements the repository-wide rules in this file. Keep `docs/ai.md` and `docs/ai.ru.md` consistent with it when maintaining those guides; do not silently resolve conflicting requirements.
 - Keep documentation accurate as part of the implementation, not as optional future work. Update affected documentation when public APIs, defaults, behavior, architecture, configuration, integrations, development workflows or meaningful internal contracts change.
 - Review whether the task actually requires a documentation change. Do not rewrite unrelated pages, append repetitive summaries or create a new page for every implementation detail.
 - Write for a human contributor opening a fresh public checkout. Document purpose, responsibilities, extension points, execution realms, important event flows, contracts and non-obvious constraints. Prefer small runnable GLua examples where examples add value.
