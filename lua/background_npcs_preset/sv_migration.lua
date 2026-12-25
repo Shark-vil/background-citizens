@@ -1,6 +1,5 @@
--- Included by a bundled preset during server autorun, before navigation providers load.
-local CHANNEL = 'bgn_preset_update'
-
+-- Server autorun. A revision describes one published payload, never the state of DATA.
+local CHANNEL = 'bgn_preset_components'
 local function Read(path)
   return file.Read(path, 'DATA')
 end
@@ -16,113 +15,159 @@ local function Write(path, data)
   return Read(path) == data
 end
 
-return function(revision, files)
-  local map = game.GetMap()
-  local directory = 'background_npcs/presets/' .. map .. '/'
-  local marker = directory .. 'revision.txt'
-  local graph = 'background_npcs/graph/' .. map .. '.dat'
-  local nodes = 'background_npcs/nodes/' .. map .. '.dat'
+local function Report(message, path)
+  ErrorNoHalt('[Background NPCs] ' .. message .. ' ' .. path .. '\n')
+end
 
-  local function Pending()
-    -- Later installs never downgrade a save when an older Workshop build is mounted.
-    return (tonumber(Read(marker)) or 0) < revision
+-- A .dat takes priority over an existing user's .json in both loaders.
+local function Seed(path, data)
+  local existing = Read(path)
+  if existing == nil and file.Exists(path, 'DATA') then
+    Report('Could not read', path)
+    return false
+  end
+  if existing and existing ~= '' then return false end
+
+  local json = path:gsub('%.dat$', '.json')
+  if path:find('background_npcs/nodes/', 1, true) and file.Exists(json, 'DATA') then
+    local source = Read(json)
+    if not source then
+      Report('Could not read', json)
+      return false
+    end
+    if source ~= '' then data = util.Compress(source) end
   end
 
-  -- A first install can seed missing files. An unversioned save can be stamped
-  -- only when its files match, and an existing converted graph stays authoritative.
-  if Pending() and not file.Exists(marker, 'DATA') then
-    local matches = not files[nodes] or file.Exists(nodes, 'DATA') or not file.Exists(graph, 'DATA')
-    for path, data in pairs(files) do
-      if file.Exists(path, 'DATA') and Read(path) ~= data then matches = false end
-    end
+  if not data or data == '' or not Write(path, data) then
+    Report('Could not install', path)
+    if not Write(path, existing) then Report('Could not restore', path) end
+    return false
+  end
+  return true
+end
 
-    if matches then
-      for path, data in pairs(files) do
-        if not file.Exists(path, 'DATA') and not Write(path, data) then
-          ErrorNoHalt('[Background NPCs] Could not seed preset file ' .. path .. '\n')
-          matches = false
+local function Digest(bytes, raw)
+  if not bytes then return end
+  local content = bytes
+  if not raw then content = util.Decompress(bytes) end
+  if content then return util.SHA256(content) end
+end
+
+-- Only a known older release is replaceable. Unknown data may be edited or newer.
+local function Pending(files, graph)
+  local updates, signature = {}, {}
+  for key, entry in SortedPairs(files) do
+    if entry.previous then
+      local bytes = Read(entry.path)
+      local hash = Digest(bytes, key == 'spawn_areas')
+      if hash and hash ~= entry.hash then
+        for revision, previous in pairs(entry.previous) do
+          if revision < entry.revision and hash == previous then
+            updates[key] = revision
+            signature[#signature + 1] = key .. hash .. entry.hash .. entry.revision
+            if key == 'nodes' then
+              signature[#signature + 1] = util.SHA256(Read(graph) or '')
+            end
+            break
+          end
         end
       end
+    end
+  end
+  if #signature == 0 then return updates, 0 end
+  return updates, math.max(1, tonumber(util.CRC(table.concat(signature))))
+end
 
-      if matches then Write(marker, tostring(revision)) end
+-- Back up the entire approved change before the first write. The graph is
+-- derived from nodes, but may also contain edits made only in Core.
+local function Apply(files, updates, graph, directory)
+  local paths, replacement, previous = {}, {}, {}
+  for key in SortedPairs(updates) do
+    local entry = files[key]
+    paths[#paths + 1] = entry.path
+    replacement[entry.path] = entry.data
+  end
+  if updates.nodes then paths[#paths + 1] = graph end
+
+  local backup = directory .. 'backups/' .. os.time()
+  while file.Exists(backup, 'DATA') do
+    backup = backup .. '_retry'
+  end
+  for _, path in ipairs(paths) do
+    previous[path] = Read(path)
+    if not previous[path] and file.Exists(path, 'DATA') then
+      Report('Could not read', path)
+      return false
+    end
+    if previous[path] and not Write(backup .. '/' .. path, previous[path]) then
+      Report('Could not back up', path)
+      return false
     end
   end
 
-  local function Apply()
-    local paths = {marker}
-    for path, data in pairs(files) do
-      if Read(path) ~= data then paths[#paths + 1] = path end
-    end
-    local replace_graph = files[nodes] and Read(nodes) ~= files[nodes]
-    if replace_graph then paths[#paths + 1] = graph end
-
-    -- Keep duplicates in separate directories so a retry never overwrites a backup.
-    local backup = directory .. 'backups/' .. revision .. '_' .. os.time()
-    while file.Exists(backup, 'DATA') do
-      backup = backup .. '_retry'
-    end
-
-    local previous = {}
-    for _, path in ipairs(paths) do
-      previous[path] = Read(path)
-      if file.Exists(path, 'DATA') and previous[path] == nil then
-        ErrorNoHalt('[Background NPCs] Could not read preset file ' .. path .. '\n')
-        return false
-      end
-
-      if previous[path] and not Write(backup .. '/' .. path, previous[path]) then
-        ErrorNoHalt('[Background NPCs] Could not back up preset file ' .. path .. '\n')
-        return false
-      end
-    end
-
-    local function Restore(failed_path)
-      ErrorNoHalt('[Background NPCs] Could not update preset file ' .. failed_path .. '\n')
-      for _, path in ipairs(paths) do
-        if not Write(path, previous[path]) then
-          ErrorNoHalt('[Background NPCs] Preset rollback failed for ' .. path .. '. Backup: ' .. backup .. '\n')
+  for index, path in ipairs(paths) do
+    if not Write(path, replacement[path]) then
+      Report('Could not update', path)
+      for i = index, 1, -1 do
+        if not Write(paths[i], previous[paths[i]]) then
+          Report('Rollback failed. Backup:', backup .. '/' .. paths[i])
         end
       end
       return false
     end
-
-    for _, path in ipairs(paths) do
-      if files[path] and not Write(path, files[path]) then return Restore(path) end
-    end
-
-    -- The custom provider prefers its cached conversion over the bundled 1.x nodes.
-    if replace_graph and not Write(graph, nil) then return Restore(graph) end
-    if not Write(marker, tostring(revision)) then return Restore(marker) end
-    return true
   end
+  return true
+end
 
+return function(files)
+  local map = game.GetMap()
+  local directory = 'background_npcs/presets/' .. map .. '/'
+  local graph = 'background_npcs/graph/' .. map .. '.dat'
+  local history = false
+  for key, entry in pairs(files) do
+    Seed(entry.path, entry.data)
+    if entry.previous then
+      entry.hash = Digest(entry.data, key == 'spawn_areas')
+      if not entry.hash then
+        Report('Invalid preset', entry.path)
+        entry.previous = nil
+      else
+        history = true
+      end
+    end
+  end
+  if BGN_LOADER == 'legacy' or not history then return end
+
+  local updates, token = Pending(files, graph)
   local function SendStatus(ply, result)
     net.Start(CHANNEL)
-    net.WriteUInt(Pending() and revision or 0, 32)
+    net.WriteUInt(token, 32)
     net.WriteUInt(result or 0, 2)
+    net.WriteUInt(table.Count(updates), 8)
+    for key, revision in SortedPairs(updates) do
+      net.WriteString(key)
+      net.WriteUInt(revision, 32)
+      net.WriteUInt(files[key].revision, 32)
+    end
     net.Send(ply)
   end
 
   util.AddNetworkString(CHANNEL)
   hook.Add('BGN_PlayerReady', 'BGN_PresetUpdate', function(ply)
-    if IsValid(ply) and ply:IsAdmin() and Pending() then SendStatus(ply) end
+    if token ~= 0 and IsValid(ply) and ply:IsAdmin() then SendStatus(ply) end
   end)
 
   net.Receive(CHANNEL, function(bits, ply)
     if bits ~= 32 or not IsValid(ply) or not ply:IsAdmin() then return end
     local requested = net.ReadUInt(32)
-    if requested ~= revision or not Pending() then
-      SendStatus(ply)
-      return
+    updates, token = Pending(files, graph)
+    local result = 0
+    if token ~= 0 and requested == token then
+      result = Apply(files, updates, graph, directory) and 1 or 2
+      updates, token = Pending(files, graph)
     end
-
-    if not Apply() then
-      SendStatus(ply, 2)
-      return
-    end
-
     for _, admin in ipairs(player.GetHumans()) do
-      if admin:IsAdmin() then SendStatus(admin, 1) end
+      if admin:IsAdmin() then SendStatus(admin, result) end
     end
   end)
 end
