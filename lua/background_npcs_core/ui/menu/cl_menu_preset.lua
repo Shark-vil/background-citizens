@@ -1,6 +1,7 @@
 local Menu = bgNPC.Menu
-local CHANNEL = 'bgn_preset_update'
-local revision = Menu.preset_revision or 0
+local CHANNEL = 'bgn_preset_components'
+local token = Menu.preset_token or 0
+local components = Menu.preset_components or {}
 local prompted
 local dialog
 
@@ -17,13 +18,20 @@ local function Request(version)
 end
 
 local function ShowUpdate()
-  if not Menu.IsAdmin() or revision == 0 then return end
-  local version = revision
+  if not Menu.IsAdmin() or token == 0 then return end
+  local version = token
   prompted = version
   if not Menu.IsOpen() then Menu.Open('tools') end
 
   dialog = Menu.Dialog(470, function(card)
     Menu.Paragraph(card, Menu.Text('#bgn.menu.preset.title'), 'BGN.Menu.Body')
+    for _, component in ipairs(components) do
+      local label = Menu.Text('#bgn.menu.preset.' .. component.key)
+      Menu.Paragraph(card, string.format('%s   %d → %d', label, component.old, component.new), 'BGN.Menu.Body')
+      if component.key == 'nodes' then
+        Menu.Paragraph(card, Menu.Text('#bgn.menu.preset.graph_warning'), 'BGN.Menu.Body')
+      end
+    end
     Menu.Paragraph(card, Menu.Text('#bgn.menu.preset.help'), 'BGN.Menu.Body')
     Menu.DialogButtons(card, {
       {Menu.Text('#bgn.menu.preset.decline'), 'secondary', function() cookie.Set(DeclineKey(version), '1') end},
@@ -33,7 +41,7 @@ local function ShowUpdate()
 end
 
 function Menu.AddPresetUpdate(page)
-  if not Menu.IsAdmin() or revision == 0 then return end
+  if not Menu.IsAdmin() or token == 0 then return end
   page:Section('#bgn.menu.preset.title')
   page:Button('#bgn.menu.preset.title', ShowUpdate, {
     admin = true,
@@ -44,20 +52,25 @@ end
 
 net.Receive(CHANNEL, function()
   if not Menu.IsAdmin() then return end
-  local previous = revision
-  revision = net.ReadUInt(32)
-  Menu.preset_revision = revision
+  local previous = token
+  token = net.ReadUInt(32)
+  Menu.preset_token = token
   local result = net.ReadUInt(2)
-  if revision == 0 and IsValid(dialog) then dialog.Close() end
+  components = {}
+  for i = 1, net.ReadUInt(8) do
+    components[i] = {key = net.ReadString(), old = net.ReadUInt(32), new = net.ReadUInt(32)}
+  end
+  Menu.preset_components = components
+  if token ~= previous and IsValid(dialog) then dialog.Close() end
   if result ~= 0 then
     local phrase = result == 1 and '#bgn.menu.preset.success' or '#bgn.menu.preset.failure'
     bgNPC.Util.Notify(nil, Menu.Text(phrase), result == 1 and NOTIFY_GENERIC or NOTIFY_ERROR, 10)
   end
 
-  if revision ~= previous and Menu.IsOpen() and Menu.page_id == 'tools' then
+  if token ~= previous and Menu.IsOpen() and Menu.page_id == 'tools' then
     Menu.ShowPage('tools')
   end
 
-  if revision == 0 or prompted == revision then return end
-  if cookie.GetString(DeclineKey(revision)) ~= '1' then ShowUpdate() end
+  if token == 0 or prompted == token then return end
+  if cookie.GetString(DeclineKey(token)) ~= '1' then ShowUpdate() end
 end)
