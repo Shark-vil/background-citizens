@@ -15,13 +15,13 @@ These are server settings. Changes take effect during play, subject to the next 
 | ConVar | Default | Values and effect |
 | --- | --- | --- |
 | `bgn_enable` | `1` | `0/1`. Controls ordinary automatic population. See [what stays active](../tutorials/Change%20basic%20configuration.md#pause-automatic-population). |
-| `bgn_max_npc` | `35` | Integer cap (menu 0–200). Changing it recomputes the per-type quotas. |
+| `bgn_max_npc` | `35` | Population scale (integer, menu 0–200). Changing it recomputes type quotas. Fixed and manually configured quotas can make the total differ from the scale. |
 | `bgn_npc_type_<type>` | From `enabled` | `0/1` for a registered actor type, for example `bgn_npc_type_citizen`. Controls its automatic population. |
 | `bgn_npc_type_max_<type>` | From `fullness` or `limit` | Integer per-type cap. `0` prevents ordinary automatic spawning of that type. See [type settings](../tutorials/Actor-Config-Settings.md#fullness). |
 | `bgn_npc_vehicle_max_<type>` | From `max_vehicle`, otherwise `0` | Integer per-type vehicle cap; requires [Decent Vehicle](../systems/vehicles.md) and suitable assets/routes. |
 | `bgn_carry_items_<type>` | `1` where registered | `0/1` for types with a resolved `carry_items` table. Affects new eligible actors. |
 | `bgn_actor_body` | `npc` | `npc`, `nextbot`, `auto` (resolves to `npc`). Applies to new bodies. Reload the map to start with a fresh population. |
-| `bgn_brain` | `fsm` | `fsm`, `goap`, `auto` (GOAP for actors with a configured weapon; see [brain selection](../systems/brains.md#choosing-a-brain)). Rebuilds existing brains when changed. |
+| `bgn_brain` | `fsm` | `fsm`, `goap`, `auto` ([per-type brain, then weapon-based fallback](../systems/brains.md#choosing-a-brain)). Rebuilds existing brains when changed. |
 | `bgn_peaceful_mode` | `0` | `0/1`. Applies the peaceful-mode reaction rules and clears existing actor enemies when enabled. |
 | `bgn_friend_mode`, `bgn_agressive_mode` | `0` each | `0/1`. Change actors' player relationship/reaction logic. `agressive` is the actual identifier. |
 | `bgn_enable_wanted_mode` | `1` | `0/1`. Controls normal wanted logic. Changing it clears current wanted records. |

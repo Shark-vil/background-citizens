@@ -1,3 +1,5 @@
+<a id="configuring-the-addon"></a>
+
 # Configure the game
 
 Use these settings in a running Core session. The server controls gameplay settings for everyone, so you need admin access to change them. Anyone can adjust local sound and interface options. See [how to open the console](../getting-started.md#use-the-console) if this is your first time entering commands.
@@ -21,8 +23,8 @@ For a session without the addon loaded, disable its Workshop entry in the main m
 ## Change the crowd
 
 1. Open `bgn_menu crowd` and choose **Low**, or run `bgn_crowd_density low` in your client console.
-2. For an admin, this requests a real population cap of 25 and a ghost cap of 0. Lowered caps affect the spawner and normal recycling. Visible actors may remain for a while.
-3. Restore the stock **Medium** preset with `bgn_crowd_density medium`, or restore your previous values manually. Write down custom type quotas before changing density, since the total recomputes them.
+2. For an admin, this sets the population scale to 25 and the ghost caps to 0. The real population is managed by per-type caps, including fixed quotas. Visible actors may remain for a while.
+3. Restore the stock **Medium** preset with `bgn_crowd_density medium`, or restore your previous values manually. Write down custom type quotas before changing density, since changing the population scale recomputes them.
 
 Players without admin rights can change only their own ghost count, and only if the server does not control ghosts. A ghost is a lightweight crowd figure; its count and enable switch are separate. To change one population type, open **Actors** and adjust the card for that type. [Preset values](../systems/menu.md#crowd-density) · [Ghost modes](../systems/ghost-crowd.md)
 

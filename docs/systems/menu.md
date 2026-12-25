@@ -19,7 +19,7 @@ The full screen button (or a double click on the header) maximizes the window.
 **Server** changes the game for everyone. **Client** changes your own game. **Shared** groups related server and client controls under separate headings.
 Players without admin rights see only the client options, including in search.
 
-- **Crowd** (`bgn_menu crowd`) groups density, the NPC limit and both ghost modes. To stop seeing ghosts, turn off server ghosts first, then your own. If the server controls ghosts, only admins see this page.
+- **Crowd** (`bgn_menu crowd`) groups density, the population scale and both ghost modes. To stop seeing ghosts, turn off server ghosts first, then your own. If the server controls ghosts, only admins see this page.
 - **Sound & speech** groups conversations, subtitles, voices and crowd noise.
 - **Performance** groups walking limits, distant NPC activity and local rendering.
 - **Tools** separates server tests and maintenance from local checks.
@@ -185,7 +185,8 @@ The Crowd page and the setup wizard offer a preset that sets
 by who presses it: an **admin** changes the server limits and his own ghosts; a **player** changes only his own ghosts
 (`bgn_cl_ghost_crowd_max`), and only while the server does not run the ghost crowd (`bgn_ghost_crowd 0`). When the
 server runs the ghosts and the player is not an admin, the preset and ghost steps are hidden.
-| Preset | Real actor cap | Ghost cap per mode |
+
+| Preset | Population scale | Ghost cap per mode |
 | --- | ---: | ---: |
 | `low` | 25 | 0 |
 | `medium` (registered defaults) | 35 | 40 |
@@ -194,7 +195,7 @@ server runs the ghosts and the player is not an admin, the preset and ghost step
 
 Example in the client console: `bgn_crowd_density low`.
 
-No preset is selected when the limits were changed by hand. Presets: `DENSITY` in `ui/menu/cl_menu_pages.lua`.
+The population scale feeds the percentage quotas. Each enabled type uses its own quota, including any fixed quotas. No preset is selected when the preset values were changed by hand. Presets: `DENSITY` in `ui/menu/cl_menu_pages.lua`.
 
 ## Setting change notices
 
@@ -235,6 +236,6 @@ Type part of a tag in either list to filter both lists and the colored world out
 
 **Maintain** (1–200) gives underfilled boxes priority when spawning or recycling. Once the target is met, automatic placement of that type stops inside. With **Block spawning by default** and at least one positive **Maintain** target, the box also controls ordinary pedestrian walks. Blocked types outside avoid destinations inside. Maintained types inside pick local destinations. Graph routes apply the same rules to intermediate nodes. **Allowed** types can pass freely. A simple no-spawn box still permits passage. Combat, pursuits and manual orders can cross the boundary.
 
-Automatic recycling keeps the local patrol up to its target, subject to removal and population limits. Set `bgn_npc_type_max_police` to at least 10 for ten officers. Changing `bgn_max_npc` recalculates type limits. Every overlapping box must permit placement. Manual player spawns are exempt. If a room stays empty, check walk points, visibility, player distance, type availability, wanted requirements and global limits. A target cannot reserve slots already used elsewhere.
+Automatic recycling keeps the local patrol up to its target, subject to removal and population limits. Set `bgn_npc_type_max_police` to at least 10 for ten officers. Changing `bgn_max_npc` recalculates type limits from configuration. Every overlapping box must permit placement. Manual player spawns are exempt. If a room stays empty, check walk points, visibility, player distance, type availability, wanted requirements and global limits. A target cannot reserve slots already used elsewhere.
 
 Combat defaults to continued spawning. Choose a 30-second pause after the latest hit or stop until the zone is saved again or the map reloads. A hit means actual damage between distinct players, NPCs or NextBots with either participant inside. Misses do not trigger it. Other spawn restrictions still apply.

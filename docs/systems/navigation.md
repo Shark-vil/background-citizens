@@ -30,19 +30,31 @@ The addon never starts the engine's NavMesh generation.
 
 ## Console
 
+Navigation commands are available to admins and the server console. `around` and `bgn_save_map` require an in-game caller. `bgn_nav_info` prints to your chat in game or to the dedicated-server console.
+
 | Command / cvar | Meaning |
 |---|---|
 | `bgn_nav_provider auto\|navmesh\|nodegraph\|custom` | force a provider (`auto` by default) |
 | `bgn_nav_info` | print the active provider and its size |
 | `bgn_nav_reload` | reload navigation data |
 | `bgn_nav_generate` | generate nodes over the whole map (flood fill from spawn points and players) |
-| `bgn_nav_generate around [radius]` | generate only around you |
+| `bgn_nav_generate around [radius]` | generate around you. Radius defaults to `bgn_dynamic_nodes_radius` |
 | `bgn_nav_generate stop` | stop the generator |
 | `bgn_nav_generator_max_nodes` | node limit of the generator (15000) |
 | `bgn_dynamic_nodes 1` | keep generating around players on maps without saved data |
 | `bgn_convert_legacy_nodes [map]` | convert an old route file (`background_npcs/nodes/<map>.dat`) to the new format |
 | `bgn_compile` | pack BGN nodes, seat positions, Decent Vehicle waypoints and spawn zones for the Workshop |
 | `bgn_save_map` | save the same map data to your duplications |
+
+## Prepare a pedestrian route
+
+1. Load the map and check its source with `bgn_nav_info`. If there is a usable built-in navigation network, try it first.
+2. Before generating points, back up `garrysmod/data/background_npcs/graph/<map>.dat` on the server if it exists. Manual generation extends the active custom graph or switches the active provider to custom.
+3. As an in-game admin, stand on reachable dry ground and run `bgn_nav_generate around 1500`. Wait for `Done`. The generator saves to the server when it finishes.
+4. Run `bgn_nav_info` again. Check the point count and walk the area to verify that actors can appear and get around.
+5. To stop a running job, enter `bgn_nav_generate stop`. Partial changes can remain in memory. To undo completed generation, stop the server, restore the backup or move aside the graph created by this test, then load the map again.
+
+## Export a map pack
 
 **Save for the Workshop** (`bgn_compile`) also downloads the route pack to the calling admin's computer:
 `garrysmod/data/background_npcs/compile/bgn_compile_<map>.txt`. A result window shows the path and explains
@@ -143,7 +155,7 @@ See [driver and passenger access](vehicles.md).
 | `bgn_npc_open_doors` | `1` | actors open closed doors on their way; `0`: only open doors are walked through |
 | `bgn_npc_open_locked_doors` | `0` | locked doors too: unlocked to open, locked again when closed after 10 s |
 
-Menu: **General → Doors**. `bgNPC.Util.CanActorOpenDoor(door)` checks both, `bgNPC.Util.IsDoorOpen(door)`
+Menu: **Behavior → Doors**. `bgNPC.Util.CanActorOpenDoor(door)` checks both, `bgNPC.Util.IsDoorOpen(door)`
 tells an open door (`prop_door_rotating`, `func_door*`). Engine NPCs get `CAP_OPEN_DOORS` only while doors are
 allowed, NextBots open only the doors allowed; paths route only through doors that are open or may be opened.
 An open door is not "opened" again: the opening animation used to stop actors in the doorway.
