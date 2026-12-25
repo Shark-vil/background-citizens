@@ -207,7 +207,7 @@ bgNPC.States.Register('arrest', 'guarded', {
               end
 
               local weapon = target:GetActiveWeapon()
-              if IsValid(weapon) then weapon:Remove() end
+              if IsValid(weapon) and (not TargetActor or not TargetActor.persistent_weapon) then weapon:Remove() end
               if TargetActor and TargetActor:IsValidSequence('arrestcurious') then
                 TargetActor:PlayStaticSequence('arrestcurious', false, nil, function()
                   -- one-shot: a loop restarted it mid-pose
@@ -242,7 +242,7 @@ bgNPC.States.Register('arrest', 'guarded', {
         end
       end
 
-      if primary and not data.arrested and npc:IsNPC() then
+      if primary and not data.arrested and npc:IsNPC() and actor:HasActiveWeapon() then
         local ang = (target:GetPos() - npc:GetPos()):Angle()
         npc:SetAngles(Angle(0, ang.y, 0))
         local selected = npc:GetActiveWeapon()

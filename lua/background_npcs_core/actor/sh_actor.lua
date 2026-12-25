@@ -154,6 +154,11 @@ local function PostInitialize(actor, not_sync_actor_on_client, not_auto_added_to
   if SERVER then
     if not npc.BGNPoliceHelicopter then actor:DropToFloor() end
     actor:CreateFakePlayerMethodsForNPC()
+    if actor.persistent_weapon then
+      actor:PrepareWeapon()
+      -- Equipment hooks may remove the actor or replace its body.
+      if actor.is_removed or not IsValid(npc) or actor.npc ~= npc then return end
+    end
     local start_random_state = data.start_random_state
     if start_random_state == nil then start_random_state = data.at_random ~= nil end
     if start_random_state or data.start_state then
@@ -196,6 +201,10 @@ function Actor:Init(npc, npc_type, custom_uid, not_sync_actor_on_client, not_aut
   self.mechanics = BuildMechanics(data)
   self.relationship = data.relationship or {}
   self.weapon = PickWeapon(npc_type, data)
+  local fallback = data.persistent_weapon
+  if isstring(fallback) and fallback ~= '' and not bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, fallback) then
+    self.persistent_weapon = fallback
+  end
   self.reaction = ''
   self.eternal = false
   self.vehicle = nil

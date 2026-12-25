@@ -83,6 +83,10 @@ weapons = { 'weapon_pistol' }
 weapons = { 'weapon_pistol', 'weapon_shotgun' }
 ```
 
+## persistent_weapon
+
+Set `persistent_weapon = 'weapon_ar2'` for actors that need a firearm even at rest. The value is a fallback firearm class. The normal `weapons` selection takes priority. If the roll yields no weapon, the actor uses the fallback. Set `false` to override inheritance. Omit the field for normal behavior on a base actor.
+
 ## getting_weapon_chance
 - *boolean* | *number*
 - The chance at which an NPC can get a weapon. If set to "false", the NPC will always take weapons.

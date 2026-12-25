@@ -112,7 +112,7 @@ function Actor:PrepareWeapon(weapon_class, switching)
 end
 
 function Actor:FoldWeapon()
-  if self.disable_fold_weapon then return end
+  if self.disable_fold_weapon or self.persistent_weapon then return end
   local weapon = self:GetActiveWeapon()
   if IsValid(weapon) then weapon:Remove() end
 end

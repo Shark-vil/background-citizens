@@ -6,7 +6,7 @@ Realm: **SERVER** (supported usage).
 actor:FoldWeapon()
 ```
 
-Removes the active weapon unless disable_fold_weapon is set.
+Removes the active weapon unless the actor has `persistent_weapon` configured or its runtime flag `disable_fold_weapon` is set.
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 

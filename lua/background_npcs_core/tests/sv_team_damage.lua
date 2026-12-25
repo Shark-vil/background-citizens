@@ -954,10 +954,98 @@ bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   wanted:RemoveWanted(ply)
   wanted:AddWanted(ply)
   ply.bgn_last_kill, weapons = w.now, {}
+  w.Load('actor/events/sv_enemy_events.lua')
+  local observer = w.Actor({'police'})
+  observer.persistent_weapon = 'weapon_ar2'
+  local rifle = w.Entity('weapon_ar2')
+  function rifle:Remove() self.valid = false end
+  function observer.body:GetActiveWeapon() return rifle end
+  function observer:GetBody() return self.body end
+  function officer:GetBody() return self.body end
+  function observer:ClearSchedule() end
+  function officer:ClearSchedule() end
+  function observer:IsStateLock() return false end
+  function observer:StateLock() end
+  function officer:StateLock() end
+  function officer:GetFirstTarget() return self.target end
+  observer:AddEnemy(ply)
+  check(observer:HasEnemy(ply), 'the soldier is pursuing the wanted player')
   tick()
   check(arrest:CanArrest(ply), 'fresh wanted record and low health allow an immediate unarmed offer')
+  -- The isolated SetState only records the state, so dispatch the real ceasefire hook here.
+  w.hook.Run('BGN_SetState', officer, 'arrest')
+  check(not observer:HasEnemy(ply) and rifle.valid, 'ceasefire clears hostility and preserves the rifle')
+  w.hook.Run('PlayerEnteredVehicle', ply)
+  check(rifle.valid, 'the soldier stays armed when pursuit resumes')
+  check(not arrest:HasTarget(ply) and wanted:GetWanted(ply).rearrest, 'boarding ends the arrest and spends the attempt')
+  check(observer:HasEnemy(ply) and observer:HasState('defense'), 'the existing wanted record resumes police pursuit')
   w.hook.Run('PlayerSilentDeath', ply)
   check(not wanted:HasWanted(ply) and not arrest:HasTarget(ply) and not ply.bgn_last_kill, 'silent death clears the entire attempt')
+end)
+
+bgNPC.Test.Add('combat.combine_primary_on_foot', function(check)
+  local w = World()
+  local officer = w.Actor({'police'})
+  local npc = officer:GetNPC()
+  officer.persistent_weapon = 'weapon_ar2'
+  function officer:IsNPC() return true end
+  function officer:GetType() return 'special_forces' end
+  function npc:GetWeapon() return NULL end
+  function npc:GetActiveWeapon() return self.active end
+  function npc:Give(class)
+    if class == 'missing_rifle' then return NULL end
+    self.active = w.Entity(class)
+    return self.active
+  end
+  w.bgNPC.Util.GetCVar = w.GetConVar
+  w.list = {GetForEdit = function() return {} end}
+  w.values.bgn_disable_weapon_special_forces = 1
+  officer:PrepareWeapon()
+  check(not npc.active, 'explicit weapon disable wins')
+  w.values.bgn_disable_weapon_special_forces = 0
+  officer.car = w.Entity('vehicle')
+  officer:PrepareWeapon()
+  check(not npc.active, 'seated crew do not receive a rifle')
+  officer.car = nil
+  officer.class = 'npc_combine_s'
+  officer.persistent_weapon = false
+  officer:PrepareWeapon()
+  check(not npc.active, 'class alone does not force a weapon')
+  officer.persistent_weapon = 'weapon_smg1'
+  w.hook.Add('BGN_PreGiveWeapon', 'block', function(_, _, class) return class == 'weapon_shotgun' end)
+  officer.weapon = 'weapon_shotgun'
+  officer:PrepareWeapon()
+  check(not npc.active and officer.weapon == 'weapon_shotgun', 'a veto prevents fallback')
+  w.hook.Remove('BGN_PreGiveWeapon', 'block')
+  officer.weapon = nil
+  officer:PrepareWeapon()
+  check(npc.active and npc.active:GetClass() == 'weapon_smg1', 'empty loadout gets a rifle on foot')
+
+  npc.active = nil
+  officer.weapon = 'missing_rifle'
+  officer:PrepareWeapon()
+  check(npc.active and npc.active:GetClass() == 'weapon_smg1' and officer:GetActorWeapon() == 'weapon_smg1',
+    'failed issuance assigns the fallback for subsequent arrests')
+  officer.weapon = 'weapon_shotgun'
+  local suspect = w.Entity('player')
+  function officer:GetFirstTarget() return suspect end
+  officer:SetState('arrest')
+  officer:PrepareWeapon('weapon_stunstick', true)
+  check(npc.active:GetClass() == 'weapon_shotgun', 'arrest switches to the configured firearm')
+end)
+
+bgNPC.Test.Add('combat.combine_keeps_weapon_when_ceasefire_clears_last_enemy', function(check)
+  local w = World()
+  w.Load('actor/events/sv_enemy_events.lua')
+  local officer, ply = w.Actor({'police'}), w.Entity('player')
+  officer.persistent_weapon = 'weapon_ar2'
+  local weapon = w.Entity('weapon_ar2')
+  function weapon:Remove() self.valid = false end
+  function officer.body:GetActiveWeapon() return weapon end
+  officer:AddEnemy(ply)
+  officer:RemoveEnemy(ply)
+  check(weapon.valid and officer:HasNoEnemies(), 'Combine soldiers keep their weapon when the last enemy is cleared')
+  check(not w.bgNPC.Combat.CanPoliceUseStunstick(officer, ply), 'Combine soldiers use their primary weapon during arrests')
 end)
 
 bgNPC.Test.Add('teams.ramming_police_on_foot_keeps_the_driver_allied', function(check)
@@ -1184,4 +1272,13 @@ bgNPC.Test.Add('combat.auto_selected_replacement', function(check)
   w.bgNPC.Combat.EquipActor(officer, 'weapon_pistol', true)
   w.bgNPC.Combat.EquipActor(officer, 'weapon_pistol', true)
   check(selections == 1 and not original.valid and npc.active == replacement, 'implicit equip runs once and cleanup retains the replacement')
+
+  w.hook.Remove('BGN_PostSelectWeapon', 'replace')
+  local rifle = w.Entity('weapon_ar2')
+  function npc:GetWeapon() return rifle end
+  function npc:SelectWeapon() end
+  function npc:GetWeapons() return {rifle, replacement} end
+  function replacement:Remove() self.valid = false end
+  w.bgNPC.Combat.EquipActor(officer, 'weapon_ar2', true)
+  check(replacement.valid and npc.active == replacement, 'failed engine selection keeps the previous weapon')
 end)

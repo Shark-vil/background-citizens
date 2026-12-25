@@ -87,17 +87,7 @@ function ArrestModule:CheckSurrenderOfficer(ply, component)
   local wanted = bgNPC.Modules.Get('wanted'):GetWanted(ply)
   if not wanted then return end
   wanted.rearrest = nil
-  for _, officer in ipairs(bgNPC.Actors.GetByTeam('police')) do
-    if officer:IsAlive() then
-      officer:AddEnemy(ply)
-      local released = officer:HasState('arrest') and officer:TargetsCount() == 0
-      if officer:HasEnemy(ply) and (officer:EqualStateGroup('calm') or released) then
-        officer.arrest_release = true
-        officer:SetState('defense')
-        officer.arrest_release = nil
-      end
-    end
-  end
+  self:ResumeSurrenderPursuit(ply)
 end
 
 local function Offer(wanted)

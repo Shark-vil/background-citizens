@@ -14,6 +14,7 @@ local RANGED_DIST_SQR = 500 ^ 2
 -- Witness-local memory: one entry per suspect, one count per distinct allied actor.
 -- Never with an enemy that has hit anyone from farther than 500 units: a stunstick does not reach a shooter.
 function Combat.CanPoliceUseStunstick(officer, suspect)
+  if officer.persistent_weapon then return false end
   if not IsValid(suspect) then return false end
   if bgNPC.Modes.IsAggressive() and suspect:IsPlayer() then return false end
   for _, enemy in ipairs(officer.enemies or {}) do

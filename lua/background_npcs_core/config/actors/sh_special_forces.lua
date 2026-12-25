@@ -7,6 +7,7 @@ bgNPC.cfg:SetActor('special_forces', {
   enabled = true,
   inherit = 'civil_defense',
   class = 'npc_combine_s',
+  persistent_weapon = 'weapon_ar2',
   name = name,
   respawn_delay = 15,
   fullness = 5,

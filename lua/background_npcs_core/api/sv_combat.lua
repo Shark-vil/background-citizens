@@ -139,12 +139,11 @@ local function GetVJBaseWeapon(npc)
   if vj_data and istable(vj_data.Weapons) and #vj_data.Weapons ~= 0 then return bgNPC.Table.Random(vj_data.Weapons) end
 end
 
--- Gives the weapon if the NPC doesn't have it and makes it active.
--- @return boolean true if the weapon is in the NPC's hands
+-- Returns true on success, false on engine failure and nil on an addon veto.
 local function EquipWeapon(actor, npc, weapon_class)
   local weapon = npc:GetWeapon(weapon_class)
   if not IsValid(weapon) then
-    if hook.Run('BGN_PreGiveWeapon', actor, npc, weapon_class) then return false end
+    if hook.Run('BGN_PreGiveWeapon', actor, npc, weapon_class) then return nil end
     weapon = npc:Give(weapon_class)
     hook.Run('BGN_PostGiveWeapon', actor, npc, weapon_class)
     if not IsValid(weapon) then return false end
@@ -152,17 +151,18 @@ local function EquipWeapon(actor, npc, weapon_class)
 
   -- Give can already have selected the first gun. Both paths need the post-selection hook.
   if npc:GetActiveWeapon() ~= weapon then
-    if hook.Run('BGN_PreSelectWeapon', actor, npc, weapon_class) then return false end
+    if hook.Run('BGN_PreSelectWeapon', actor, npc, weapon_class) then return nil end
     npc:SelectWeapon(weapon_class)
   end
   hook.Run('BGN_PostSelectWeapon', actor, npc, weapon_class)
+  local selected = npc:GetActiveWeapon()
+  -- A failed selection must leave the previous weapon in place.
+  if not IsValid(selected) or (selected ~= weapon and selected.bgn_replaces ~= weapon_class) then return false end
   -- A police actor with the stunstick (idle state) and the pistol shows both in its hands: keep only the selected one.
   -- By team, not by NPC class: the config may give the police another class.
   if actor:HasTeam('police') and npc.GetWeapons then
-    local selected = npc:GetActiveWeapon()
-    if IsValid(selected) and selected.bgn_replaces == weapon_class then weapon = selected end
     for _, other in ipairs(npc:GetWeapons()) do
-      if other ~= weapon then other:Remove() end
+      if other ~= selected then other:Remove() end
     end
   end
   return true
@@ -178,11 +178,19 @@ function Combat.EquipActor(actor, weapon_class, switching)
   Assert.Arg(2, weapon_class, 'string|nil', 'bgNPC.Combat.EquipActor')
   Assert.Arg(3, switching, 'boolean|nil', 'bgNPC.Combat.EquipActor')
   if not actor:IsAlive() or not (actor:IsNPC() or actor:IsNextBot()) then return end
+  local fallback = actor.persistent_weapon
+  if fallback and actor:InVehicle() then return end
   if actor.carry_item and bgNPC.CarryItems and (weapon_class or actor.weapon) then bgNPC.CarryItems.Suspend(actor) end
   local cvar_disable_weapon = Util.GetCVar('bgn_disable_weapon_' .. actor:GetType())
   if cvar_disable_weapon and cvar_disable_weapon:GetBool() then return end
   local npc = actor:GetNPC()
   local active_weapon = npc:GetActiveWeapon()
+  if fallback then
+    local primary = actor:GetActorWeapon()
+    if not primary or primary == '' or bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, primary) then
+      actor:GiveWeapon(fallback)
+    end
+  end
   if actor:HasTeam('police') then
     local suspect = actor:GetEnemy()
     if actor.GetFirstTarget and (not IsValid(suspect) or actor:HasState('arrest')) then suspect = actor:GetFirstTarget() end
@@ -196,7 +204,9 @@ function Combat.EquipActor(actor, weapon_class, switching)
       if firearm then
         local selected = weapon_class or (IsValid(active_weapon) and active_weapon:GetClass()) or actor:GetActorWeapon()
         if not selected or bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, selected) then
-          weapon_class, switching = 'weapon_pistol', true
+          local primary = actor:GetActorWeapon()
+          if not primary or bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, primary) then primary = 'weapon_pistol' end
+          weapon_class, switching = primary, true
         end
       end
     end
@@ -214,7 +224,14 @@ function Combat.EquipActor(actor, weapon_class, switching)
     weapon_class = GetVJBaseWeapon(npc) or weapon_class
   end
 
-  if not EquipWeapon(actor, npc, weapon_class) then return end
+  local equipped = EquipWeapon(actor, npc, weapon_class)
+  -- Try once for an unarmed soldier. Respect hook vetoes and keep any working weapon.
+  if equipped == false and fallback and weapon_class ~= fallback then
+    if not IsValid(npc) or actor:GetNPC() ~= npc or IsValid(npc:GetActiveWeapon()) then return end
+    equipped = EquipWeapon(actor, npc, fallback)
+    if equipped then actor:GiveWeapon(fallback) end
+  end
+  if not equipped then return end
   Combat.ApplyWeaponSkill(actor)
   hook.Run('BGN_OnSetActorWeapon', actor)
 end

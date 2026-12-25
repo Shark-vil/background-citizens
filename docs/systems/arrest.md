@@ -39,6 +39,8 @@ Death (including silent player death), removal, completed arrest and normal want
 
 During an arrest, police keep the chosen weapon. Wanted suspects, killers and serious/multiple-victim offenders stay under the main weapon; a protected surrender clears the combat enemy and holds aim without granting permission to fire. This does not change arrest eligibility or the protection against damage from law allies.
 
+Officers configured with `persistent_weapon` use their primary firearm during arrests and keep it when a ceasefire clears their last enemy. Both special forces roles and the tank crew use this setting because their models lack unarmed locomotion animations.
+
 Refusal or an escalation condition below ends the arrest and makes a player or actor wanted if
 `bgn_enable_wanted_mode` is enabled. An existing wanted record is neither reset nor extended. Disabling
 arrest mode does not count as a refusal.
@@ -69,6 +71,8 @@ hits every occupant for the full damage; a crash (`DMG_CRUSH`, `DMG_VEHICLE`) on
 With `bgn_arrest_mode` on, the server checks wanted players once per second. It offers one more arrest per wanted record. Keep your hands empty or equip a class from `bgn_arrest_safe_weapons`. Holstered weapons do not count. A kill in the past 60 seconds blocks the offer unless health is strictly below 30% of maximum. No prior kill means no wait.
 
 Both people must be on foot. An available officer must be within 200 units, with at most 18 units of elevation difference, line of sight and a clear hull trace. The closest eligible officer gives an immediate order in the player’s UI language. Custom server text takes precedence. The server rechecks access every 0.25 seconds. If the officer is lost, another reachable officer takes over. With no replacement, pursuit resumes and the attempt remains available. Look down to submit. Normal arrest failure rules apply. Equipping an unlisted weapon also ends this attempt. On foot the server checks actual weapon changes on player ticks between compliance checks. Wanted level changes preserve the spent attempt. Death or clearing wanted status ends the record.
+
+Entering a vehicle during the second chance spends the attempt and resumes police pursuit under the existing wanted record, even if the vehicle stays still.
 
 ```lua
 -- SERVER, autorun after addon load. Observe a successful officer transition.

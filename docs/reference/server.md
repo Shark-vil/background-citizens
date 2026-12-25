@@ -183,7 +183,7 @@ Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
 `actor:FoldWeapon()`
 
-Removes the active weapon unless disable_fold_weapon is set.
+See the method page for actors that keep their weapon.
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 
@@ -440,6 +440,8 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 `actor:PrepareWeapon(weapon_class, switching)`
 
 Equips/selects weapon_class or the assigned weapon through bgNPC.Combat.EquipActor.
+
+Actors with `persistent_weapon` equip their primary firearm on spawn and after leaving a vehicle unarmed. The configured fallback replaces a missing or melee primary. If the engine fails to equip another weapon and the actor remains unarmed, it tries the fallback once and keeps it as its primary on success. Weapon disable settings and hook vetoes take precedence.
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 

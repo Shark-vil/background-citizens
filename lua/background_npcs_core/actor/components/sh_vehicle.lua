@@ -349,6 +349,9 @@ function Actor:ExitVehicle(forced, squeeze)
   self.walkUpdatePathDelay, self.waitUpdateMovementDelay, self.next_lod, self.next_brain = 0, 0, 0, 0
   self.__last_player_interaction = CurTime()
   hook.Run('BGN_OnExitVehicle', self, provider)
+  if self.persistent_weapon and self.npc == npc and self:IsAlive() and not self:HasActiveWeapon() then
+    self:PrepareWeapon()
+  end
   return true
 end
 

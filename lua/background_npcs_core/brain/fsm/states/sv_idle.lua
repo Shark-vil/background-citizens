@@ -9,7 +9,7 @@ bgNPC.States.Register('idle', 'calm', {
       return
     end
 
-    if actor.class == 'npc_metropolice' then
+    if actor.class == 'npc_metropolice' and not actor.persistent_weapon then
       local suspect = actor:GetNearEnemy()
       if IsValid(suspect) and not bgNPC.Combat.CanPoliceUseStunstick(actor, suspect) then
         actor:PrepareWeapon()
@@ -28,7 +28,7 @@ bgNPC.States.Register('idle', 'calm', {
   end,
   update = function(actor, state, data)
     if data.delay > CurTime() then return end
-    if actor.class == 'npc_metropolice' then actor:GetBody():RemoveActiveWeapon() end
+    if actor.class == 'npc_metropolice' and not actor.persistent_weapon then actor:GetBody():RemoveActiveWeapon() end
     actor:RandomState()
   end
 })

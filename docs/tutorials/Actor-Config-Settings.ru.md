@@ -14,6 +14,7 @@
 | `health` | number / table | Здоровье или диапазон `{ min, max }` |
 | `weapons` | table | Классы оружия для выбора |
 | `getting_weapon_chance` | number / false | Шанс оружия; `false` — всегда |
+| `persistent_weapon` | string / false | Актёр сохраняет оружие даже в покое. Укажите класс резервного огнестрельного оружия, например `'weapon_ar2'`. Если выбор из `weapons` не дал оружия, актёр получит резервное. По умолчанию выключено. Значение `false` отменяет наследование. |
 | `weapon_skill` | enum | `WEAPON_PROFICIENCY_*`, влияет и на NextBot |
 | `brain` | string | `fsm` или `goap` при автоматическом выборе мозга |
 | `models` | table | Пути моделей `.mdl`, которые должны быть установлены |

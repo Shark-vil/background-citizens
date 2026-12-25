@@ -20,6 +20,7 @@ bgNPC.cfg:SetActor('tank_driver', {
   enabled = true,
   inherit = 'police',
   class = 'npc_combine_s',
+  persistent_weapon = 'weapon_ar2',
   name = bgNPC.Util.Lang({
     default = 'Tank Crew',
     russian = 'Экипаж танка'

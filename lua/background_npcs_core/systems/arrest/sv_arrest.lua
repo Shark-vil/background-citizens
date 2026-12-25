@@ -183,12 +183,32 @@ function ASSET:NotSubjectToArrest(target)
   end
 end
 
+-- The ceasefire removed the suspect from police enemy lists. An existing wanted record will not announce it again.
+function ASSET:ResumeSurrenderPursuit(ply)
+  for _, officer in ipairs(bgNPC.Actors.GetByTeam('police')) do
+    if officer:IsAlive() then
+      officer:AddEnemy(ply)
+      local released = officer:HasState('arrest') and officer:TargetsCount() == 0
+      if officer:HasEnemy(ply) and (officer:EqualStateGroup('calm') or released) then
+        officer.arrest_release = true
+        officer:SetState('defense')
+        officer.arrest_release = nil
+      end
+    end
+  end
+end
+
 function ASSET:Escalate(target)
   if not GetConVar('bgn_arrest_mode'):GetBool() then return end
   local component = self:GetTarget(target)
   if not component or not component.arrested then return end
   target.bgn_evaded_arrest = true
   self:NotSubjectToArrest(target)
+  if component.surrender and bgNPC.Modules.Get('wanted'):HasWanted(target) then
+    self:RemoveTarget(target)
+    self:ResumeSurrenderPursuit(target)
+    return
+  end
   if GetConVar('bgn_enable_wanted_mode'):GetBool() and not bgNPC.Modes.IsPeaceful() then bgNPC.Modules.Get('wanted'):AddWanted(target) end
 end
 
@@ -216,8 +236,9 @@ function ASSET:CheckCompliance(target, officer)
   if not GetConVar('bgn_arrest_mode'):GetBool() then return end
   local component = self:GetTarget(target)
   if not component or not component.arrested or component.policeActor ~= officer then return end
-  -- Check the equipped weapon, including forced switches that bypass PlayerSwitchWeapon.
-  if component.surrender and not bgNPC.Combat.IsSafeWeapon(target:GetActiveWeapon()) then
+  -- Boarding breaks the on-foot surrender, even if the car has not moved yet.
+  -- Check the equipped weapon too, including forced switches that bypass PlayerSwitchWeapon.
+  if component.surrender and (target:InVehicle() or not bgNPC.Combat.IsSafeWeapon(target:GetActiveWeapon())) then
     self:Escalate(target)
     return
   end
@@ -242,6 +263,11 @@ hook.Add('PlayerTick', 'BGN_SurrenderWeapon', function(ply)
   if weapon == component.last_weapon then return end
   component.last_weapon = weapon
   if not bgNPC.Combat.IsSafeWeapon(weapon) then ASSET:Escalate(ply) end
+end)
+
+hook.Add('PlayerEnteredVehicle', 'BGN_SurrenderVehicle', function(ply)
+  local component = arrest_targets[ply]
+  if component and component.surrender then ASSET:Escalate(ply) end
 end)
 
 local function ArrestKill(attacker, inflictor)

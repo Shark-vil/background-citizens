@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Entering a vehicle during a [second arrest attempt](systems/arrest.md#second-chance) resumes pursuit. Combine soldiers keep their weapons when a ceasefire clears their enemies.
+
 Actors maintain [sight of a player](systems/brains.md#actor-fov) when turning away. New settings control facing, attention time and the wanted exception.
 
 The [police Apache](systems/wanted.md#police-helicopter) gets a dedicated livery and spawn distance. With the updated Apache addon, it finishes crash descents and flies out of the scene when its targets are gone.
