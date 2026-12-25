@@ -16,7 +16,12 @@ local function ReadLimit(value)
 end
 
 local function IsExpired(area, now)
-  return area.expires <= now or (area.attacker and not bgNPC.Util.IsLivingEntity(area.attacker))
+  if area.expires <= now then return true end
+  -- The character can outlive both its walking body and its temporary DV visual.
+  -- Health also reads the saved seat when the visual disappears before forced exit.
+  local actor = area.actor
+  if actor then return actor.is_removed or actor:Health() <= 0 end
+  return area.attacker and not bgNPC.Util.IsLivingEntity(area.attacker)
 end
 
 -- Used by the spawn veto and medic dispatch with the actor's resolved config.
@@ -43,7 +48,8 @@ local function ClearAttacker(victim)
   for i = #areas, 1, -1 do
     local area = areas[i]
     -- Death also retires expired entries in groups that have no current spawn requests.
-    if (area.attacker and area.attacker == victim) or IsExpired(area, now) then table.remove(areas, i) end
+    local attacker = area.actor and area.actor:GetNPC() or area.attacker
+    if (attacker and attacker == victim) or IsExpired(area, now) then table.remove(areas, i) end
   end
 end
 
@@ -56,6 +62,7 @@ hook.Remove('OnNPCKilled', 'BGN_Medics_ClearDanger')
 hook.Remove('BGN_OnValidSpawnActor', 'BGN_Medics_DangerArea')
 
 hook.Add('PlayerDeath', 'BGN_SpawnDanger', ClearAttacker)
+hook.Add('PlayerSilentDeath', 'BGN_SpawnDanger', ClearAttacker)
 hook.Add('OnNPCKilled', 'BGN_SpawnDanger', ClearAttacker)
 hook.Add('PostCleanupMap', 'BGN_SpawnDanger', function() table.Empty(areas) end)
 
@@ -72,13 +79,17 @@ hook.Add('BGN_OnKilledActor', 'BGN_SpawnDanger', function(actor, attacker)
   if duration <= 0 then return end
 
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker)
+  if attacker == npc or not bgNPC.Util.IsLivingEntity(attacker) then attacker = nil end
+  local killer = bgNPC.Actors.Get(attacker)
+  if killer then attacker = nil end
   areas[#areas + 1] = {
     group = group,
     duration = duration_setting,
     radius = BindLimit(settings, 'radius'),
     pos = npc:GetPos(),
     expires = CurTime() + duration,
-    attacker = attacker ~= npc and bgNPC.Util.IsLivingEntity(attacker) and attacker or nil,
+    actor = killer,
+    attacker = attacker,
   }
 end)
 

@@ -150,3 +150,35 @@ bgNPC.Test.Add('death.replaced_body', function(check)
   replacement:Remove()
   check(w.kills == 0, 'damage to a previous body cannot credit a later removal')
 end)
+
+bgNPC.Test.Add('death.danger_tracks_character', function(check)
+  local w = World()
+  w.GetConVar = function() return {GetBool = function() return true end} end
+  w.bgNPC.cfg = {spawn_danger_groups = {}}
+  setfenv(assert(CompileFile('background_npcs_core/systems/sh_spawn_danger.lua')), w)()
+  setfenv(assert(CompileFile('background_npcs_core/systems/sv_spawn_danger.lua')), w)()
+  local data = {spawn_danger = 'test'}
+  local victim = {
+    GetNPC = function() return w.shooter end,
+    GetData = function() return data end,
+    InVehicle = function() return false end,
+  }
+  w.hook.Run('BGN_OnKilledActor', victim, w.victim)
+  local blocked = w.bgNPC.SpawnDanger.IsBlocked
+  check(blocked(data, Vector()), 'initial zone exists')
+  local seat = w.Entity()
+  w.actor.vehicle_body = {health = 10}
+  w.actor.vehicle = {IsValid = function() return true end}
+  w.bgNPC.Actors.Rebind(w.actor, seat)
+  w.victim:Remove()
+  check(blocked(data, Vector()), 'boarding preserves the zone')
+  seat:Remove()
+  check(blocked(data, Vector()), 'lost visual during seat recovery is not a death')
+  local restored = w.Entity()
+  w.actor.vehicle_body, w.actor.vehicle = nil, nil
+  w.bgNPC.Actors.Rebind(w.actor, restored)
+  w.delayed()
+  check(blocked(data, Vector()), 'the zone follows the restored body')
+  w.hook.Run('OnNPCKilled', restored, w.shooter)
+  check(not blocked(data, Vector()), 'actual death clears the original zone')
+end)

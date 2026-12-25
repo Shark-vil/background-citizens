@@ -15,6 +15,7 @@ bgNPC.Test.Add('spawner.danger_groups', function(check)
   world.bgNPC = {
     cfg = {spawn_danger_teams = {bandits = 'bandits'}, spawn_danger_groups = {}},
     CVars = {IsRegistered = function(name) return name == 'bgn_medic_danger_time' or name == 'bgn_medic_danger_radius' end},
+    Actors = {Get = function() end},
     Combat = {
       ResolveVehicleAttacker = function(attacker) return attacker end,
     },
@@ -84,6 +85,14 @@ bgNPC.Test.Add('spawner.danger_groups', function(check)
   check(not blocked(scout, Vector()), 'victim defines the shared duration')
   kill(scout, killer)
   check(blocked(patrol, Vector(1500, 0, 0)), 'a different source in the group keeps its own limits')
+
+  hooks.PostCleanupMap()
+  player.alive = true
+  kill(bandit, player)
+  player.alive = false
+  hooks.PlayerSilentDeath(player)
+  player.alive = true
+  check(not blocked(bandit, Vector()), 'silent death clears danger before a same-tick respawn')
 
   local invalid = {spawn_danger = {group = 'guards', radius = -1, duration = 'missing'}}
   kill(invalid, killer)
