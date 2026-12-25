@@ -286,7 +286,8 @@ end
 -- ---------------------------------------------------------------------------
 -- @param link_type string|nil walk only over links of this type
 -- @return table|nil list of ids
-function NodeGraph:FindPath(start_id, goal_id, link_type, max_iterations)
+-- @param accept function|nil optional per-search waypoint permission
+function NodeGraph:FindPath(start_id, goal_id, link_type, max_iterations, accept)
   if not self.pos[start_id] or not self.pos[goal_id] then return nil end
   local need = MaskOf(link_type)
   local pos_list, links_list = self.pos, self.links
@@ -299,7 +300,9 @@ function NodeGraph:FindPath(start_id, goal_id, link_type, max_iterations)
     neighbours = function(id, push)
       local from = pos_list[id]
       for other, mask in pairs(links_list[id]) do
-        if need == 0 or bit.band(mask, need) ~= 0 then push(other, from:Distance(pos_list[other])) end
+        if (need == 0 or bit.band(mask, need) ~= 0) and (not accept or accept(pos_list[other])) then
+          push(other, from:Distance(pos_list[other]))
+        end
       end
     end,
   })

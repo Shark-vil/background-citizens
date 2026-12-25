@@ -327,6 +327,7 @@ recycle.execute('''
     bgNPC.Config={IsTypeActive=function() return true end,GetPopulationLimit=function() return 10 end}
     bgNPC.Actors.GetNPCsByType=function() return {npc} end
     bgNPC.Actors.Count=function() return 1 end
+    bgNPC.IsPatrollingArea=function() return patrolling end
     bgNPC.InSpawnView=function(ply) return ply.looking end
     setcv('bgn_spawn_radius',3000)
     npc={valid=true,GetPos=function() return Vector(4000,0,0) end}
@@ -391,9 +392,11 @@ recycle.execute('''
     hooks.BGN_PreRemoveNPC={test=function() return true end}; pass(); assert(removed==0)
     hooks.BGN_PreRemoveNPC={}
     viewers[2].blocked=false; pass(); assert(removed==0, 'fresh visibility prevents removal after timeout')
-    viewers[2].looking=false; now=190; pass(); assert(removed==1, 'unseen eligible actors are removed')
-    setcv('bgn_actors_teleporter',1)
+    viewers[2].looking=false; now=190
     bgNPC.Config.GetWantedLevel=function() end
+    patrolling=true; pass(); assert(removed==0, 'keep unseen patrol in its area')
+    patrolling=false; pass(); assert(removed==1, 'unseen eligible actors are removed')
+    setcv('bgn_actors_teleporter',1)
     bgNPC.EnterActorInExistVehicle=function() return false end
     bgNPC.SpawnVehicleWithActor=function() return false end
     bgNPC.FindZoneSpawnPosition=function() end

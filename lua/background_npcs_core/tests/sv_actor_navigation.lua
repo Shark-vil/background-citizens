@@ -89,6 +89,7 @@ local function NavigationWorld()
     walkUpdatePathDelay = 0,
     waitUpdateMovementDelay = 0,
     GetPos = function() return world.pos end,
+    GetState = function() return world.state end,
     InVehicle = function() return false end,
     GetVehicleAI = function() return NULL end,
     IsAlive = function() return true end,
@@ -176,6 +177,40 @@ bgNPC.Test.Add('navigation: repeated NPC orders respect the graph search interva
   check(searches == 4, 'an unchanged fixed destination is planned only once')
   actor:WalkToPos(world.corner)
   check(searches == 5 and #actor.walkPath > 0, 'a different destination is planned immediately')
+end)
+
+bgNPC.Test.Add('navigation: stalled walkers release their route and avoid the failed point', function(check)
+  local world, nav, _, actor = NavigationWorld()
+  world.mode = 'custom'
+  nav.Load()
+  world.state = 'walk'
+  local data = {updateTargetPointDelay = 60}
+  function actor:GetStateData() return data end
+  function actor:GetType() return 'citizen' end
+  world.bgNPC.GetPatrolFilter = function() end
+  world.bgNPC.Table = bgNPC.Table
+  world.bgNPC.Util.Chance = function() return false end
+  local update
+  world.bgNPC.States = {Register = function(_, _, state) update = state.update end}
+  setfenv(assert(CompileFile('background_npcs_core/brain/fsm/states/sv_walk.lua')), world)()
+  actor:WalkToPos(world.goal, 'walk', 'walk')
+  actor:UpdateMovement()
+  update(actor)
+  world.pos = Vector(0, 40, 0)
+  world.now = 4
+  update(actor)
+  world.now = 5
+  update(actor)
+  check(actor.walkPos == world.goal, 'progress resets the stall timer')
+  world.now = 9
+  update(actor)
+  check(not actor.walkPos and not world.command, 'stalled order releases the quota')
+  local accept = world.bgNPC.GetWalkFilter(actor)
+  check(accept(world.goal) and not accept(world.corner), 'exclude only the failed waypoint')
+  actor:WalkToPos(world.goal, 'walk', 'walk')
+  check(#actor.walkPath == 0, 'A* cannot return through the failed corner')
+  world.now = 25
+  check(not world.bgNPC.GetWalkFilter(actor), 'temporary avoidance expires')
 end)
 
 local function NextBotWorld()

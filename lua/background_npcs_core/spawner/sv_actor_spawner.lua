@@ -10,6 +10,7 @@ function bgNPC:ActorSpawnOnPosition(npc_type, position)
     return
   end
 
+  if bgNPC:IsPatrollingArea(npc_type, actor:GetPos()) then return end
   if not bgNPC:EnterActorInExistVehicle(actor) then bgNPC:SpawnVehicleWithActor(actor) end
   -- actor:RandomState()
 end

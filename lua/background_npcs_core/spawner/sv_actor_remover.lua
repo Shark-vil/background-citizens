@@ -121,6 +121,8 @@ local function run_remover_process_async(yield, wait, actors, actors_count)
         over_limit = max_limit == 0 or bgNPC.Actors.Count(npc_type) > max_limit
       end
 
+      if not over_limit and not actor.toRemove and bgNPC:IsPatrollingArea(npc_type, npc:GetPos())
+        and not bgNPC.Config.GetWantedLevel(actor:GetData()) then continue end
       if over_limit or actor.toRemove or not bgn_actors_teleporter then
         actor:Remove()
       else

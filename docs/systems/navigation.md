@@ -1,5 +1,7 @@
 # Navigation
 
+If a roaming pedestrian moves less than 24 units in five seconds with a pending route, it releases its walk slot and picks another destination. Graph routing avoids the stalled waypoint for 15 seconds. [Patrol areas](menu.md#spawn-area) also filter ordinary walk destinations and graph nodes.
+
 | Movement source | Pedestrian routing on the server |
 |---|---|
 | **Auto** | An available BGN graph takes priority. Without one, NPCs prefer the map's HL2 nodegraph and NextBots prefer its NavMesh. If the preferred network is unavailable, the other map network can supply routes. With neither, the runtime generator can populate a custom graph. |
