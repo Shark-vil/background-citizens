@@ -41,7 +41,7 @@ local function FrightenWitnessesDuringArrest(killer, witnesses)
   end
 end
 
-hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', function(hit_attacker, hit_target)
+hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', function(hit_attacker, hit_target, _, fallen)
   if hit_attacker.bgn_traffic_hit and Combat.IsOrdinaryDriver(hit_attacker) then
     Combat.ReactToTrafficHit(hit_attacker, hit_target)
     return
@@ -50,6 +50,7 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
   -- The spawner can unregister the victim before the fatal hit reaches witnesses.
   local victim = hit_target.BGN_ACTOR_OBJECT or hit_target
   local fatal = not bgNPC.Util.IsLivingEntity(hit_target)
+  if fallen then victim, fatal = fallen.actor, fallen.fatal end
   local shooter = bgNPC.Actors.Get(hit_attacker)
   local from_police = shooter and shooter:HasTeam('police')
   local police_kill = fatal and from_police
@@ -66,7 +67,7 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
     local is_team_target = actor:HasTeam(victim)
     local is_team_attacker = actor:HasTeam(attacker)
     if is_team_target and is_team_attacker then continue end
-    if is_team_attacker and fatal then continue end
+    if is_team_attacker and (fatal or fallen) then continue end
     if is_team_attacker and police_hit_unarmed and actor:IsCivilian() then continue end
     if not is_team_target and not is_team_attacker and not actor:HasTeam('residents') and not actor:HasTeam('police') then continue end
     local calm = CanStartReaction(actor)
@@ -85,7 +86,8 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_ActorsReactionToDamageAnotherActor', functi
     end
 
     local enemy
-    if is_team_target then
+    -- A fallen victim cannot fight back or become a witness's enemy.
+    if is_team_target or fallen then
       enemy = attacker
     else
       enemy = bgNPC.Combat.ResolveEnemy(actor, target, attacker)

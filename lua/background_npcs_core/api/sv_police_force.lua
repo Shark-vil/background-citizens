@@ -59,9 +59,10 @@ function Combat.ResetPoliceThreat(suspect)
   end
 end
 
-local function WitnessedHarm(victim, attacker, amount)
+local function WitnessedHarm(victim, attacker, amount, fallen)
   if amount <= 0 or not IsValid(victim) then return end
   local allied = Actors.Get(victim) or victim.BGN_ACTOR_OBJECT
+  if fallen then allied = fallen.actor end
   local suspect = Combat.ResolveVehicleAttacker(attacker)
   if not allied or not IsValid(suspect) or suspect == victim or not Combat.IsAttacker(suspect) then return end
   if bgNPC.Util.IsLivingEntity(victim) and Combat.IsCrossfire(Actors.Get(suspect), allied) then return end
@@ -75,7 +76,8 @@ local function WitnessedHarm(victim, attacker, amount)
           harm.count = harm.count + 1
         end
 
-        if allied:GetMaxHealth() > 0 and victim:Health() <= allied:GetMaxHealth() * .3 then harm.critical = true end
+        local max_health = fallen and victim:GetMaxHealth() or allied:GetMaxHealth()
+        if (fallen and fallen.fatal) or (max_health > 0 and victim:Health() <= max_health * .3) then harm.critical = true end
       end
     end
   end
@@ -92,6 +94,13 @@ local function MarkRangedAttack(victim, attacker)
 end
 
 Combat.MarkRangedAttack = MarkRangedAttack
+-- A ragdoll has no registered actor. Only confirmed Artagdoll hits carry its identity.
+hook.Add('BGN_ConfirmedDamage', 'BGN_PoliceFallenHarm', function(attacker, victim, amount, fallen)
+  if not fallen then return end
+  WitnessedHarm(victim, attacker, amount, fallen)
+  MarkRangedAttack(victim, attacker)
+end)
+
 hook.Add('PostEntityTakeDamage', 'BGN_PoliceWitnessedHarm', function(victim, dmg, took)
   if not took then return end
   local attacker = Combat.ResolveVehicleAttacker(dmg:GetAttacker(), dmg:GetInflictor())

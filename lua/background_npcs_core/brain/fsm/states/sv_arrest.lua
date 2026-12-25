@@ -28,7 +28,7 @@ hook.Add('BGN_PreCallForHelp', 'BGN_PlayerArrest', function(actor, enemy)
   return ArrestModule:GetTarget(enemy).arrested
 end)
 
-hook.Add('BGN_ConfirmedDamage', 'BGN_PlayerArrest', function(attacker, target)
+hook.Add('BGN_ConfirmedDamage', 'BGN_PlayerArrest', function(attacker, target, _, fallen)
   if not GetConVar('bgn_arrest_mode'):GetBool() then return end
   if attacker.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(attacker) then return end
   if WantedModule:HasWanted(attacker) then return end
@@ -51,7 +51,13 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_PlayerArrest', function(attacker, target)
     end
 
     if PoliceActor:GetNPC() ~= target and not bgNPC.Combat.CanWitness(PoliceActor, attacker) then return end
-    local enemy = bgNPC.Combat.ResolveEnemy(PoliceActor, target, attacker)
+    local enemy
+    if fallen then
+      if PoliceActor:HasTeam(attacker) then return end
+      enemy = attacker
+    else
+      enemy = bgNPC.Combat.ResolveEnemy(PoliceActor, target, attacker)
+    end
     if not IsValid(enemy) then return end
     if not enemy:IsPlayer() and not bgNPC.Actors.Get(enemy) then
       PoliceActor:AddEnemy(enemy)

@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Witnesses now react to attacks on fallen [Artagdoll actors](systems/medics.md), including finishing blows.
+
 Police no longer pursue [medics](systems/vehicles.md) for collisions or running red lights.
 
 [Medics](systems/medics.md) can discover fallen Artagdoll NPCs after the initial injury. Unrescued patients die when the rescue window ends and become eligible for configured corpse cleanup.

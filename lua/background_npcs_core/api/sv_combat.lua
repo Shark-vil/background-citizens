@@ -82,6 +82,9 @@ end
 
 hook.Add('OnNPCKilled', 'BGN_PoliceLethalThreat', RecordKill)
 hook.Add('BGN_OnKilledActor', 'BGN_PoliceLethalThreat', function(actor, attacker) RecordKill(actor:GetNPC(), attacker) end)
+hook.Add('BGN_ConfirmedDamage', 'BGN_FallenLethalThreat', function(attacker, target, _, fallen)
+  if fallen and fallen.fatal then RecordKill(target, attacker) end
+end)
 hook.Add('PlayerDeath', 'BGN_PoliceLethalThreat', function(victim, inflictor, attacker)
   victim.bgn_last_kill = nil
   victim.bgn_has_killed = nil

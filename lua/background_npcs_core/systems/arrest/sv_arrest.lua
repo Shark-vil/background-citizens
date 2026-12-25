@@ -212,10 +212,11 @@ function ASSET:Escalate(target)
   if GetConVar('bgn_enable_wanted_mode'):GetBool() and not bgNPC.Modes.IsPeaceful() then bgNPC.Modules.Get('wanted'):AddWanted(target) end
 end
 
-function ASSET:RecordDamage(attacker, target)
+function ASSET:RecordDamage(attacker, target, fallen)
   local component = self:GetTarget(attacker)
   if not component or not component.arrested then return end
   local victim = bgNPC.Actors.Get(target) or target.BGN_ACTOR_OBJECT
+  if fallen then victim = fallen.actor end
   if not victim then return end
   if victim:HasTeam('police') then
     self:Escalate(attacker)
@@ -229,7 +230,8 @@ function ASSET:RecordDamage(attacker, target)
     component.damage_count = component.damage_count + 1
   end
 
-  if component.damage_count > 3 or target:Health() < victim:GetMaxHealth() * .3 then self:Escalate(attacker) end
+  local max_health = fallen and target:GetMaxHealth() or victim:GetMaxHealth()
+  if component.damage_count > 3 or target:Health() < max_health * .3 or (fallen and fallen.fatal) then self:Escalate(attacker) end
 end
 
 function ASSET:CheckCompliance(target, officer)

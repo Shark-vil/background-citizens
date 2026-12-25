@@ -26,6 +26,8 @@ For seated character death and physics limits see [vehicles](vehicles.md); for v
 
 Enable `bgn_module_artagdoll` in Modules (default 0). Install [Artagdoll 3581080510](https://steamcommunity.com/sharedfiles/filedetails/?id=3581080510) and enable `ar_enabled` plus `ar_enabled_npcs` or `ar_enabled_players`. With integration off, ordinary actor calls remain available.
 
+Witnesses react to attacks on a fallen actor even without a medic call. They must see the attacker. A finishing blow counts as a lethal threat to police. Hitting a corpse does not trigger another reaction.
+
 BGN checks NPC innocence and requests a server ragdoll for each eligible casualty even without witnesses. At the initial fall and once per second until discovery, dispatch checks whether a living medic or ally sees the casualty within 1500 units of the body's current position. The first report stays active even if the witness leaves.
 
 NPCs have 90 seconds from the initial fall, including time spent undiscovered. If a medic cannot reach the patient within 40 seconds, another medic can take over. The first medic can retry after 10 seconds. A six-second treatment started before the deadline may finish. Dispatch allows one extra tick after its scheduled completion. BGN then calls `DMS_Health:Die` for a surviving, unrescued NPC and checks that the controller and sound stop.

@@ -651,6 +651,46 @@ bgNPC.Test.Add('arrest.disarm_before_hostility', function(check)
   check(officer.prepared and officer:HasEnemy(ply), 'a killer never faces an idle baton')
 end)
 
+bgNPC.Test.Add('witness.artagdoll', function(check)
+  for _, hit in ipairs({'wound', 'kill', 'headshot', 'bled_out', 'disabled', 'arrest'}) do
+    local w = World()
+    local victim, witness = w.Actor({'residents'}), w.Actor({'residents'})
+    local ply, rag = w.Entity('player'), w.Entity('prop_ragdoll')
+    if hit == 'arrest' then
+      w.values.bgn_arrest_mode = 1
+      w.Load('brain/fsm/states/sv_arrest.lua')
+      local officer = w.Actor({'police', 'residents'})
+      function officer:AddTarget(target) check(target == ply, 'arrest the shooter') end
+    end
+    w.values.bgn_module_artagdoll = hit == 'disabled' and 0 or 1
+    w.values.ar_FatalHeadshot = 1
+    victim.npc.BGN_ACTOR_OBJECT = victim
+    victim.npc.actor, victim.npc.health = nil, 0
+    w.hook.Run('CreateEntityRagdoll', victim.npc, rag)
+
+    local dead = hit == 'kill' or hit == 'bled_out'
+    rag.health = dead and 0 or 90
+    rag.DMS_IsHeadshot = hit == 'headshot'
+    w.ActiveRagdoll = {Get = function() if not dead then return {} end end}
+    w.DMS_Health = {Active = {[rag] = {
+      dead = dead, currentHP = rag.health, nextBleedTick = hit == 'bled_out' and 101 or 0
+    }}}
+    local count = 0
+    w.hook.Add('BGN_ConfirmedDamage', 'count', function() count = count + 1 end)
+    w.hook.Run('PostEntityTakeDamage', rag, w.Damage(ply), false)
+    local expected = hit ~= 'bled_out' and hit ~= 'disabled'
+    if hit == 'arrest' then
+      check(w.modules.player_arrest:HasTarget(ply), 'a witnessed attack starts an arrest')
+    else
+      check(witness:HasState('calling_police') == expected, hit)
+      if expected then check(witness:HasEnemy(ply), hit) end
+    end
+    check((ply.bgn_has_killed == true) == (hit == 'kill' or hit == 'headshot'), 'lethal threat: ' .. hit)
+    if dead or rag.DMS_IsHeadshot then w.hook.Run('PostEntityTakeDamage', rag, w.Damage(ply), true) end
+    check(count == (expected and 1 or 0), 'no repeated crime on a corpse: ' .. hit)
+  end
+end)
+
 bgNPC.Test.Add('witness.first_activity_and_call', function(check)
   local w = World()
   local victim, witness = w.Actor({'residents'}), w.Actor({'residents'})

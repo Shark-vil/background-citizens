@@ -137,6 +137,8 @@ Unit/stub checks do not establish real GMod physics, multiplayer permission beha
 
 Combat damage authority: `systems/sv_first_attacker_found.lua` receives confirmed engine/seated damage, records the pair initiator, evaluates existing-arrest harm and emits `BGN_ConfirmedDamage` for arrest initiation and witnesses. `systems/arrest/sv_arrest.lua` checks primary-officer compliance every 0.25 seconds. These records are SERVER-only; see [wanted](systems/wanted.md).
 
+For [Artagdoll](systems/medics.md) bodies, the same module uses `CreateEntityRagdoll` to retain the victim and reads Artagdoll health in `PostEntityTakeDamage`. It skips initiator tracking for the body.
+
 Damage entry points resolve siege payload ownership through `Combat.ResolveVehicleAttacker(attacker, inflictor)` before team/protection/reaction checks, independently of native damage-hook order. Actor search age comes from observed/shared timestamps, not NPC engine pursuit writes. `Actors.Rebind` transfers position/time and combat/recent-attacker references before updating the body's enemy. Siege entry excludes negotiation's `hold_fire` actors. See the [combat continuation tree](systems/wanted.md#combat-continuation).
 
 ## From spawn to the next snapshot
