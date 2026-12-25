@@ -29,9 +29,17 @@ end
 
 -- Retire the old unordered listener on reload. Seated deaths must stay seated for every listener.
 hook.Remove('BGN_OnKilledActor', 'BGN_ActorRemoveFromData')
-local function Call_BGN_OnKilledActor(actor, npc, attacker)
+local function ForgetVictim(npc)
+  local actors = bgNPC.Actors.GetAll()
+  for i = #actors, 1, -1 do
+    local observer = actors[i]
+    if observer:HasEnemy(npc) then observer:RemoveEnemy(npc) end
+  end
+end
+
+local function Call_BGN_OnKilledActor(actor, attacker)
   actor.OnNPCKilled = true
-  -- The removal hook can detach the crew before other death listeners run.
+  if IsValid(attacker) then actor.assisted_law = bgNPC.Combat.RecordAssistance(actor, attacker) end
   local provider = actor.vehicle or actor.last_vehicle
   if provider and provider.lastDriverUID == actor.uid then provider.driverDiedAt = CurTime() end
   bgNPC.Util.Log(tostring(attacker) .. ' killed ' .. actor:GetName(), 'OnNPCKilled')
@@ -62,30 +70,19 @@ hook.Add('OnNPCKilled', 'BGN_OnKilledActor', function(npc, attacker, inflictor, 
   if not actor and istable(occupant) and occupant.vehicle_body and occupant.vehicle_body.dying and occupant.npc == npc then
     actor = occupant
   end
-  -- Credit the kill before clearing the enemy lists, independent of hook iteration order.
-  if actor and not actor.OnNPCKilled and not EntityRemovedLock and IsValid(attacker) then
-    actor.assisted_law = bgNPC.Combat.RecordAssistance(actor, attacker)
+  if attacker and (actor or bgNPC.Actors.Get(attacker)) then
+    bgNPC.Net.Send('bgn_base_on_npc_killed', nil, {
+      attacker = GetEntityName(attacker),
+      team = attacker:IsPlayer() and attacker:Team() or -1,
+      inflictor = GetEntityInflictorName(inflictor),
+      victim = GetEntityName(npc),
+      victimTeam = -1,
+    })
   end
-  local actors = bgNPC.Actors.GetAll()
-  for i = #actors, 1, -1 do
-    local observer = actors[i]
-    if observer:HasEnemy(npc) then observer:RemoveEnemy(npc) end
-  end
-  if not attacker then
-    if actor and not actor.OnNPCKilled and not EntityRemovedLock then Call_BGN_OnKilledActor(actor, npc, nil) end
-    return
-  end
-  if not actor and not bgNPC.Actors.Get(attacker) then return end
-  local killed_data = {
-    attacker = GetEntityName(attacker),
-    team = attacker:IsPlayer() and attacker:Team() or -1,
-    inflictor = GetEntityInflictorName(inflictor),
-    victim = GetEntityName(npc),
-    victimTeam = -1,
-  }
 
-  if killed_data then bgNPC.Net.Send('bgn_base_on_npc_killed', nil, killed_data) end
-  if actor and not actor.OnNPCKilled and not EntityRemovedLock then Call_BGN_OnKilledActor(actor, npc, attacker) end
+  -- Both assistance and medic eligibility need the original, possibly one-sided hostility.
+  if actor and not actor.OnNPCKilled and not EntityRemovedLock then Call_BGN_OnKilledActor(actor, attacker) end
+  ForgetVictim(npc)
 end)
 
 hook.Add('EntityRemoved', 'BGN_OnKilledActorByRemoved', function(npc)
@@ -97,7 +94,8 @@ hook.Add('EntityRemoved', 'BGN_OnKilledActorByRemoved', function(npc)
   if npc:Health() > 0 and not (actor.body and actor.body:IsDead()) then return end
   local attacker = actor._onKilledActorLastDamageAttacker
   if not IsValid(attacker) then return end
-  Call_BGN_OnKilledActor(actor, npc, attacker)
+  Call_BGN_OnKilledActor(actor, attacker)
+  ForgetVictim(npc)
 end)
 
 hook.Add('EntityTakeDamage', 'BGN_OnKilledActorByRemoved', function(target, dmginfo)

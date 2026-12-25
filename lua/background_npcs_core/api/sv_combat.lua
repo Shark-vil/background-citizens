@@ -283,7 +283,7 @@ end
 -- Is the attacker an enemy of the target actor or of any of its teammates.
 function Combat.IsEnemyOfTeam(target_actor, attacker)
   Assert.Arg(1, target_actor, 'actor', 'bgNPC.Combat.IsEnemyOfTeam')
-  if not IsValid(attacker) or attacker:Health() <= 0 then return false end
+  if not bgNPC.Util.IsLivingEntity(attacker) then return false end
   if target_actor:HasTeam(attacker) then return false end
   if target_actor:HasEnemy(attacker) then return true end
   local first_attacker = GetFirstAttackerModule()

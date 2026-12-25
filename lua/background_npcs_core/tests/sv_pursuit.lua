@@ -816,3 +816,16 @@ bgNPC.Test.Add('pursuit.nextbot_unstuck_combat_guard', function(check)
   bot:PullOut()
   check(bot.teleports == 0, 'siege protection remains independent of distance')
 end)
+
+bgNPC.Test.Add('pursuit.team_enemy_player_life', function(check)
+  local w = World()
+  w.Load('api/sv_combat.lua')
+  local actor, ply = w.Actor(), PlayerTarget(w, 100)
+  actor.npc.EyePos = actor.npc.GetPos
+  actor:AddEnemy(ply)
+  function ply:Alive() return self.alive end
+  ply.alive, ply.health = true, 0
+  check(w.bgNPC.Combat.IsEnemyOfTeam(actor, ply), 'a living player at zero HP remains an enemy')
+  ply.alive, ply.health = false, 100
+  check(not w.bgNPC.Combat.IsEnemyOfTeam(actor, ply), 'health alone cannot revive a dead player')
+end)

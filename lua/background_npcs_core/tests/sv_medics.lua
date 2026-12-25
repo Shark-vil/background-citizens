@@ -547,3 +547,33 @@ bgNPC.Test.Add('medics.unreachable_call_can_change_responder', function(check)
   w.dispatch()
   check(not first.medic_call and call.medic == second and second.medic_call == call, 'dispatch hands the call to another medic after a route timeout')
 end)
+
+bgNPC.Test.Add('medics.death_before_enemy_cleanup', function(check)
+  local w = World()
+  local resident = w.Actor({residents = true})
+  local victim = w.Actor({gang = true})
+  w.Actor({gang = true}) -- allied witness
+  resident.enemies[victim.npc] = true
+  function resident:RemoveEnemy(ent) self.enemies[ent] = nil end
+  function victim:GetName() return 'victim' end
+  function victim:GetData() return {} end
+  function victim:RemoveActor() self.removed = true end
+  function w.bgNPC.Actors.Get(ent)
+    if ent == victim.npc and not victim.removed then return victim end
+  end
+  w.bgNPC.Combat.ResolveVehicleAttacker = function(a) return a end
+  w.bgNPC.Combat.RecordAssistance = function()
+    check(resident:HasEnemy(victim.npc), 'assistance still sees hostility')
+  end
+  w.bgNPC.Statistics = {AddKill = function() end}
+  w.bgNPC.Util.Log = function() end
+  w.bgNPC.Net.Send = function() end
+  function w.hook.Run(event, ...)
+    if event == 'BGN_OnKilledActor' then w.hooks[event .. ':BGN_Medics_Call'](...) end
+  end
+  setfenv(assert(CompileFile('background_npcs_core/actor/events/sv_killed_actor.lua')), w)()
+  local attacker = {valid = true, IsPlayer = function() return false end}
+  w.hooks['OnNPCKilled:BGN_OnKilledActor'](victim.npc, attacker)
+  check(#w.bgNPC.Medics.calls == 0, 'resident-only hostility vetoes rescue through OnNPCKilled')
+  check(victim.removed and not resident:HasEnemy(victim.npc), 'death still releases the actor and hostility')
+end)
