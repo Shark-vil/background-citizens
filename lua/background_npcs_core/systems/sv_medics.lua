@@ -13,11 +13,13 @@
 	Attacked by a player: the one reviving keeps reviving (saving a life comes first), the other one fights
 	with fists (state "brawl"); below LOW_HEALTH a medic drops everything and runs, by car when there is one.
 --]]
-local Medics = {}
+-- Named timers are replaced on reload. Their assignments and pending spawns survive.
+local Medics = bgNPC.Medics or {}
 bgNPC.Medics = Medics
 local CORPSE_TIME = 90
 local ARTAGDOLL_ATTACH_TIME = 2
 local DISCOVERY_RADIUS = 1500
+local APPROACH_TIME = 40
 local ROUTE_RETRY_TIME = 10
 local EXIT_DIST_SQR = 700 ^ 2 -- the ambulance stops this close to the body
 local VEHICLE_WAIT = 2 -- the medic enters the spawned ambulance after a short delay
@@ -29,7 +31,7 @@ local AMBULANCE_RADIUS = 3000
 local LOW_HEALTH = 0.3
 local PARTNER_PULL_DIST_SQR = 400 ^ 2 -- the partner this close gets in together, the car doesn't leave it behind
 local REVIVE_OFFSETS = {Vector(0, 0, 8), Vector(40, 0, 8), Vector(-40, 0, 8), Vector(0, 40, 8), Vector(0, -40, 8), Vector(60, 60, 8), Vector(-60, -60, 8), Vector(60, -60, 8), Vector(-60, 60, 8),}
-local calls = {}
+local calls = Medics.calls or {}
 Medics.calls = calls
 -- What the last hit was, to tell a death the medics can still fight for from one they cannot.
 -- Only an explosion or a point-blank shot is always fatal; a vehicle hit is saved with the ordinary chance.
@@ -62,10 +64,6 @@ end
 function Medics.IsBlocked(pos)
   return bgNPC.SpawnDanger.IsBlocked(bgNPC.Config.GetActor(MEDIC_TYPE), pos)
 end
-
-hook.Add('PostCleanupMap', 'BGN_Medics_ClearCalls', function()
-  table.Empty(calls)
-end)
 
 -- @return boolean the actor is at war with the residents (either side counts)
 local function FightsResidents(actor)
@@ -207,6 +205,22 @@ local function Release(medic)
   if not medic:InVehicle() and not medic:HasState('medic_revive') then medic.eternal = false end
 end
 
+hook.Add('PostCleanupMap', 'BGN_Medics_ClearCalls', function()
+  for _, call in ipairs(calls) do
+    call.closed = true
+    if call.medic and call.medic.medic_call == call then Release(call.medic) end
+    if call.partner and call.partner.medic_call == call then Release(call.partner) end
+  end
+  table.Empty(calls)
+  table.Empty(Medics.pending)
+end)
+
+local function TreatmentData(medic, call)
+  if not medic or medic.medic_call ~= call or not medic:IsAlive() or not medic:HasState('medic_revive') then return end
+  local data = medic:GetStateData()
+  if data.call == call and data.revive_end and not data.returning then return data end
+end
+
 -- Give another crew priority, but let a medic retry if the patient can move.
 function Medics.ReleaseResponder(medic, unreachable)
   local call = medic.medic_call
@@ -216,7 +230,17 @@ function Medics.ReleaseResponder(medic, unreachable)
       call.unreachable[medic] = call.deadline and CurTime() + ROUTE_RETRY_TIME or math.huge
     end
     if call.medic == medic then
-      call.medic, call.partner = call.partner, nil
+      local partner = call.partner
+      call.medic, call.partner = nil, nil
+      if partner and partner.medic_call == call then
+        -- A partner already at the patient can take over. A stuck passenger
+        -- shares the driver's timeout instead of reserving the same trip again.
+        if unreachable and not TreatmentData(partner, call) then
+          Medics.ReleaseResponder(partner, true)
+        else
+          call.medic = partner
+        end
+      end
     elseif call.partner == medic then
       call.partner = nil
     end
@@ -348,7 +372,7 @@ function Medics.Revive(call)
 end
 
 -- Actor.Create registers next tick. Count partners and simultaneous calls in that gap.
-Medics.pending = setmetatable({}, {__mode = 'k'})
+Medics.pending = Medics.pending or setmetatable({}, {__mode = 'k'})
 function Medics.CanSpawn()
   if not bgNPC.Config.IsTypeActive(MEDIC_TYPE) then return false end
   local count = bgNPC.Actors.Count(MEDIC_TYPE)
@@ -371,6 +395,7 @@ end
 -- The medic and its partner (when free) take the call; the partner only assists
 local function Assign(medic, call)
   call.medic = medic
+  call.approach_deadline = CurTime() + APPROACH_TIME
   medic.medic_call = call
   local partner = medic.medic_partner
   if partner and IsFree(partner, call) then
@@ -410,8 +435,13 @@ local function AmbulancesNear(pos)
 end
 
 -- Gets both into the car once the driver is in (the driver's own EnterVehicle takes 0.5 s, SpawnVehicleWithActor more)
-local function PartnerRidesAlong(medic, partner)
-  timer.Simple(VEHICLE_WAIT - 0.5, function() if partner:IsAlive() and not partner:InVehicle() and medic:IsAlive() and medic:InVehicle() then partner:EnterVehicle(medic:GetVehicle()) end end)
+local function PartnerRidesAlong(medic, partner, call)
+  timer.Simple(VEHICLE_WAIT - 0.5, function()
+    if medic.medic_call ~= call or partner.medic_call ~= call or call.closed or call.done then return end
+    if partner:IsAlive() and not partner:InVehicle() and medic:IsAlive() and medic:InVehicle() then
+      partner:EnterVehicle(medic:GetVehicle())
+    end
+  end)
 end
 
 -- @return table|nil nearest free medic, or a new one (with a partner when the limit allows)
@@ -447,7 +477,7 @@ local function FindMedic(call)
 
   if by_car then
     medic.medic_vehicle_wait = CurTime() + VEHICLE_WAIT
-    if partner then PartnerRidesAlong(medic, partner) end
+    if partner then PartnerRidesAlong(medic, partner, call) end
   end
   return medic
 end
@@ -473,8 +503,8 @@ local function Respond(medic, call)
 
     medic.drive_target_pos = nil
     medic.medic_stopped_since = nil
+    if not medic:ExitVehicle() then return end
     medic.medic_ambulance = vehicle
-    medic:ExitVehicle()
   end
 
   -- the partner gets out too and goes along
@@ -482,11 +512,14 @@ local function Respond(medic, call)
   local helpers = {medic}
   if partner and partner:IsAlive() and partner.medic_call == call then
     if partner:InVehicle() then
-      partner.medic_ambulance = partner:GetVehicle()
-      partner:ExitVehicle()
+      local vehicle = partner:GetVehicle()
+      if partner:ExitVehicle() then
+        partner.medic_ambulance = vehicle
+        helpers[2] = partner
+      end
+    else
+      helpers[2] = partner
     end
-
-    helpers[2] = partner
   end
 
   for _, actor in ipairs(helpers) do
@@ -495,7 +528,7 @@ local function Respond(medic, call)
     if not actor:EqualStateGroup('danger') and not actor:HasState('brawl') then
       -- forced: a medic still walking back from the previous call is in the same state
       local data = actor:HasState('medic_revive') and actor:GetStateData()
-      if not data or data.call ~= call then
+      if not data or data.call ~= call or data.returning then
         actor:SetState('medic_revive', {
           call = call
         }, true)
@@ -509,11 +542,8 @@ Medics.PARTNER_PULL_DIST_SQR = PARTNER_PULL_DIST_SQR
 -- Only the primary medic's current treatment may run past the NPC deadline.
 -- Allow one dispatch interval for the FSM to complete its final attempt.
 local function FinishingTreatment(call, now)
-  local medic = call.medic
-  if not medic or medic.medic_call ~= call or not medic:IsAlive() or not medic:HasState('medic_revive') then return false end
-  local data = medic:GetStateData()
-  return data.call == call and data.revive_end and not data.revive_retry
-    and not data.returning and now < data.revive_end + 1
+  local data = TreatmentData(call.medic, call)
+  return data and not data.revive_retry and now < data.revive_end + 1
 end
 
 -- Artagdoll owns the controller and sound loop. A failed addon callback must
@@ -581,6 +611,8 @@ timer.Create('BGN_MedicsDispatch', 1, 0, function()
         medic = FindMedic(call)
         if medic then Assign(medic, call) end
       end
+    elseif call.approach_deadline and now >= call.approach_deadline and not TreatmentData(medic, call) then
+      Medics.ReleaseResponder(medic, true)
     else
       Respond(medic, call)
     end

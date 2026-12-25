@@ -4,6 +4,8 @@ Server owners: `systems/sv_medics.lua`, `systems/sv_corpses.lua`, states `sv_med
 
 Eligible actor deaths create calls. A free medic responds, otherwise the system can spawn one; an ambulance is optional and requires DV, configured installed vehicles and road waypoints. A call is not a guarantee of revival: availability, danger and body lifetime still apply. Medics release completed/closed calls rather than remaining assigned forever.
 
+The crew has 40 seconds from assignment to reach the patient. Driving, waiting for an exit and walking share that time. A blocked medic retries the exit before starting treatment. If neither responder reaches the patient, the call becomes available to other crews. Reloading the server scripts preserves assignments, patient deadlines and pending corpse cleanup. Map cleanup clears them.
+
 The server applies the medic population limit (`bgn_npc_type_max_medic`, default 4) to dispatch, including partners, the healing scene, and reviving a dead medic. Medics in vehicles count toward the same limit. Manual spawns from the spawn menu still follow gamemode permissions and count toward subsequent automatic spawns.
 
 The three `bgn_medic_*` settings below are in **Actors → Medic**. Corpse cleanup settings are in **Behavior → Bodies**.

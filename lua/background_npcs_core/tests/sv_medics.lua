@@ -577,3 +577,159 @@ bgNPC.Test.Add('medics.death_before_enemy_cleanup', function(check)
   check(#w.bgNPC.Medics.calls == 0, 'resident-only hostility vetoes rescue through OnNPCKilled')
   check(victim.removed and not resident:HasEnemy(victim.npc), 'death still releases the actor and hostility')
 end)
+
+-- Drive the real one-second dispatch and medic state with controllable seats.
+local function Ambulance()
+  local w, call, rag = Casualty(true)
+  local car = {valid = true, pos = Vector(2000, 0, 0)}
+  function car:GetPos() return self.pos end
+  function car:GetVelocity() return {Length = function() return 80 end} end
+  w.bgNPC.States = {Register = function(_, _, definition) w.state = definition end}
+  setfenv(assert(CompileFile('background_npcs_core/brain/fsm/states/sv_medic_revive.lua')), w)()
+  local crew = {}
+  for i = 1, 3 do
+    local medic = w.Actor({medics = true, residents = true})
+    crew[i] = medic
+    medic.car = i < 3 and car or nil
+    function medic:GetPos() return Vector(i * 100, 0, 0) end
+    function medic:EqualStateGroup() return false end
+    function medic:InVehicle() return self.car ~= nil end
+    function medic:GetVehicle() return self.car end
+    function medic:ExitVehicle()
+      if self.blocked then return false end
+      self.car = nil
+      return true
+    end
+    function medic:HasState(name) return self.state == name end
+    function medic:GetStateData() return self.data end
+    function medic:SetState(name, data)
+      self.state, self.data = name, data
+      w.state.start(self, name, data)
+    end
+    function medic:RandomState() self.state = nil end
+    function medic:WalkToPos(pos) self.goal = pos end
+  end
+  crew[1].medic_partner, crew[2].medic_partner = crew[2], crew[1]
+  w.bgNPC.Actors.GetByType = function() return crew end
+  w.bgNPC.Actors.Count = function() return #crew end
+  w.bgNPC.Config.GetTypeLimit = function() return #crew end
+  w.dispatch()
+  return w, call, car, crew, rag
+end
+
+bgNPC.Test.Add('medics.ambulance_deadline', function(check)
+  local w, call, _, crew = Ambulance()
+  w.now = 139
+  w.dispatch()
+  check(call.medic == crew[1] and crew[1].drive_target_pos, 'moving ambulance gets its approach time')
+  w.now = 140
+  w.dispatch()
+  w.now = 141
+  w.dispatch()
+  check(call.medic == crew[3] and not crew[1].drive_target_pos, 'an unreachable crew yields to another medic')
+  check(not crew[1].medic_call and not crew[2].medic_call, 'the passenger cannot renew the driver deadline')
+end)
+
+bgNPC.Test.Add('medics.ambulance_exit', function(check)
+  local w, call, car, crew = Ambulance()
+  local driver, partner = crew[1], crew[2]
+  car.pos = Vector()
+  driver.blocked, partner.blocked = true, true
+  w.dispatch()
+  check(not driver.state and not partner.state and driver:InVehicle(), 'failed exit cannot begin on-foot treatment')
+  driver.blocked = false
+  w.now = 138
+  w.dispatch()
+  check(driver.data.call == call and not partner.state, 'passenger exit failure cannot block a successful driver')
+  check(driver.data.give_up == 140, 'walking uses the remainder of the approach time')
+  partner.blocked = false
+  w.dispatch()
+  check(partner.data.call == call and not partner:InVehicle(), 'a clear exit is retried')
+end)
+
+bgNPC.Test.Add('medics.retry_while_returning', function(check)
+  local w, call, car, crew = Ambulance()
+  local medic = crew[1]
+  crew[3] = nil
+  car.pos = Vector(600, 0, 0)
+  w.dispatch()
+  w.now = 141
+  w.state.update(medic)
+  check(medic.data.returning and medic.goal == car.pos, 'timeout starts the return walk')
+  w.dispatch()
+  check(not call.medic, 'the entire unreachable crew must wait')
+  w.now = 151
+  w.dispatch()
+  w.dispatch()
+  check(call.medic == medic and not medic.data.returning and medic.data.give_up == 191, 'retry restarts the same call')
+end)
+
+bgNPC.Test.Add('medics.reload_active_crew', function(check)
+  local w, call, _, crew, rag = Ambulance()
+  local pending = w.Actor({})
+  w.bgNPC.Medics.pending[pending] = true
+  w.timer.Create = function(name, _, _, fn)
+    if name == 'BGN_Corpses' then w.cleanup = fn else w.dispatch = fn end
+  end
+  for _, path in ipairs({'sv_corpses', 'sv_medics'}) do
+    setfenv(assert(CompileFile('background_npcs_core/systems/' .. path .. '.lua')), w)()
+  end
+  w.now = 105
+  w.dispatch()
+  check(w.bgNPC.Medics.calls[1] == call and crew[1].drive_target_pos, 'reloaded dispatch owns the original assignment')
+  check(w.bgNPC.Medics.pending[pending], 'registration gap survives reload')
+  w.now = 191
+  w.dispatch()
+  w.cleanup()
+  check(call.closed and w.killed == rag and w.faded == rag, 'original patient deadline and cleanup survive reload')
+  check(not crew[1].medic_call and not crew[2].medic_call, 'expiry frees both seats')
+end)
+
+bgNPC.Test.Add('medics.ordinary_reload_and_cleanup', function(check)
+  local w = World()
+  local victim = w.Actor({residents = true})
+  local medic = w.Actor({residents = true})
+  function medic:HasState() return false end
+  check(w.Kill(victim), 'ordinary call created')
+  local call = w.bgNPC.Medics.calls[1]
+  call.medic, medic.medic_call = medic, call
+  setfenv(assert(CompileFile('background_npcs_core/systems/sv_medics.lua')), w)()
+  check(w.bgNPC.Medics.calls[1] == call and medic.medic_call == call, 'reload preserves ordinary call ownership')
+  w.hooks['PostCleanupMap:BGN_Medics_ClearCalls']()
+  check(call.closed and not medic.medic_call and #w.bgNPC.Medics.calls == 0, 'map cleanup explicitly releases the call')
+end)
+
+bgNPC.Test.Add('medics.stale_boarding', function(check)
+  local w, call, car, crew = Ambulance()
+  local lead, partner = crew[1], crew[2]
+  w.bgNPC.Medics.ReleaseResponder(partner)
+  w.bgNPC.Medics.ReleaseResponder(lead)
+  w.bgNPC.Actors.GetByType = function() return {} end
+  w.bgNPC.Actors.Count = function() return 0 end
+  w.bgNPC.Actors.GetByUid = function() end
+  w.bgNPC.FindSpawnPosition = function() return Vector() end
+  local index = 0
+  w.bgNPC.SpawnActor = function()
+    index = index + 1
+    return crew[index]
+  end
+  w.player = {GetAll = function() return {} end}
+  w.bgNPC.SpawnVehicleWithActor = function() return true end
+  w.timer.Simple = function(_, fn) w.board = fn end
+  function partner:EnterVehicle() self.boarded = true end
+  partner.car = nil
+  w.dispatch()
+  check(call.medic == lead and call.partner == partner and w.board, 'a spawned crew waits for boarding')
+  w.bgNPC.Medics.ReleaseResponder(partner)
+  partner.medic_call = {}
+  w.board()
+  check(not partner.boarded, 'a delayed ride cannot pull a reassigned partner')
+  lead.car, lead.medic_ambulance, partner.medic_ambulance = nil, car, car
+  car.pos = lead:GetPos()
+  function lead:GetBody() return {StopMoving = function() end} end
+  function lead:EnterVehicle() self.boarded = true end
+  lead:SetState('medic_revive', {call = call})
+  call.done = true
+  w.state.update(lead)
+  check(lead.boarded and not partner.boarded, 'the return trip respects a new assignment')
+end)

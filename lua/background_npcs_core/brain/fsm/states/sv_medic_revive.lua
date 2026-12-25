@@ -52,7 +52,7 @@ local function ReturnToCar(actor, data)
     actor:EnterVehicle(car)
     -- the car drives off once someone is at the wheel: the partner close by gets in together
     local partner = actor.medic_partner
-    if partner and partner:IsAlive() and not partner:InVehicle() and partner.medic_ambulance == car and partner:GetPos():DistToSqr(car:GetPos()) <= bgNPC.Medics.PARTNER_PULL_DIST_SQR then
+    if partner and not partner.medic_call and partner:IsAlive() and not partner:InVehicle() and partner.medic_ambulance == car and partner:GetPos():DistToSqr(car:GetPos()) <= bgNPC.Medics.PARTNER_PULL_DIST_SQR then
       partner.medic_ambulance = nil
       partner:EnterVehicle(car)
     end
@@ -64,7 +64,10 @@ local function ReturnToCar(actor, data)
 end
 
 bgNPC.States.Register('medic_revive', 'calm', {
-  start = function(actor, _, data) data.give_up = CurTime() + GIVE_UP_TIME end,
+  start = function(actor, _, data)
+    actor.eternal = true
+    data.give_up = (data.call and data.call.approach_deadline) or CurTime() + GIVE_UP_TIME
+  end,
   stop = function(actor)
     actor:StopStaticSequence()
     if not actor:InVehicle() then actor.eternal = false end
@@ -72,11 +75,13 @@ bgNPC.States.Register('medic_revive', 'calm', {
   update = function(actor)
     local data = actor:GetStateData()
     local call = data.call
+    -- Dispatch can reassign a responder between the return walk and the next state update.
+    if actor.medic_call and (actor.medic_call ~= call or data.returning) then return end
     local now = CurTime()
     local is_medic = call and call.medic == actor
     local assigned = is_medic or (call and call.partner == actor)
     local active = assigned and not call.done and not call.closed and not call.gone
-    local expired = active and not data.returning and data.give_up < now
+    local expired = active and not data.returning and data.give_up <= now
     if expired and actor.medic_call == call then bgNPC.Medics.ReleaseResponder(actor, true) end
     local status = active and call.artagdoll and bgNPC.Medics.ArtagdollStatus(call)
     if data.returning or expired or not active or status == 'gone' or status == 'pending'
