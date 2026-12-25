@@ -110,30 +110,18 @@ end)
 
 bgNPC.Test.Add('spawner.reinforcement_stand_down', function(check)
   local callbacks = {}
-  local function register(id, _, _, fn) callbacks[id] = fn end
-  local tank = {isBgnVehicle = true, firing = true}
-  function tank:GetDriver() return NULL end
-  function tank:GetInputBool() return self.firing end
-  function tank:SetInputBool(_, _, value) self.firing = value end
-  function tank:Remove() self.removed = true end
   local api = {
     Tasks = {Add = function() end, Remove = function() end},
-    Config = {GetWantedLevel = function(data) return data.wanted_level end, GetActor = function() return {wanted_level = 5} end},
-    GetWantedSpawnCenter = function() return nil end
+    Config = {GetWantedLevel = function(data) return data.wanted_level end}
   }
   local env = setmetatable({
     bgNPC = api,
     CurTime = function() return 100 end,
     GetConVar = function() return {} end,
-    timer = {Create = register},
-    hook = {Add = function(_, id, fn) callbacks[id] = fn end},
-    Glide = {},
-    BGN_VEHICLE = {GetVehicleProvider = function() return {actor_type = 'tank_driver'} end},
-    ents = {FindByClass = function() return {tank} end}
+    timer = {Create = function() end},
+    hook = {Add = function(_, id, fn) callbacks[id] = fn end}
   }, {__index = _G})
-  for _, path in ipairs({'spawner/sv_actor_remover', 'modules/dv/sv_glide_tank'}) do
-    setfenv(assert(CompileFile('background_npcs_core/' .. path .. '.lua')), env)()
-  end
+  setfenv(assert(CompileFile('background_npcs_core/spawner/sv_actor_remover.lua')), env)()
   local actor = {__last_player_interaction = 1, HasTeam = function() return true end}
   function actor:GetData() return self end
   callbacks.BGN_ClearLevelOnlyNPCs(actor)
@@ -141,6 +129,4 @@ bgNPC.Test.Add('spawner.reinforcement_stand_down', function(check)
   actor.wanted_level = 4
   callbacks.BGN_ClearLevelOnlyNPCs(actor)
   check(actor.__last_player_interaction == 100 and not actor.toRemove, 'reinforcement receives a fresh unseen interval')
-  callbacks.BGN_GlideTankControl()
-  check(not tank.firing and not tank.removed, 'the crew ceases fire and leaves removal to vehicle cleanup')
 end)

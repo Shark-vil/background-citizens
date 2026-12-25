@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+A deployed [Rhino](systems/wanted.md) pursues threats its crew recognizes, including attackers without wanted status.
+
 Entering a vehicle during a [second arrest attempt](systems/arrest.md#second-chance) resumes pursuit. Combine soldiers keep their weapons when a ceasefire clears their enemies.
 
 Actors maintain [sight of a player](systems/brains.md#actor-fov) when turning away. New settings control facing, attention time and the wanted exception.

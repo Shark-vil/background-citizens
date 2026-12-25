@@ -13,7 +13,9 @@ Sources: `systems/wanted/`, `config/states/sh_wanted.lua`. The server owns wante
 | `bgn_wanted_impunity_limit` | `5` | Impunity threshold used by wanted actions. |
 | `bgn_wanted_impunity_reduction_period` | `10` | Seconds between impunity reductions. |
 
-With Glide, Decent Vehicle support and road waypoints, the server can deploy one Rhino crew at wanted level 5. The crew drives toward its nearest level-5 enemy and uses road waypoints when the direct path is blocked. It can turn the hull in place, and fires when the turret is aligned and the shot is clear. The server cvar `bgn_glide_tank_miss_chance` (0–100, default 60) is the chance per shell that the crew aims to either side. A shell can damage nearby targets on impact. Its splash cannot damage its own Rhino or that vehicle's occupants. When no level-5 target remains, the crew ceases fire. Normal vehicle cleanup handles the tank and crew.
+With Glide, Decent Vehicle support and road waypoints, the server can deploy one Rhino crew at wanted level 5. Once deployed, the crew pursues its nearest living enemy at any wanted level, including attackers it identifies through the usual witness and teammate help rules. A respawned player can become an enemy again by attacking allies. The crew ceases fire when it has no eligible target. Normal vehicle cleanup handles the tank and crew.
+
+The Rhino uses road waypoints when the direct path is blocked. It can turn the hull in place and fires when the turret is aligned and the shot is clear. The server cvar `bgn_glide_tank_miss_chance` (0–100, default 60) is the chance per shell that the crew aims to either side. A shell can damage nearby targets on impact. Its splash cannot damage its own Rhino or that vehicle's occupants.
 
 Kills, witnesses, police calls and arrest refusal feed wanted handling. Ignored/arrested players and resident/medic actors are excluded from new wanted entries. Actor wanted identity survives DV body replacement.
 

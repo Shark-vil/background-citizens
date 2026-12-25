@@ -214,12 +214,10 @@ local function GetTarget(self)
   if not actor or not actor:IsAlive() then return end
   if actor.drive_target_pos then return actor.drive_target_pos end
   if self.bgnRhino then
-    local level = bgNPC.Config.GetWantedLevel(actor:GetData())
-    if not level then return end
+    -- Wanted level controls deployment. A crew on the road responds to known threats.
     local nearest, distance
-    for _, wanted in ipairs(bgNPC.Modules.Get('wanted'):GetAllWanted()) do
-      local target = wanted.target
-      if wanted.level >= level and IsValid(target) and target:Health() > 0 and actor:HasEnemy(target) then
+    for _, target in ipairs(actor.enemies) do
+      if bgNPC.Util.IsLivingEntity(target) and not actor:HasTeam(target) then
         local dist = self:GetPos():DistToSqr(target:GetPos())
         if not distance or dist < distance then nearest, distance = target, dist end
       end
