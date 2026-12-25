@@ -1,4 +1,5 @@
 """Run route/wanted/settings regressions outside GMod: python tools/test_regressions.py (requires lupa)."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -21,6 +22,7 @@ def realm(server):
             return {str(k): convert(x) for k, x in items.items()}
         return json.dumps(convert(value))
 
+    lua.globals().sha256 = lambda s: hashlib.sha256(s.encode()).hexdigest()
     lua.globals().json_encode = to_json
     def from_json(s, ignore_limits=False):
         value = json.loads(s)
@@ -81,13 +83,25 @@ def realm(server):
             Run=function(name,...) for _,f in pairs(hooks[name] or {}) do local v=f(...); if v~=nil then return v end end end}
         timer={Create=function(name,_,__,f) timers[name]=f end, Simple=function(_,f) timers[#timers+1]=f end}
         game={GetMap=function() return 'gm_test' end}
-        util={TableToJSON=json_encode, JSONToTable=function(s,ignore) local ok,v=pcall(json_decode,s,ignore); if ok then return v end end,
+        util={SHA256=sha256, TableToJSON=json_encode, JSONToTable=function(s,ignore) local ok,v=pcall(json_decode,s,ignore); if ok then return v end end,
             Compress=function(s) return s end, Decompress=function(s) return s end,
             Base64Encode=function(s) return s end, Base64Decode=function(s) return s end,
             TraceLine=function() return {Hit=false} end}
         string.GetExtensionFromFilename=function(s) return s:match('%.([^.]*)$') end
         string.GetPathFromFilename=function(s) return s:match('^(.*[/])') or '' end
         string.Trim=function(s) return s:match('^%s*(.-)%s*$') end
+        function table.Count(t) local n=0; for _ in pairs(t) do n=n+1 end; return n end
+        function SortedPairs(t)
+            local keys={}
+            for key in pairs(t) do keys[#keys+1]=key end
+            table.sort(keys)
+            local i=0
+            return function()
+                i=i+1
+                local key=keys[i]
+                if key then return key,t[key] end
+            end
+        end
         function table.Copy(value,seen)
             if not istable(value) or isvector(value) then return value end
             seen=seen or {}; if seen[value] then return seen[value] end
@@ -136,9 +150,33 @@ def realm(server):
     return lua
 
 
+def translate_continue(source, loop):
+    """Translate one named GLua loop for LuaJIT, keeping locals inside its body."""
+    start = source.index(loop + '\n') + len(loop)
+    indent = loop[:len(loop) - len(loop.lstrip())]
+    end = source.index('\n' + indent + 'end', start)
+    body = source[start:end].replace('continue', 'goto next_item')
+    return source[:start] + ' do' + body + '\n' + indent + 'end ::next_item::' + source[end:]
+
+
+def luajit_source(path):
+    source = (ROOT / path).read_text(encoding='utf-8-sig')
+    loops = {
+        'spawner/sv_dv_remover.lua': ['  for i = count, 1, -1 do'],
+        'nav/io/sv_map_save.lua': ['  for key, path in SortedPairs(Paths(game.GetMap())) do'],
+        'modules/dv/sv_vehicle_traffic.lua': ['  for _, other in ipairs(ents.FindInSphere(center, car:BoundingRadius() + 16)) do'],
+        'actor/events/sv_damage_reaction.lua': ['  for actor, npc in pairs(witnesses) do', '  for i = 1, #actors do'],
+        'systems/sv_enemy_sharing.lua': ['  for i = 1, source.enemies_count do', '      for _, enemy in ipairs(enemies) do',
+                                        '      for i = 1, scared.enemies_count do'],
+    }
+    for loop in loops.get(path, ()):
+        source = translate_continue(source, loop)
+    return source
+
+
 def load(lua, *paths):
     for path in paths:
-        lua.execute((ROOT / path).read_text(encoding='utf-8-sig'), name=path)
+        lua.execute(luajit_source(path), name=path)
 
 
 # Inspector snapshots/history/camera are covered by test_actor_debug.py. The roster is on demand.
@@ -458,7 +496,7 @@ server.execute('''
     bgNPC.CVars.Register('bgn_wanted_time',30)
     setcv('bgn_wanted_impunity_limit',5); setcv('bgn_wanted_detection_radius',2500)
 ''')
-load(server, 'core/sh_util.lua', 'systems/wanted/sh_wanted_class.lua', 'systems/wanted/sv_wanted_actions.lua')
+load(server, 'core/sh_util.lua', 'core/sh_tasks.lua', 'systems/wanted/sh_wanted_class.lua', 'systems/wanted/sv_wanted_actions.lua')
 server.execute('''
     local wanted=bgNPC.Modules.Get('wanted')
     local function target() return {valid=true, IsPlayer=function() return true end, Alive=function() return true end, Health=function() return 100 end} end
@@ -493,12 +531,29 @@ server.execute('''
         HasState=function() return false end, EqualStateGroup=function() return true end,
         AddEnemy=function() detections=detections+1 end}
     bgNPC.Actors.GetByTeam=function() return {resident} end
+    function a:EntIndex() return 1 end
+    function resident:HasTeam(team) return team=='residents' end
+    function resident:HasEnemy() return detections>0 end
+    function resident:RememberSight() end
+    function bgNPC.Actors.Get(ent) if ent==npc then return resident end end
+    function bgNPC.Vision.SeesPlayer(_,ply) return ply==a end
+    getmetatable(Vector()).__sub=function(a,b) return Vector(a.x-b.x,a.y-b.y,a.z-b.z) end
+    ents={FindInBox=function(low,high)
+        assert(low.x==-2500 and high.x==2500)
+        return {npc}
+    end}
+    SysTime=CurTime
+    ErrorNoHalt=error
     timers.BGN_Timer_CheckingTheWantesStatusOfTargets()
+    assert(detections==0 and bgNPC.Tasks.Exists('BGN_WantedSight_1'))
+    hook.Run('Think')
     assert(detections==1,'visible resident at 1000 units detects the target within a 2500-unit radius')
     w=wanted:GetWanted(a); w:LevelDown()
     assert(not wanted:HasWanted(a),'last wanted level can be removed')
 ''')
 
+load(server, 'nav/io/sv_map_save.lua')
+server.execute("function bgNPC.SpawnAreaPath(map) return 'background_npcs/spawn_area/'..map..'.dat' end")
 load(server, 'core/sh_class.lua', 'nav/sh_astar.lua', 'nav/sh_node_graph.lua', 'nav/sv_nav.lua',
      'nav/providers/sv_graph_provider.lua', 'nav/providers/sv_custom_provider.lua',
      'nav/io/sh_nav_editor.lua', 'nav/legacy/sh_legacy_nodes.lua', 'nav/io/sh_route_dupe.lua')
@@ -730,7 +785,9 @@ server.execute('''
     bgNPC.Nav.Load('custom',graph)
     commands.bgn_save_map(admin)
     local dupe=sent[#sent][3]
-    assert(dupe.encoding=='bgn_graph_base64','route duplication uses an encoded graph instead of wide JSON arrays')
+    assert(dupe.encoding=='bgn_map_base64' and isstring(dupe.data.graph),'map duplication carries an encoded graph')
+    local old={id='BGN_NODES',encoding='bgn_graph_base64',data=dupe.data.graph}
+    assert(bgNPC.NavEditor.GraphFromDupe(old):Count()==6002,'graph-only duplications remain readable')
     local copy=bgNPC.NavEditor.GraphFromDupe(util.JSONToTable(util.TableToJSON(dupe),true))
     assert(copy and copy:Count()==6002 and copy:LinksCount()==6001,'large route duplication round trip')
     for i=1,6002 do assert(copy:GetPos(i)==graph:GetPos(i),'duplication coordinates preserved') end
@@ -973,7 +1030,7 @@ ceasefire.execute('''
     setcv('bgn_arrest_mode',1)
     list.Set('BGN_Modules','wanted',{HasWanted=function() return false end})
     local module=bgNPC.Modules.Get('player_arrest')
-    local player_target={valid=true,IsPlayer=function() return true end}
+    local player_target={valid=true,Alive=function() return true end,IsPlayer=function() return true end}
     local npc_target={valid=true,IsPlayer=function() return false end,IsNPC=function() return true end}
     local target=player_target
     local all={}
@@ -1056,10 +1113,12 @@ ceasefire.execute('''
 
 # Vehicle lifecycle: a stable logical actor replaces its physical body at the seat boundary.
 vehicles = realm(True)
+load(vehicles, 'core/sh_util.lua')
 vehicles.execute('''
     bgNPC.Actor={Helpers={}}; bgNPC.Assert={Arg=function() end}
     bgNPC.Combat.ResolveVehicleAttacker=function(e) return e end
     bgNPC.Combat.IsAttacker=function(e) return e~=nil and e.valid~=false end
+    bgNPC.Combat.IsCrossfire=function() return false end
     bgNPC.Table.FindWhere=function(t,f) for k,v in ipairs(t) do if f(k,v) then return k,v end end return -1 end
     function isbool(v) return type(v)=='boolean' end
     function DamageInfo()
@@ -1160,6 +1219,7 @@ vehicles.execute('''
         function a:RemoveAllTargets() self.targets={} end
         function a:SetState(s) self.state=s end
         function a:EnemiesCount() return #self.enemies end
+        function a:HasEnemy(e) return table.HasValue(self.enemies,e) end
         function a:IsAlive() return not self.is_removed end
         function a:CreateFakePlayerMethodsForNPC() end
         function a:AddEnemy(e) self.enemies[#self.enemies+1]=e end
@@ -1202,6 +1262,8 @@ vehicles.execute('''
     end
     near_player={valid=true,pos=Vector(),Health=function() return 100 end,Alive=function() return true end,GetPos=function(self) return self.pos end}
     near_player.GetClass=function() return "player" end
+    function near_player:Alive() return true end
+    function vmeta:Length2DSqr() return self.x^2+self.y^2 end
     near_player.IsPlayer=function() return true end
     near_player.GetVehicle=function(self) return self.car end
     player.GetAll=function() return {near_player} end
@@ -1431,11 +1493,7 @@ vehicle_vision.execute('''
     assert(watcher:GetAimVector()==Vector(1,0,0), 'passenger view survives driver removal')
 ''')
 
-witness_source = (ROOT / 'actor/events/sv_damage_reaction.lua').read_text(encoding='utf-8-sig')
-witness_source = witness_source.replace('local actor = actors[i]', 'do local actor = actors[i]')
-witness_source = witness_source.replace('continue', 'goto next_witness').replace(
-    "\n  end\nend)", "\n  end ::next_witness::\n  end\nend)")
-vehicles.execute(witness_source)
+load(vehicles, 'actor/events/sv_damage_reaction.lua')
 vehicles.execute('''
     bgNPC.Combat.CanWitness=function() return true end
     bgNPC.Modes.IsFriend=function() return false end
@@ -1485,7 +1543,8 @@ traffic.execute('''
     function vec.__sub(a,b) return Vector(a.x-b.x,a.y-b.y,a.z-b.z) end
     math.Rand=function(a,b) return (a+b)/2 end
     bgNPC.Tasks={Add=function(_,fn) traffic_task=fn end}
-    car={valid=true,isBgnVehicle=true,pos=Vector(),velocity=Vector(),
+    ents={FindInSphere=function() return {} end}
+    car={valid=true,isBgnVehicle=true,pos=Vector(),velocity=Vector(),BoundingRadius=function() return 100 end,
         WorldSpaceCenter=function(self) return self.pos end,
         GetPos=function(self) return self.pos end,GetVelocity=function(self) return self.velocity end}
     ai={valid=true,v=car,WaitUntilNext=0,Emergency=0,Preference={StopAtTL=true},Waypoint={Target=Vector(500,0,0)},Trace={Hit=false},
@@ -1508,10 +1567,12 @@ traffic.execute('''
         assert(ok,err)
         ai:Think()
     end
-    step(100); step(103); assert(not ai.horn, 'standing on an empty road is not a reason to honk')
-    ai.Trace={Hit=true,HitWorld=true,Entity={valid=true}}
+    step(100)
+    ai.bgnTraffic.nextPlan=200 -- isolate horn timing from maneuver planning
+    step(103); assert(not ai.horn, 'standing on an empty road is not a reason to honk')
+    ai.Trace={Hit=true,HitWorld=true,Entity={valid=true,IsVehicle=function() return false end}}
     step(103.1); assert(not ai.horn, 'do not honk at world geometry')
-    ai.Trace={Hit=true,Entity={valid=true}}; car.velocity=Vector(30,0,0)
+    ai.Trace={Hit=true,Entity={valid=true,IsVehicle=function() return true end}}; car.velocity=Vector(30,0,0)
     step(103.2); assert(not ai.horn, 'normal movement must not trigger the stuck horn')
     car.velocity=Vector(); step(106.3)
     assert(ai.horn and ai.honks==1, 'a stalled car may ask a real blocker to move')
@@ -1526,7 +1587,11 @@ traffic.execute('''
     -- Suppress path planning while advancing the cooldown clock.
     ai.bgnTraffic.nextPlan=200
     step(117.31); assert(ai.horn and ai.honks==2, 'a persistent blocker may be reminded after the longer pause')
+    ai.StopDriving=function(self) self.throttle=0 end
+    ai.DoLights=function() end; ai.SetDriverPosition=function() end; ai.NextThink=function() end
     ai.bgnTraffic.mode='planning'; ai.Trace={Hit=false}; ai:Think()
+    assert(ai.bgnTraffic.mode=='planning' and ai.throttle==0, 'planning holds until a path is ready')
+    ai.bgnTraffic.mode='maneuver'; ai:Think()
     assert(not ai.bgnTraffic.mode, 'a cleared road immediately returns control to DV')
     ai.bgnTraffic.geometry={ride=20}
     local from={Target=Vector(100,100,-20),Neighbors={2}}
@@ -1549,18 +1614,16 @@ traffic.execute('''
     ai.SetSteering=function(self,v) self.steering=v end
     ai.SetThrottle=function(self,v) self.throttle=v end
     ai.SetHandbrake=function() end
-    ai.DoLights=function() end; ai.SetDriverPosition=function() end; ai.NextThink=function() end
     now=150; ai.Trace={Hit=true}
-    ai.bgnTraffic={mode='maneuver',path={{pos=Vector(50,-100,0),dir=-1}},index=1,
+    ai.bgnTraffic={mode='maneuver',path={{pos=Vector(-50,-100,0),dir=-1}},index=1,
         geometry={wheelbase=100},nextSafety=200}
     ai:Think()
     assert(ai.steering>0 and ai.throttle<0, 'reverse pure pursuit keeps curvature and reverses travel direction')
-    ai.bgnTraffic.path[1].dir=1; ai:Think()
+    ai.bgnTraffic.path[1]={pos=Vector(50,-100,0),dir=1}; ai:Think()
     assert(ai.steering>0 and ai.throttle>0, 'forward pursuit retains the normal steering sign')
-    ai.StopDriving=function(self) self.throttle=0 end
-    ai.bgnTraffic.mode='planning'; ai.Trace={Hit=false}; ai.TraceWaypoint={Hit=true}
+    ai.bgnTraffic.mode='maneuver'; ai.Trace={Hit=false}; ai.TraceWaypoint={Hit=true}
     ai:Think()
-    assert(ai.bgnTraffic.mode=='planning', 'a blocked waypoint trace still requires recovery when the forward trace is clear')
+    assert(ai.bgnTraffic.mode=='maneuver', 'a blocked waypoint trace still requires recovery when the forward trace is clear')
     ai.TraceWaypoint.Hit=false; ai:Think()
     assert(not ai.bgnTraffic.mode, 'release control only after both native DV traces clear')
     ai.bgnTraffic={mode='maneuver',lane={},path={{pos=Vector(50,-100,0),dir=1}},index=1}
@@ -1578,7 +1641,7 @@ traffic.execute('''
 
 returning = realm(True)
 return_source = (ROOT / 'modules/dv/sv_return_to_vehicle.lua').read_text(encoding='utf-8-sig')
-returning.execute(return_source.split("timer.Create('BGN_ReturnToVehicle'", 1)[0] + '\nNearForReturn=IsAnyoneNear')
+returning.execute(return_source.split("local function CanUseCar", 1)[0] + '\nNearForReturn=IsAnyoneNear')
 returning.execute('''
     local bystander={valid=true,Alive=function() return true end,GetPos=function() return Vector() end}
     player.GetAll=function() return {bystander} end
@@ -1598,7 +1661,8 @@ rendering.execute('''
         function n:Health() return 100 end
         function n:GetNW2Bool() return in_car end
         function n:SetNoDraw(v) self.hidden=v end
-        n.bgn_hidden_weapon={valid=true,hidden=true,SetNoDraw=n.SetNoDraw}
+        n.bgn_hidden_weapon={valid=true,hidden=true,SetNoDraw=n.SetNoDraw,GetOwner=function() return n end}
+        function n:GetActiveWeapon() return self.bgn_hidden_weapon end
         return n
     end
     seated=RenderNPC(true,true); culled=RenderNPC(false,true); other=RenderNPC(false,false); newspaper=RenderNPC(false,true)
@@ -1961,6 +2025,7 @@ animation_client.execute('''
 ''')
 
 police_weapons = realm(True)
+police_weapons.execute('bgNPC.Modes.IsAggressive=function() return false end')
 police_weapons.execute('''
     bgNPC.Assert={Arg=function() end}
     bgNPC.Util.GetCVar=function(name) return GetConVar(name) end
@@ -2092,10 +2157,11 @@ gangs.execute('''
 ''')
 
 sharing = realm(True)
+load(sharing, 'core/sh_util.lua')
 sharing.execute('''
     all={}; peaceful=false
     bgNPC.Modes={IsPeaceful=function() return peaceful end}
-    bgNPC.Combat={IsFighting=function() return false end}
+    bgNPC.Combat={IsFighting=function() return false end,IsUnarmedPedestrian=function() return false end}
     bgNPC.Vision={HasLineOfSight=function(watcher,source) return not watcher.hidden and not source.hidden end}
     bgNPC.Actors={GetAll=function() return all end,GetInRadius=function(pos,radius)
         local near={}
@@ -2110,6 +2176,7 @@ sharing.execute('''
         function a:InVehicle() return self.seated end
         function a:HasNoEnemies() return self.enemies_count==0 end
         function a:IsWanted() return self.wanted end
+        function a:IsCivilian() return not self.police and not self.data.gang end
         function a:HasState(state) return self.state==state end
         function a:HasEnemy(e) for _,v in ipairs(self.enemies) do if v==e then return true end end return false end
         function a:HasTeam(other)
@@ -2133,7 +2200,7 @@ sharing.execute('''
 load(sharing, 'systems/sv_fight_roster.lua')
 load(sharing, 'systems/sv_enemy_sharing.lua')
 sharing.execute('''
-    local enemy={valid=true,data={},Health=function() return 100 end}
+    local enemy={valid=true,data={},IsPlayer=function() return false end,Health=function() return 100 end}
     local source=Member('crows',0); source:AddEnemy(enemy)
     local known=Member('crows',5); known:AddEnemy(enemy)
     local wanted=Member('crows',6); wanted.wanted=true
@@ -2253,7 +2320,7 @@ paths = ['actor/sh_actor.lua', 'api/sh_actors.lua', 'api/sh_statistics.lua',
          'ui/settings/cl_classic_settings.lua', 'actor/components/sh_movement.lua',
          'actor/body/sv_npc_body.lua', 'modules/dv/sv_pedestrian_traffic.lua', 'modules/dv/sv_vehicle_traffic.lua', '../entities/npc_dvbgn_police.lua']
 for path in paths:
-    client.execute('assert(loadstring(...))', (ROOT / path).read_text(encoding='utf-8-sig'))
+    client.execute('assert(loadstring(...))', luajit_source(path))
 assert (ROOT / 'ui/settings/cl_classic_settings.lua').read_text(encoding='utf-8-sig').count('OpenNewMenuButton(panel)') == 2
 spawns = realm(True)
 spawns.execute('''
@@ -2327,6 +2394,7 @@ cleanup.execute('''
         function provider:GetDriver() return self.driver end
         function provider:GetPassengers() return {} end
         function provider:RemoveActors() end
+        function provider:GetVehicleAI() return nil end
         function provider:IsValidAI() return false end
         function provider:Remove() car.valid=false end
         bgNPC.DVCars={provider}
@@ -2458,7 +2526,7 @@ doors.execute('''
     bgNPC.Siege={CanStart=function() end}
     list.Set('', 'wanted', {HasWanted=function() return false end})
 ''')
-load(doors, 'core/sh_class.lua', 'nav/sh_astar.lua', 'brain/goap/sv_goap.lua',
+load(doors, 'core/sh_class.lua', 'core/sh_util.lua', 'nav/sh_astar.lua', 'brain/goap/sv_goap.lua',
      'brain/goap/sv_goap_actions.lua', 'systems/sv_door_hold.lua', 'brain/sv_brain.lua',
      'brain/fsm/sv_fsm_brain.lua', 'brain/goap/sv_goap_brain.lua', 'tests/sv_brain.lua')
 doors.execute('''
@@ -2467,7 +2535,7 @@ doors.execute('''
     local npc={valid=true,Health=function() return 100 end,GetMaxHealth=function() return 100 end,GetPos=function() return position end}
     local weapon={valid=true,GetClass=function() return weapon_class end}
     weapon_class='weapon_pistol'
-    local enemy={valid=true,GetActiveWeapon=function() return weapon end,GetPos=function() return Vector(200,0,0) end,Health=function() return 100 end}
+    local enemy={valid=true,IsPlayer=function() return false end,GetActiveWeapon=function() return weapon end,GetPos=function() return Vector(200,0,0) end,Health=function() return 100 end}
     local actor={data={at_damage={fear=1}},mechanics={states_controller=true},enemies={enemy},enemies_count=1,state='fear',
         GetNPC=function() return npc end,GetPos=function() return position end,GetNearEnemy=function() return enemy end,GetEnemy=function() return enemy end,
         GetHealth=function() return hp or 100 end,GetMaxHealth=function() return 100 end,
@@ -2534,15 +2602,17 @@ damage.execute("""
 """)
 load(damage, 'actor/events/sv_self_damage.lua')
 damage.execute("""
-    hook.Run('BGN_TakeDamageFromNPC',damage_attacker,damage_npc,{})
+    bgNPC.Combat.IsTrafficHit=function() return false end
+    local hit={GetDamage=function() return 10 end}
+    hook.Run('BGN_TakeDamageFromNPC',damage_attacker,damage_npc,hit)
     assert(#damage_victim.enemies==2 and damage_victim.enemies[2]==damage_attacker,
         'a new attacker is remembered on the first hit while another enemy exists')
     damage_victim.enemies={}; shared=true
-    hook.Run('BGN_TakeDamageFromNPC',damage_attacker,damage_npc,{})
+    hook.Run('BGN_TakeDamageFromNPC',damage_attacker,damage_npc,hit)
     assert(#damage_victim.enemies==0, 'shared teams still prevent retaliation')
     shared=false
     hook.Add('BGN_PreReactionTakeDamage','cancel',function() return true end)
-    hook.Run('BGN_TakeDamageFromNPC',damage_attacker,damage_npc,{})
+    hook.Run('BGN_TakeDamageFromNPC',damage_attacker,damage_npc,hit)
     assert(#damage_victim.enemies==0, 'reaction cancellation still prevents adding enemies')
 """)
 print('PASS: first-hit enemy registration, shared-team immunity and reaction cancellation')
