@@ -4,6 +4,18 @@ bgNPC.Test.Add('spawner.police_helicopter_lifecycle', function(check)
   local observer_pos = Vector(1200, 0, 10000)
   local observer = {Alive = function() return true end, GetPos = function() return observer_pos end}
   local npc = {bgn_npc_class = 'npc_apache_scp_sb', UpdateApacheRetreat = function() end}
+  local submaterials = {}
+  function npc:GetClass() return self.bgn_npc_class end
+  function npc:GetMaterials()
+    return {
+      'models/combine_helicopter/combine_helicopter_new_bladeblur',
+      'models/combine_helicopter/combine_helicopter01',
+      'models/blackapache/veh_mi24_br',
+      'models/blackapache/hunter',
+      'models/blackapache/hunter3'
+    }
+  end
+  function npc:SetSubMaterial(slot, material) submaterials[slot] = material end
   function npc:GetPos() return Vector() end
   function npc:SetPos(pos) self.pos = pos end
   function npc:IsNPC() return true end
@@ -48,6 +60,11 @@ bgNPC.Test.Add('spawner.police_helicopter_lifecycle', function(check)
 
   callbacks.BGN_SetPoliceHelicopterUpperPosition(npc, actor:GetType(), {class = npc.bgn_npc_class})
   check(npc.BGNPoliceHelicopter and npc.pos.z == 500, 'the police Apache opts into entity-owned flight')
+  callbacks.BGN_PoliceHelicopterLivery(actor)
+  check(submaterials[3] == 'models/bgn/police_apache', 'the livery uses the main fuselage slot')
+  submaterials[3] = nil
+  check(next(submaterials) == nil, 'the livery leaves other Apache materials alone')
+
   local recycle = coroutine.wrap(tasks.bgn_actors_remover_process)
   recycle(coroutine.yield, coroutine.yield)
   recycle()

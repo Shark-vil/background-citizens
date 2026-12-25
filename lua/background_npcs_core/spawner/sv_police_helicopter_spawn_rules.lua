@@ -50,8 +50,8 @@ hook.Add('BGN_InitActor', 'BGN_PoliceHelicopterLivery', function(actor)
   local npc = actor:GetNPC()
   if npc:GetClass() ~= 'npc_apache_scp_sb' then return end
   for index, name in ipairs(npc:GetMaterials()) do
-    -- The model also searches the stock Combine_Helicopter directory for this slot.
-    if string.GetFileFromFilename(name):lower() == 'combine_helicopter01' then
+    -- The main fuselage uses the Apache addon's hunter UV layout.
+    if name:lower() == 'models/blackapache/hunter' then
       npc:SetSubMaterial(index - 1, police_material)
       return
     end

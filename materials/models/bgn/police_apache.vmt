@@ -2,7 +2,7 @@
 {
   "$basetexture" "models/bgn/police_apache"
   "$surfaceprop" "metal"
-  "$bumpmap" "models/blackapache/combine_helicopter01_normal"
+  "$bumpmap" "models/blackapache/hunter_normal"
   "$envmap" "env_cubemap"
   "$normalmapalphaenvmapmask" "1"
   "$envmapcontrast" "1"

@@ -33,7 +33,7 @@ Nothing in the addon removes a civilian's `residents` team. Vehicle collisions a
 
 <a id="police-helicopter"></a>
 
-**Police helicopter.** With the Apache NPC addon installed, BGN can dispatch a police Apache at wanted level 5. It checks visibility and hull clearance at the raised spawn point and requires at least 1200 horizontal units from every living player. BGN applies the police livery when it registers the aircraft.
+**Police helicopter.** With the Apache NPC addon installed, BGN can dispatch a police Apache at wanted level 5. It checks visibility and hull clearance at the raised spawn point and requires at least 1200 horizontal units from every living player. When BGN registers the aircraft, it applies the police livery to the main fuselage using the Apache's `models/blackapache/hunter` material slot.
 
 With the Apache version that supports retreat, the helicopter keeps flying while it has a living assigned enemy or an eligible wanted target, even when the target is out of sight. Five seconds after the last target is lost, it climbs where there is clearance and fades out over four seconds. A new target during the fade restores normal flight and visibility. A shot-down Apache follows its own crash and wreck sequence. Helicopters placed directly through Sandbox retain the Apache addon's behavior.
 
