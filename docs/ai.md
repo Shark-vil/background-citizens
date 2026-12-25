@@ -15,7 +15,7 @@ Read this page, [architecture](architecture.md), [version history](history.md), 
 |---|---|
 | Public signature / return / alias | Realm reference, method page, callers in examples and tutorials; preserve old URLs. |
 | Gameplay / default / command | System page, settings/config guide, troubleshooting when relevant, history. |
-| File layout / loading / event flow | Architecture and this maintenance map. |
+| File layout / loading / event flow | Architecture and this maintenance map. For death dispatch, check [actor lifetime](systems/brains.md), [medics](systems/medics.md) and [regression tests](systems/testing.md). |
 | New page | EN/RU siblings, `mkdocs.yml` navigation + Russian label, index links. |
 | Release boundary | History baseline, architecture version/commit, README and entry pages. |
 

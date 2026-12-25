@@ -141,6 +141,8 @@ For [Artagdoll](systems/medics.md) bodies, the same module uses `CreateEntityRag
 
 Damage entry points resolve siege payload ownership through `Combat.ResolveVehicleAttacker(attacker, inflictor)` before team/protection/reaction checks, independently of native damage-hook order. Actor search age comes from observed/shared timestamps, not NPC engine pursuit writes. `Actors.Rebind` transfers position/time and combat/recent-attacker references before updating the body's enemy. Siege entry excludes negotiation's `hold_fire` actors. See the [combat continuation tree](systems/wanted.md#combat-continuation).
 
+On SERVER, `actor/events/sv_killed_actor.lua` owns actor death dispatch. `TakeVehicleDamage` emits one synthetic `OnNPCKilled` and completes dispatch directly if the engine listener missed the occupant. [Medic eligibility](systems/medics.md) and assistance use the relationships present at death. See [actor lifetime](systems/brains.md) for removal fallback rules.
+
 ## From spawn to the next snapshot
 
 1. SERVER checks the [population limit](systems/menu.md), then selects a position. The spawn hook can still veto it. Spawners read GMod's live class lists and copy the native vehicle definition before handing it to the entity.

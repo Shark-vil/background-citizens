@@ -1,5 +1,9 @@
 # Version history and documentation baseline
 
+Deaths in vehicles count once. Removing a living actor during arrest no longer credits a previous attacker. Spawn danger follows the killer through vehicle changes, and [stolen items](systems/brains.md) remain recoverable.
+
+[Medics](systems/medics.md) check hostility before cleanup. Ambulances give other crews a chance after 40 seconds, and server script reloads preserve active calls.
+
 Witnesses now react to attacks on fallen [Artagdoll actors](systems/medics.md), including finishing blows.
 
 Police no longer pursue [medics](systems/vehicles.md) for collisions or running red lights.
