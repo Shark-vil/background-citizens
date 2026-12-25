@@ -36,7 +36,7 @@ For player-driven and DV vehicles, the server checks NextBot impacts against the
 
 When a player runs over an NPC or NextBot who never attacked them, witnesses react as they would to weapon damage, including a fatal hit. The ordinary self-defense rules still apply.
 
-When an NPC driver hits an NPC or NextBot and neither is wanted, only nearby police who have a clear line of sight to the driver respond as witnesses. They can pursue the driver locally even when team protection prevents damage. An NPC driver who is clear of wanted status and hits a wanted NPC does not start a new traffic pursuit. Wanted NPC drivers use the standard witness reactions. Victims keep their own damage reactions.
+When an NPC driver hits an NPC or NextBot and neither is wanted, only nearby police who have a clear line of sight to the driver respond as witnesses. They can pursue the driver locally even when team protection prevents damage. Police never start a pursuit for a collision or a red light if the driver belongs to the `medics` team. An NPC driver who is clear of wanted status and hits a wanted NPC does not start a new traffic pursuit. Wanted NPC drivers use the standard witness reactions. Victims keep their own damage reactions.
 
 Actors inside a Rhino take no damage while its chassis has health. Damage to the tank itself still applies.
 

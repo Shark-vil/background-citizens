@@ -56,6 +56,12 @@ end
 -- A witnessed traffic offense can make the driver hostile to this officer alone.
 function Combat.PursueTrafficOffender(officer, driver, reaction)
   if officer:HasEnemy(driver) then return end
+  -- Both collisions and red lights reach this point before the patrol overrides team protection.
+  if not driver:IsPlayer() then
+    local actor = Actors.Get(driver)
+    if actor and actor:HasTeam('medics') then return end
+  end
+
   officer.traffic_offenders = officer.traffic_offenders or {}
   officer.traffic_offenders[driver] = true
   officer:AddEnemy(driver, reaction)

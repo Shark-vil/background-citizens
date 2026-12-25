@@ -1073,6 +1073,17 @@ bgNPC.Test.Add('teams.traffic_witness_enforces_friendly_impact_locally', functio
   check(driver:HasTeam('residents') and not w.modules.wanted:HasWanted(driver.npc), 'the pursuit remains local to the officer')
 end)
 
+bgNPC.Test.Add('teams.traffic_witness_spares_medics', function(check)
+  local w = World()
+  local medic = w.Actor({'residents', 'medics'})
+  local victim = w.Actor({'residents'})
+  local officer = w.Actor({'residents', 'police'})
+  local ambulance = w.Car(medic)
+  w.hook.Run('EntityTakeDamage', victim.npc, w.Damage(ambulance, DMG_VEHICLE, ambulance))
+  check(officer:HasTeam(medic.npc), 'an ambulance impact keeps the medic allied')
+  check(officer:HasNoEnemies() and officer.state == 'idle', 'the patrol does not pursue the medic')
+end)
+
 bgNPC.Test.Add('teams.friendly_police_hits_do_not_execute_a_seated_citizen', function(check)
   local w = World()
   w.values.bgn_team_damage, w.values.bgn_police_car_kill_time = 1, 30

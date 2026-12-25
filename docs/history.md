@@ -1,5 +1,7 @@
 # Version history and documentation baseline
 
+Police no longer pursue [medics](systems/vehicles.md) for collisions or running red lights.
+
 [Medics](systems/medics.md) can discover fallen Artagdoll NPCs after the initial injury. Unrescued patients die when the rescue window ends and become eligible for configured corpse cleanup.
 
 [Map packs](systems/navigation.md) restore deleted files independently. The compiler exports both the Core graph and a Legacy 1.2 route. Legacy reads large routes exceeding 15,000 JSON keys.
