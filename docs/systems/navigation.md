@@ -47,14 +47,23 @@ The addon never starts the engine's NavMesh generation.
 how to rename it to `.lua` and put it in the published addon's `lua/autorun/server` folder.
 Both formats use the same snapshot of the active BGN graph (including one loaded from a duplication) and the saved seat, DV and spawn zone files. A map with only seats, DV waypoints or zones can also be exported. A Workshop pack installs each included file on the matching map when that file is missing.
 
-The bundled `gm_bigcity_improved` preset tracks its own revision independently of the route file format.
-Fresh installs receive the bundled nodes automatically. On that map, admins with older server files
-see an update prompt. Declining hides the prompt for that admin, server, map and revision.
-**Tools → Node update available** remains available until an admin applies the update.
-Applying it backs up replaced routes to `data/background_npcs/presets/<map>/backups/`. It also backs up
-and clears the saved BGN graph if the bundled BGN nodes changed, so the new nodes can load.
-Reload the map to use the updated routes, taxi stops and traffic lights. When changing a bundled node
-file, increment the revision in its preset script.
+Packs with a graph also include a Legacy 1.2 route. On each map load the server restores missing
+and empty files independently, including in Legacy. It ignores the old `revision.txt`. If
+`background_npcs/nodes/<map>.json` exists, the installer compresses that route into the missing
+`.dat` to preserve local edits. Restoring nodes keeps an existing Core graph.
+
+Core offers admins updates only for recognized older versions. For example, on `gm_bigcity_improved`
+DV routes can advance from 1 to 2 independently of pedestrian routes. Unknown files are preserved.
+After declining, reopen **Tools → Map updates available**. The server rechecks files before writing
+and backs them up under `data/background_npcs/presets/<map>/backups/`. Approving a pedestrian
+route replacement also backs up and clears the active Core graph, including local edits.
+Reload the map after updating.
+
+When publishing, carry over the previous pack's `previous` history and increment `revision` only for
+changed components. Add the old revision and SHA-256 from the previous export's comment to
+`previous`, e.g. `previous = { [1] = '…' }`. Hash uncompressed bytes, or raw JSON for spawn zones.
+The Core graph ships and updates with `nodes`. Packs also restore files on installations without
+the component installer.
 
 Old route files are converted automatically on load, so map packs made for older versions keep working.
 Unversioned routes and versions 1.0–1.2 are supported from `data/citizens_points/` and

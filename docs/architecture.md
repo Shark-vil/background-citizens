@@ -125,7 +125,7 @@ pass an optional owner to the common spawner: `PlayerSpawnNPC` can veto before c
 `PlayerSpawnedNPC` provides gamemode accounting after actor creation. Automatic population passes no owner.
 Network framing and client upload limits are described in the [audit](core-audit.md#transport-contract).
 
-GMod DATA paths are relative to `garrysmod/data/`, not this addon: `background_npcs/nodes`, `graph`, `seats`, `compile` (created by bootstrap), diagnostic `background_npcs/test_report.txt`. DV waypoints are separate from pedestrian routes. Preserve users' route files; legacy import/duplication conversion must not overwrite unrelated points. Compiled routes are Lua distribution artifacts generated from stored data.
+GMod DATA paths are relative to `garrysmod/data/`, not this addon: `background_npcs/nodes`, `graph`, `seats`, `compile` (created by bootstrap), diagnostic `background_npcs/test_report.txt`. DV waypoints are separate from pedestrian routes. Preserve users' route files; legacy import/duplication conversion must not overwrite unrelated points. Compiled routes are Lua distribution artifacts generated from stored data. Server autorun calls `background_npcs_preset/sv_components.lua` to [install and update routes](systems/navigation.md) before the graph loads.
 
 ## Development and verification
 
