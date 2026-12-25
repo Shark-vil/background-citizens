@@ -21,8 +21,10 @@ end
 local function VersionMigration()
   local jsonString = getJsonString()
   if not jsonString then return end
-  local oldNodeMap = util.JSONToTable(jsonString)
-  if oldNodeMap and not oldNodeMap.version then
+  -- Inspect the same large route files accepted by the map loader.
+  local oldNodeMap = util.JSONToTable(jsonString, true)
+  if not istable(oldNodeMap) then return end
+  if not oldNodeMap.version then
     local newNodeMap = {}
     for index, v in ipairs(oldNodeMap) do
       local Node = BGN_NODE:Instance(v.pos)
@@ -79,7 +81,7 @@ local function VersionMigration()
     VersionMigration()
   elseif oldNodeMap.version == '1.1' then
     if jsonString and not file.Exists('background_npcs/nodes/' .. game.GetMap() .. '.dat', 'DATA') then
-      local nodesMap = BGN_NODE:JsonToMap(jsonString)
+      local nodesMap = BGN_NODE:JsonToMap(oldNodeMap)
       nodesMap.version = '1.2'
       file.Write('background_npcs/nodes/' .. game.GetMap() .. '.dat', util.Compress(BGN_NODE:MapToJson(nodesMap)))
     end
