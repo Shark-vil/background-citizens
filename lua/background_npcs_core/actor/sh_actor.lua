@@ -374,6 +374,9 @@ end
 -- ! The client has a simpler check (no body).
 function Actor:IsAlive()
   if self.is_removed then return false end
+  -- A witness scan can run between the lethal hit and the synthetic OnNPCKilled.
+  -- TakeVehicleDamage owns teardown until all death listeners have run.
+  if self.vehicle_body and self.vehicle_body.dying then return false end
   local is_dead
   if self.vehicle_body then
     is_dead = self:Health() <= 0 or not self.vehicle or not self.vehicle:IsValid()
@@ -410,6 +413,7 @@ end
 
 -- Unregisters the actor and removes the entity.
 function Actor:Remove()
+  self.removing_entity = true
   self:RemoveActor()
   if IsValid(self.npc) then self.npc:Remove() end
 end

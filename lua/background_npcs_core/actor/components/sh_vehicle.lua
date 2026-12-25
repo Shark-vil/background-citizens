@@ -276,7 +276,7 @@ end
 -- @param squeeze boolean|nil step out even when actors stand at every door (an arrest pulls the suspect out)
 function Actor:ExitVehicle(forced, squeeze)
   local provider, saved = self.vehicle, self.vehicle_body
-  if not provider or not saved then return false end
+  if not provider or not saved or saved.dying then return false end
   if not provider:IsValid() or provider.removing then
     self:Remove()
     return false
@@ -367,7 +367,7 @@ local POLICE_HIT_GAP = 60 -- a pause in police hits this long ends the attempt t
 -- Damage belongs to the stored character, never to the DV controller's health/lifetime.
 function Actor:TakeVehicleDamage(amount, attacker, inflictor)
   local saved = self.vehicle_body
-  if not saved or self.is_removed or amount <= 0 then return end
+  if not saved or saved.dying or self.is_removed or amount <= 0 then return end
   if self:HasProtectedVehicle() then return end
   if IsValid(inflictor) and inflictor:GetClass() == 'glide_projectile' and inflictor:GetOwner() == self:GetVehicle() then return end
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor) or attacker
@@ -380,7 +380,7 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
     amount = damage:GetDamage()
   end
 
-  if amount <= 0 then return end
+  if amount <= 0 or self.vehicle_body ~= saved or saved.dying then return end
   -- The police fail to kill a driver for bgn_police_car_kill_time seconds: their next hit kills.
   -- The time runs from their first hit in this seat; POLICE_HIT_GAP seconds without one start it over.
   local police = bgNPC.Actors.Get(attacker)
@@ -393,6 +393,7 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
   end
 
   saved.health = math.max(0, self:Health() - amount)
+  saved.dying = saved.health <= 0
   if IsValid(self.npc) then self.npc:SetHealth(saved.health) end
   hook.Run('BGN_PostVehicleDamage', self, attacker, amount)
   if saved.health <= 0 then
@@ -417,7 +418,8 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
     end
 
     if IsValid(ragdoll) then hook.Run('CreateEntityRagdoll', self.npc, ragdoll) end
-    hook.Run('OnNPCKilled', self.npc, attacker, attacker)
+    -- A removed DV visual can no longer be looked up through Actors.Get.
+    hook.Run('OnNPCKilled', self.npc, attacker, attacker, self)
     self:Remove()
   end
 end

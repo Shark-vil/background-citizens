@@ -1,0 +1,152 @@
+-- Run the real registry, witness, damage and removal hooks without touching live actors.
+local function World(reverse)
+  local w = setmetatable({kills = 0, credits = 0}, {__index = _G})
+  local events = {}
+  local function Ignore() end
+  local function No() return false end
+  w.IsValid = function(ent) return istable(ent) and ent.valid == true end
+  w.hook = {}
+  function w.hook.Add(event, id, fn)
+    local handlers = events[event] or {}
+    events[event] = handlers
+    handlers[id] = fn
+  end
+
+  function w.hook.Remove(event, id)
+    if events[event] then events[event][id] = nil end
+  end
+
+  function w.hook.Run(event, ...)
+    local handlers = events[event] or {}
+    local ids = {}
+    for id in pairs(handlers) do ids[#ids + 1] = id end
+    table.sort(ids, function(a, b)
+      if reverse then return a > b end
+      return a < b
+    end)
+    for _, id in ipairs(ids) do
+      local result = handlers[id](...)
+      if result ~= nil then return result end
+    end
+  end
+
+  w.bgNPC = {
+    Actors = {}, Assert = {Arg = Ignore}, Tasks = {Add = Ignore, Remove = Ignore},
+    Net = {Send = Ignore, Receive = Ignore}, Body = {For = Ignore},
+    Combat = {
+      ResolveVehicleAttacker = function(a) return a end,
+      IsAttacker = w.IsValid, IsIgnored = No, IsCrossfire = No, IsTrafficHit = No,
+      RecordAssistance = Ignore
+    },
+    Statistics = {
+      AddKill = function() w.credits = w.credits + 1 end,
+      Reset = Ignore, GetSum = function() return 0 end
+    }
+  }
+  w.GetConVar = function() return {GetFloat = function() return 0 end} end
+  w.ents = {Create = Ignore}
+  w.timer = {Create = Ignore, Simple = function(_, callback) w.delayed = callback end}
+  w.DamageInfo = function()
+    return {
+      SetDamage = function(self, amount) self.amount = amount end,
+      GetDamage = function(self) return self.amount end,
+      SetAttacker = Ignore, SetInflictor = Ignore
+    }
+  end
+
+  for _, path in ipairs({
+    'core/sh_class', 'core/sh_util', 'api/sh_actors', 'actor/sh_actor', 'actor/components/sh_vehicle',
+    'actor/events/sv_killed_actor', 'spawner/sv_actor_remover', 'api/sv_police_force'
+  }) do
+    setfenv(assert(CompileFile('background_npcs_core/' .. path .. '.lua')), w)()
+  end
+  w.bgNPC.Util.Log = Ignore
+  w.Entity = function()
+    local npc = {
+      valid = true, hp = 10, IsPlayer = No, SetNW2Bool = Ignore,
+      EntIndex = function() return 1 end, GetPos = function() return Vector() end,
+      Health = function(self) return self.hp end,
+      SetHealth = function(self, hp) self.hp = hp end
+    }
+    function npc:Remove()
+      w.hook.Run('EntityRemoved', self)
+      self.valid = false
+    end
+    return npc
+  end
+  w.shooter = w.Entity()
+  w.victim = w.Entity()
+  w.actor = setmetatable({
+    npc = w.victim, uid = 22, type = 'citizen', data = {}, mechanics = {},
+    HasEnemy = No, HasTeam = No, GetName = function() return 'victim' end
+  }, w.bgNPC.Actor)
+  w.victim.isBgnActor, w.victim.BGN_ACTOR_OBJECT = true, w.actor
+  w.bgNPC.Actors.Register(w.actor)
+  w.hook.Add('BGN_OnKilledActor', 'Observe', function(actor)
+    w.kills = w.kills + 1
+    w.seated = actor:InVehicle()
+  end)
+  w.hook.Run('EntityTakeDamage', w.victim, {
+    GetAttacker = function() return w.shooter end, GetInflictor = Ignore
+  })
+  return w
+end
+
+bgNPC.Test.Add('death.vehicle_dispatch', function(check)
+  for _, reverse in ipairs({false, true}) do
+    local w = World(reverse)
+    w.actor.vehicle_body = {health = 10}
+    w.actor.vehicle = {IsValid = function() return true end, RemovePassenger = function() end}
+    w.actor:TakeVehicleDamage(2, w.shooter)
+    check(w.actor:IsAlive() and w.kills == 0, 'a nonlethal hit preserves the binding')
+    w.hook.Add('BGN_PostVehicleDamage', 'NestedHit', function(actor)
+      check(not actor:IsAlive() and not actor.is_removed, 'queries leave a dying occupant bound')
+      actor:TakeVehicleDamage(8, w.shooter)
+    end)
+    w.actor:TakeVehicleDamage(8, w.shooter)
+    w.hook.Run('OnNPCKilled', w.victim, w.shooter)
+    check(w.kills == 1 and w.credits == 1 and w.seated, 'all listeners see one seated death')
+    check(w.actor.is_removed and not w.victim.valid, 'detach and remove after dispatch')
+  end
+end)
+
+bgNPC.Test.Add('death.missing_visual', function(check)
+  local w = World()
+  w.actor.vehicle_body = {health = 10}
+  w.actor.vehicle = {IsValid = function() return true end, RemovePassenger = function() end}
+  w.victim:Remove()
+  w.actor:TakeVehicleDamage(10, w.shooter)
+  w.delayed()
+  check(w.kills == 1 and w.credits == 1 and w.seated, 'delayed seat recovery cannot lose or repeat a death')
+end)
+
+bgNPC.Test.Add('death.removal_attribution', function(check)
+  for _, reverse in ipairs({false, true}) do
+    for _, reason in ipairs({'live', 'arrest', 'fade', 'cleanup', 'explicit', 'dead', 'notified'}) do
+      local w = World(reverse)
+      local npc = w.victim
+      if reason ~= 'live' then npc.hp = 0 end
+      if reason == 'arrest' then npc.bgn_arrested = true end
+      if reason == 'fade' then npc.bgn_fade_remove = true end
+      if reason == 'cleanup' then w.hook.Run('PreCleanupMap') end
+      if reason == 'notified' then
+        w.hook.Run('OnNPCKilled', npc, w.shooter)
+        w.hook.Run('OnNPCKilled', npc, w.shooter)
+      end
+      if reason == 'explicit' then w.actor:Remove() else npc:Remove() end
+      local expected = (reason == 'dead' or reason == 'notified') and 1 or 0
+      check(w.kills == expected and w.credits == expected and w.actor.is_removed, reason .. ' removal')
+    end
+  end
+end)
+
+bgNPC.Test.Add('death.replaced_body', function(check)
+  local w = World(true)
+  local replacement = w.Entity()
+  w.bgNPC.Actors.Rebind(w.actor, replacement)
+  w.victim:Remove()
+  check(w.actor:IsAlive(), 'a stale callback cannot retire the new body')
+  replacement.hp = 0
+  replacement:Remove()
+  check(w.kills == 0, 'damage to a previous body cannot credit a later removal')
+end)

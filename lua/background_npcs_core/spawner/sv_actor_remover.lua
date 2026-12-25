@@ -5,7 +5,6 @@ local max_teleporter
 local current_teleport
 local player_list
 local player_count
-hook.Add('BGN_OnKilledActor', 'BGN_ActorRemoveFromData', function(actor) actor:RemoveActor() end)
 hook.Add('EntityRemoved', 'BGN_ActorRemoveFromData', function(ent)
   if not ent.isBgnActor then return end
   local actor = bgNPC.Actors.Get(ent) or ent.BGN_ACTOR_OBJECT

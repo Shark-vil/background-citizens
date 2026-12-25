@@ -27,14 +27,17 @@ local function GetEntityInflictorName(ent)
   return class
 end
 
+-- Retire the old unordered listener on reload. Seated deaths must stay seated for every listener.
+hook.Remove('BGN_OnKilledActor', 'BGN_ActorRemoveFromData')
 local function Call_BGN_OnKilledActor(actor, npc, attacker)
   actor.OnNPCKilled = true
   -- The removal hook can detach the crew before other death listeners run.
   local provider = actor.vehicle or actor.last_vehicle
   if provider and provider.lastDriverUID == actor.uid then provider.driverDiedAt = CurTime() end
   bgNPC.Util.Log(tostring(attacker) .. ' killed ' .. actor:GetName(), 'OnNPCKilled')
-  bgNPC.Statistics.AddKill(attacker, actor)
-  hook.Run('BGN_OnKilledActor', actor, attacker)
+  if IsValid(attacker) then bgNPC.Statistics.AddKill(attacker, actor) end
+  hook.Run('BGN_OnKilledActor', actor, attacker or NULL)
+  actor:RemoveActor()
 end
 
 hook.Add('PlayerDeath', 'BGN_OnPlayerDeath', function(victim, inflictor, attacker)
@@ -53,9 +56,12 @@ hook.Add('PlayerDeath', 'BGN_OnPlayerDeath', function(victim, inflictor, attacke
   bgNPC.Net.Send('bgn_base_on_npc_killed_player', nil, killed_data)
 end)
 
-hook.Add('OnNPCKilled', 'BGN_OnKilledActor', function(npc, attacker, inflictor)
+hook.Add('OnNPCKilled', 'BGN_OnKilledActor', function(npc, attacker, inflictor, occupant)
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor)
   local actor = bgNPC.Actors.Get(npc)
+  if not actor and istable(occupant) and occupant.vehicle_body and occupant.vehicle_body.dying and occupant.npc == npc then
+    actor = occupant
+  end
   -- Credit the kill before clearing the enemy lists, independent of hook iteration order.
   if actor and not actor.OnNPCKilled and not EntityRemovedLock and IsValid(attacker) then
     actor.assisted_law = bgNPC.Combat.RecordAssistance(actor, attacker)
@@ -65,7 +71,11 @@ hook.Add('OnNPCKilled', 'BGN_OnKilledActor', function(npc, attacker, inflictor)
     local observer = actors[i]
     if observer:HasEnemy(npc) then observer:RemoveEnemy(npc) end
   end
-  if not attacker or (not actor and not bgNPC.Actors.Get(attacker)) then return end
+  if not attacker then
+    if actor and not actor.OnNPCKilled and not EntityRemovedLock then Call_BGN_OnKilledActor(actor, npc, nil) end
+    return
+  end
+  if not actor and not bgNPC.Actors.Get(attacker) then return end
   local killed_data = {
     attacker = GetEntityName(attacker),
     team = attacker:IsPlayer() and attacker:Team() or -1,
@@ -79,8 +89,12 @@ hook.Add('OnNPCKilled', 'BGN_OnKilledActor', function(npc, attacker, inflictor)
 end)
 
 hook.Add('EntityRemoved', 'BGN_OnKilledActorByRemoved', function(npc)
-  local actor = bgNPC.Actors.Get(npc)
-  if not actor or actor.vehicle_body or actor.OnNPCKilled or not actor._onKilledActorLastDamageAttacker or EntityRemovedLock then return end
+  -- The registry remover may have run first. Only a still-bound, dying body
+  -- can confirm the last hit for bases that do not emit OnNPCKilled.
+  if EntityRemovedLock or not IsValid(npc) or npc.bgn_arrested or npc.bgn_fade_remove then return end
+  local actor = bgNPC.Actors.Get(npc) or npc.BGN_ACTOR_OBJECT
+  if not actor or actor:GetNPC() ~= npc or actor.removing_entity or actor.vehicle_body or actor.OnNPCKilled then return end
+  if npc:Health() > 0 and not (actor.body and actor.body:IsDead()) then return end
   local attacker = actor._onKilledActorLastDamageAttacker
   if not IsValid(attacker) then return end
   Call_BGN_OnKilledActor(actor, npc, attacker)
@@ -90,7 +104,10 @@ hook.Add('EntityTakeDamage', 'BGN_OnKilledActorByRemoved', function(target, dmgi
   local actor = bgNPC.Actors.Get(target)
   if not actor then return end
   local attacker = bgNPC.Combat.ResolveVehicleAttacker(dmginfo:GetAttacker(), dmginfo:GetInflictor())
-  if not IsValid(attacker) or attacker == target then return end
+  if not IsValid(attacker) or attacker == target then
+    actor._onKilledActorLastDamageAttacker, actor.last_damage_was_traffic = nil, nil
+    return
+  end
   actor._onKilledActorLastDamageAttacker = attacker
   actor.last_damage_was_traffic = bgNPC.Combat.IsTrafficHit(target, dmginfo)
 end)
