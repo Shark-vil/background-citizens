@@ -67,6 +67,7 @@ bgNPC.cvar.bgn_vehicle_cleanup_time = 120
 bgNPC.cvar.bgn_vehicle_takeover_delay = 15
 bgNPC.cvar.bgn_enable_police_system_support = 1
 bgNPC.cvar.bgn_disable_dialogues = 0
+bgNPC.cvar.bgn_dialogue_chance = 50
 bgNPC.cvar.bgn_tool_draw_distance = 1000
 bgNPC.cvar.bgn_tool_point_editor_show_parents = 1
 bgNPC.cvar.bgn_actors_teleporter = 1
@@ -202,6 +203,7 @@ bgNPC.CVars.Register('bgn_vehicle_takeover_delay', bgNPC.cvar.bgn_vehicle_takeov
 bgNPC.CVars.Register('bgn_vehicle_cleanup_time', bgNPC.cvar.bgn_vehicle_cleanup_time, 'Seconds without a driver or without moving beyond 128 units before an unseen BGN vehicle can be removed. 0 disables this cleanup.')
 bgNPC.CVars.Register('bgn_enable_police_system_support', bgNPC.cvar.bgn_enable_police_system_support, 'Enables compatibility with the "Police System" addon and overrides the default arrest method.')
 bgNPC.CVars.Register('bgn_disable_dialogues', bgNPC.cvar.bgn_disable_dialogues, 'Activate this if you want to disable dialogues between NPCs.')
+bgNPC.CVars.Register('bgn_dialogue_chance', bgNPC.cvar.bgn_dialogue_chance, 'Percent chance to look for partners after choosing dialogue. 100 preserves the original behavior.', 0, 100)
 bgNPC.CVars.Register('bgn_actors_teleporter', bgNPC.cvar.bgn_actors_teleporter, 'Instead of removing the NPC after losing it from the players field of view, it will teleport to the nearest point. This will create the effect of a more populated city. Disable this option if you notice dropped frames.')
 bgNPC.CVars.Register('bgn_actors_max_teleports', bgNPC.cvar.bgn_actors_max_teleports, 'How many NPCs can be teleported in one second. The larger the number, the more calculations will be performed. The teleport is calculated for each actor individually, without waiting for the teleport of another actor from his group.')
 bgNPC.CVars.Register('bgn_module_replics_language', bgNPC.cvar.bgn_module_replics_language, 'Language of the NPC phrases: auto (game language), english, russian.')

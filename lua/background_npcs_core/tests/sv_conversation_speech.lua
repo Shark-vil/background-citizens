@@ -141,6 +141,42 @@
   check(named.coughs == 1 and grouped.coughs == 1, 'cough cooldown still applies')
 end)
 
+bgNPC.Test.Add('conversations.start_chance', function(check)
+  local disabled, percent, searches = false, 0, 0
+  local settings = {
+    bgn_disable_dialogues = {GetBool = function() return disabled end},
+    bgn_dialogue_chance = {GetInt = function() return percent end},
+  }
+  local env = setmetatable({
+    bgNPC = {
+      Util = bgNPC.Util,
+      States = {Register = function() end},
+      Actors = {
+        GetInRadius = function()
+          searches = searches + 1
+          return {}
+        end,
+      },
+    },
+    GetConVar = function(name) return settings[name] end,
+    hook = {Add = function() end},
+    timer = {Create = function() end},
+  }, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/systems/dialogue/sv_conversation.lua')), env)()
+  local npc = {GetPos = function() return vector_origin end}
+  local actor = {GetNPC = function() return npc end}
+  local tryStart = env.bgNPC.Conversation.TryStart
+
+  check(not tryStart(actor) and searches == 0, 'zero chance skips the partner search')
+  percent = 100
+  check(not tryStart(actor) and searches == 1, 'full chance still requires a partner')
+  disabled = true
+  check(not tryStart(actor) and searches == 1, 'disabling conversations takes priority')
+  disabled = false
+  actor.conversation = {}
+  check(not tryStart(actor) and searches == 1, 'busy actors cannot start another conversation')
+end)
+
 bgNPC.Test.Add('conversations.clip_timing', function(check)
   local tick, callback, delay
   local env = setmetatable({

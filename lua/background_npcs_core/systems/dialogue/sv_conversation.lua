@@ -13,6 +13,7 @@
 --]]
 local Chance = bgNPC.Util.Chance
 local cvar_disable = GetConVar('bgn_disable_dialogues')
+local cvar_chance = GetConVar('bgn_dialogue_chance')
 local Conv = {
   list = {}
 }
@@ -158,6 +159,8 @@ end
 -- by the caller (the state's validator). @return boolean
 function Conv.TryStart(initiator)
   if cvar_disable:GetBool() or initiator.conversation then return false end
+  if not Chance(cvar_chance:GetInt()) then return false end
+
   local npc = initiator:GetNPC()
   local candidates = {}
   for _, actor in ipairs(bgNPC.Actors.GetInRadius(npc:GetPos(), SEARCH_RADIUS)) do
