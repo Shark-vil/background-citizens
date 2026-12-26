@@ -180,7 +180,7 @@ end
 Menu.AddPage('other_works', {
   group = '#bgn.menu.group.other', -- its own sidebar heading, apart from the settings
   title = '#bgn.menu.page.other_works',
-  icon = 'background_npcs/vgui/menu/app.png',
+  icon = 'background_npcs/vgui/menu/external.png',
   order = math.huge, -- always the last page
   build = function(page)
     if page.filter then -- search: nothing to match, no requests

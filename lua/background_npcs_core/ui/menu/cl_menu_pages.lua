@@ -173,7 +173,7 @@ end
 Menu.AddPage('general', {
   group = '#bgn.menu.group.start',
   title = '#bgn.menu.page.general',
-  icon = ICONS .. 'general.png',
+  icon = ICONS .. 'overview.png',
   order = 100,
   skip_filtered = true,
   build = function(page)
@@ -231,7 +231,7 @@ Menu.AddPage('actors', {
   group = '#bgn.menu.group.play',
   available = Menu.IsAdmin,
   title = '#bgn.menu.page.actors',
-  icon = ICONS .. 'actors.png',
+  icon = ICONS .. 'actor_types.png',
   order = 225,
   skip_filtered = true,
   build = function(page)
@@ -329,7 +329,7 @@ Menu.AddPage('behavior', {
   group = '#bgn.menu.group.play',
   available = Menu.IsAdmin,
   title = '#bgn.menu.page.behavior',
-  icon = ICONS .. 'behavior.png',
+  icon = ICONS .. 'npc_behavior.png',
   order = 250,
   skip_filtered = true,
   build = function(page)
@@ -465,7 +465,7 @@ end
 Menu.AddPage('sound', {
   group = '#bgn.menu.group.settings',
   title = '#bgn.menu.page.sound',
-  icon = ICONS .. 'client.png',
+  icon = ICONS .. 'sound.png',
   order = 750,
   skip_filtered = true,
   build = function(page)
