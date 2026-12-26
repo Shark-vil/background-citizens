@@ -1,6 +1,25 @@
 ﻿local Menu = bgNPC.Menu
 local Parse = Menu.ParseWorkshop
 
+bgNPC.Test.Add('menu.wizard_paths', function(check)
+  local function Path(advanced, admin, enabled, points)
+    local ids = {}
+    local route = points and {points = points}
+    for _, step in ipairs(Menu.WizardSteps(advanced, admin, enabled, route)) do
+      ids[#ids + 1] = step.id
+    end
+    return table.concat(ids, ' ')
+  end
+
+  check(Path(false, true, true, 20) == 'welcome density gameplay review', 'Quick skips healthy routes')
+  check(Path(false, true, true, 0) == 'welcome density routes gameplay review', 'empty graph offers help')
+  check(Path(false, false, true) == 'welcome density routes review', 'unknown map keeps help for players')
+  check(Path(false, true, false, 0) == 'welcome review', 'disabled spawning shortens Quick')
+  check(Path(true, false, true, 20) == 'welcome density routes performance voices interface review',
+    'players retain personal options without server-only steps')
+  check(Path(true, true, true, 20):find('technology wanted vehicles', 1, true), 'Advanced exposes optional simulation settings')
+end)
+
 bgNPC.Test.Add('menu.update_video_prompt', function(check)
   local script = assert(CompileFile('background_npcs_core/ui/menu/cl_menu_update_video.lua'))
   local expected_url = 'https://youtu.be/_BTR0MRAtfE'

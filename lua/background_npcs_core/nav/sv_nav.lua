@@ -228,8 +228,8 @@ local function PublishRouteStatus()
     provider = active.name,
     points = active:Count(),
     runtime = active.name == 'custom' and active.source == 'empty',
-    navmesh = providers.navmesh.IsAvailable(),
-    nodegraph = providers.nodegraph.IsAvailable(),
+    navmesh = providers.navmesh and providers.navmesh.IsAvailable(),
+    nodegraph = providers.nodegraph and providers.nodegraph.IsAvailable(),
   }))
 end
 
