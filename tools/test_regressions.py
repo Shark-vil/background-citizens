@@ -1709,6 +1709,12 @@ speech.execute('''
 ''')
 load(speech, 'actor/sh_voice_clips.lua', 'actor/cl_actor_voice.lua')
 speech.execute('''
+    for _,language in ipairs({'english','russian'}) do
+        for index=7,8 do
+            assert(bgNPC.GetVoiceClip(language,'fear',index,false)=='ambient/voices/m_scream1.wav')
+            assert(bgNPC.GetVoiceClip(language,'fear',index,true)=='ambient/voices/f_scream1.wav')
+        end
+    end
     local clip='background_npcs/vo/english/conv_greet/1_f.ogg'
     files['sound/'..clip]='audio'
     for _,value in ipairs({1,2}) do

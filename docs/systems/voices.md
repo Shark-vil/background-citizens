@@ -42,6 +42,8 @@ Phrases live in `lua/background_npcs_core/config/replics/language/sh_<language>.
 sound/background_npcs/vo/<language>/<id>/<index>[_f].ogg
 ```
 
+Lines 7 and 8 of `fear` use the built-in male or female HL2 scream in both languages. They need no OGG files.
+
 `index` is the phrase's place in its table, `_f` the female take (picked by the model's file name: female /
 woman / women first, then male / man / men). So the voice-only tables (`police_*`, `gangster_*`, `stare_*`,
 `brawl_*`, `call_911`) and conversation tables (`conv_*`) must have the same number of lines, in the same order, in every
