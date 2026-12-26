@@ -162,10 +162,11 @@ function Nav.Count()
   return active:Count()
 end
 
--- limit: the most points to return (navmesh caps the result, 64 by default)
-function Nav.GetPointsInRadius(center, radius, link_type, limit, actor)
+-- Navmesh defaults to 64 points and 256 units above and below the centre.
+-- The optional height expands vertical coverage independently of the sample limit.
+function Nav.GetPointsInRadius(center, radius, link_type, limit, actor, height)
   local provider = actor and Nav.GetActorRoute(actor) or active
-  return provider:GetPointsInRadius(center, radius, link_type, limit)
+  return provider:GetPointsInRadius(center, radius, link_type, limit, height)
 end
 
 function Nav.GetAllPoints(link_type, actor)
