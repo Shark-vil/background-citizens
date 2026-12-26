@@ -361,6 +361,7 @@ Menu.AddPage('sound', {
   build = function(page)
     page:Section(SERVER_GROUP)
     page:Toggle('bgn_disable_dialogues', '#bgn.settings.extension.disable_dialogues')
+    page:Slider('bgn_dialogue_chance', '#bgn.settings.extension.dialogue_chance', 0, 100, {limit = 100})
     page:Toggle('bgn_module_replics_enable', '#bgn.settings.extension.replics_enable')
     page:Choice('bgn_module_replics_language', '#bgn.menu.replics_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
     page:Section(CLIENT_GROUP)
