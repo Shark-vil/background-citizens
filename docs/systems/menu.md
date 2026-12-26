@@ -58,6 +58,8 @@ see [panic and threat search](brains.md#threat-search).
 
 ## Spawn and recycling settings
 
+The [server ghost crowd](ghost-crowd.md) can free a slot without the unseen delay when a distant pedestrian is behind cover for every player.
+
 While seated, the client reports the rendered camera offset and direction up to ten times per second. Without a fresh report the server checks every direction from the seat. The player's car cannot hide a spawn. In third person, cover must block both the camera and the seat, including the pedestrian's shoulders.
 
 Above 200 units per second, the server prioritizes pedestrian spots along the route. It uses chassis velocity in vehicles and horizontal player velocity otherwise. In vehicles it also checks cover a quarter second ahead. While someone moves that fast, the unseen delay is capped at two seconds for eligible pedestrians outside every player's spawn radius.

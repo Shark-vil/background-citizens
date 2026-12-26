@@ -2,8 +2,7 @@
 	Ghost crowd (EXPERIMENTAL), server side (rules: sh_ghost_crowd.lua).
 	- Local mode: sends navigation points around a player to its client side crowd (cl_ghost_crowd.lua).
 	- Server mode ("bgn_ghost_crowd"): runs the ghosts itself for every player, so all players see the same
-	  crowd. A ghost seen by a player who comes inside the inner radius turns into a real actor of the same type
-	  and look on its spot (handoff); unseen ghosts there just go, the regular spawner fills that area.
+	  crowd. Visible ghosts inside the inner radius can become real actors as slots open up.
 
 	Navigation answers are cached per map cell and radius, so players standing near each other (or one player
 	walking back and forth) and the server ghosts share one navigation query.
@@ -59,6 +58,8 @@ end)
 -- ---------------------------------------------------------------------------
 local GhostCrowd = bgNPC.GhostCrowd
 local THINK_PERIOD = 0.25
+local HANDOFFS_PER_THINK = 2
+local CONTACT_DISTANCE = 96
 local HANDOFF_RETRY = 1
 local MOOD_PERIOD = 1
 local SPAWN_PER_THINK = 2
@@ -229,15 +230,11 @@ local function GroundPos(pos)
 end
 
 -- A real actor of the ghost's type and look on its spot, facing its way. Clients drop the ghost when they get the entity.
--- Over the type limit too: the remover then takes over-limit actors nobody sees (sv_actor_remover.lua), which beats
--- a figure vanishing in front of the player. Not on an overloaded server (core/sv_server_load.lua).
+-- The caller reserves an attempt and checks population immediately before spawning.
 -- @return boolean
 local function Handoff(ghost, pos)
   local look = ghost.look
-  local limit = bgNPC.Config.GetTypeLimit(look.type)
-  if not bgNPC.Config.IsTypeActive(look.type) or limit == 0 then return false end
-  if #bgNPC.Actors.GetNPCsByType(look.type) >= limit and bgNPC.ServerLoad.IsOverloaded() then return false end
-  local actor = bgNPC:SpawnActor(look.type, GroundPos(pos))
+  local actor = bgNPC:SpawnActor(look.type, pos)
   local npc = actor and actor:GetNPC()
   if not IsValid(npc) then return false end
   npc:SetModel(look.model)
@@ -280,32 +277,11 @@ local function SeenByAnyone(players, pos, r_out)
   return false
 end
 
-local function Decide(ghost, now, players, r_in, r_out)
-  if ghost.fade_at then
-    if now >= ghost.fade_at then ghosts[ghost.id] = nil end
-    return
-  end
-
-  local pos = GhostCrowd.SegmentPos(ghost.seg, now)
-  local nearest, nearest_dist = nil, math.huge
-  for _, p in ipairs(players) do
-    local dist = pos:Distance(p.pos)
-    if dist < nearest_dist then nearest, nearest_dist = p, dist end
-  end
-
-  if nearest_dist > r_out * 1.15 then return Leave(ghost, SeenByAnyone(players, pos, r_out), now) end
-  local seen
-  if nearest_dist < r_in then
-    seen = SeenByAnyone(players, pos, r_out)
-    if not seen then return Remove(ghost) end
-    if not ghost.retry_at or now >= ghost.retry_at then
-      if Handoff(ghost, pos) then return end
-      -- Start fleeing once. Later failures must not interrupt the escape route.
-      if not ghost.retry_at then ghost.seg_end = 0 end
-      ghost.retry_at = now + HANDOFF_RETRY
-    end
-  end
-
+local function Move(ghost, pos, nearest, pass, nearby, contact)
+  local now = pass.now
+  -- Interrupt a walk only once on approach, otherwise the escape route restarts every think.
+  if contact and not ghost.dodging then ghost.seg_end = 0 end
+  ghost.dodging = contact
   if now < ghost.seg_end then return end
   local mood = moods[nearest.ply] or {
     panic_until = 0,
@@ -313,23 +289,110 @@ local function Decide(ghost, now, players, r_in, r_out)
   }
 
   local fleeing = ghost.retry_at ~= nil
-  local run = mood.panic_until > now or fleeing
-  if not run and math.random() < mood.idle * 0.5 then
+  local run = mood.panic_until > now or fleeing or contact
+  if not nearby and not run and math.random() < mood.idle * 0.5 then
     SetSegment(ghost, pos, nil, false, now, math.Rand(3, 8))
     return
   end
 
-  local r_in_sqr = (fleeing and 0 or r_in) ^ 2
+  local r_in_sqr = nearby and CONTACT_DISTANCE ^ 2 or pass.r_in ^ 2
   local target = GhostCrowd.NextPoint(pos, ghost.prev, nearest.pos, run, PointsNear(pos), function(point)
-    for _, p in ipairs(players) do
+    for _, p in ipairs(pass.players) do
       if point:DistToSqr(p.pos) < r_in_sqr then return true end
     end
     return false
   end)
 
-  if not target then return Leave(ghost, seen or SeenByAnyone(players, pos, r_out), now) end
+  if not target then
+    -- Waiting for capacity must never fade a visible pedestrian in a dead end.
+    if nearby and not fleeing then return SetSegment(ghost, pos, nil, false, now, 1) end
+    return Leave(ghost, nearby or SeenByAnyone(pass.players, pos, pass.r_out), now)
+  end
   ghost.prev = pos
   SetSegment(ghost, pos, target, run, now)
+end
+
+-- Shortest distance to the next quarter second of travel, including a fall from a bridge.
+local function ApproachDistance(p, pos)
+  if p.travel_sqr == 0 then return pos:Distance(p.pos) end
+  local fraction = math.Clamp((pos - p.pos):Dot(p.travel) / p.travel_sqr, 0, 1)
+  return pos:Distance(p.pos + p.travel * fraction)
+end
+
+-- Rank only visible candidates. A second player's path can be closer than the nearest player's.
+local function Collect(ghost, pass)
+  local now = pass.now
+  if ghost.fade_at then
+    if now >= ghost.fade_at then ghosts[ghost.id] = nil end
+    return
+  end
+
+  local pos = GhostCrowd.SegmentPos(ghost.seg, now)
+  local nearest, distance = nil, math.huge
+  for _, p in ipairs(pass.players) do
+    local dist = pos:Distance(p.pos)
+    if dist < distance then nearest, distance = p, dist end
+  end
+  if distance > pass.r_out * 1.15 then return Leave(ghost, SeenByAnyone(pass.players, pos, pass.r_out), now) end
+  if distance >= pass.r_in then return Move(ghost, pos, nearest, pass) end
+  if not SeenByAnyone(pass.players, pos, pass.r_out) then return Remove(ghost) end
+
+  local priority = math.huge
+  local contact = false
+  for _, p in ipairs(pass.players) do
+    local approach = ApproachDistance(p, pos)
+    if approach <= CONTACT_DISTANCE then
+      contact = true
+      priority = math.min(priority, approach)
+    else
+      local alignment = p.dir:Dot((pos + GhostCrowd.HEAD - p.eye):GetNormalized())
+      priority = math.min(priority, approach * (2 - alignment))
+    end
+  end
+  table.insert(pass.nearby, {ghost = ghost, pos = pos, nearest = nearest, priority = priority, contact = contact})
+end
+
+-- Cleanup has its own budget so a full type cannot consume another type's spawn attempts.
+local function HandoffPosition(candidate, pass)
+  local npc_type = candidate.ghost.look.type
+  if pass.full[npc_type] or not bgNPC.Config.IsTypeActive(npc_type) then return end
+  -- The scheduler can yield while collecting the crowd. Never evict a pedestrian
+  -- for a player who disconnected or teleported away in the meantime.
+  if CurTime() ~= pass.now then
+    if not GhostCrowd.IsServerMode() or not GetConVar('bgn_enable'):GetBool() then return end
+    local ply = candidate.nearest.ply
+    if not IsValid(ply) or not ply:Alive() or ply:GetPos():DistToSqr(candidate.pos) >= pass.r_in ^ 2 then return end
+  end
+  local limit = bgNPC.Config.GetPopulationLimit(npc_type)
+  if limit <= 0 then
+    pass.full[npc_type] = true
+    return
+  end
+  local count = bgNPC.GetSpawnPopulation(npc_type)
+  if count < limit then return GroundPos(candidate.pos) end
+  if pass.cleanups == 0 then return end
+
+  pass.cleanups = pass.cleanups - 1
+  local pos = GroundPos(candidate.pos)
+  if not bgNPC:IsValidSpawnArea(npc_type, pos) or bgNPC.Util.IsVectorInWater(pos) then return end
+  bgNPC.FreeGhostSlot(npc_type)
+  if bgNPC.GetSpawnPopulation(npc_type) < limit then return pos end
+  pass.full[npc_type] = true
+end
+
+local function Decide(candidate, pass)
+  local ghost = candidate.ghost
+  if pass.attempts > 0 and (not ghost.retry_at or pass.now >= ghost.retry_at) then
+    local pos = HandoffPosition(candidate, pass)
+    if pos then
+      pass.attempts = pass.attempts - 1
+      if Handoff(ghost, pos) then return end
+      -- Only a real spawn failure starts the escape and retry timer.
+      if not ghost.retry_at then ghost.seg_end = 0 end
+      ghost.retry_at = pass.now + HANDOFF_RETRY
+    end
+  end
+  Move(ghost, candidate.pos, candidate.nearest, pass, true, candidate.contact)
 end
 
 -- A point in the ring of player p, outside every player's inner radius and out of sight.
@@ -382,11 +445,15 @@ bgNPC.Tasks.Add('bgn_ghost_crowd_server', function(yield, wait, budget)
     local players = {}
     for _, ply in ipairs(player.GetAll()) do
       if ply:Alive() then
+        local travel = (bgNPC.SpawnVehicleVelocity(ply) or ply:GetVelocity()) * THINK_PERIOD
+        local eye, forward = bgNPC.SpawnView(ply)
         players[#players + 1] = {
           ply = ply,
           pos = ply:GetPos(),
-          eye = ply:EyePos(),
-          dir = ply:GetAimVector()
+          eye = eye,
+          dir = forward or ply:GetAimVector(),
+          travel = travel,
+          travel_sqr = travel:LengthSqr()
         }
       end
     end
@@ -397,9 +464,20 @@ bgNPC.Tasks.Add('bgn_ghost_crowd_server', function(yield, wait, budget)
         UpdateMoods(players, r_out)
       end
 
+      local pass = {now = now, players = players, r_in = r_in, r_out = r_out, nearby = {}, full = {}}
       for _, ghost in pairs(ghosts) do
-        Decide(ghost, now, players, r_in, r_out)
+        Collect(ghost, pass)
         budget()
+      end
+
+      if #pass.nearby > 0 then
+        table.sort(pass.nearby, function(a, b) return a.priority < b.priority end)
+        pass.attempts = bgNPC.ServerLoad.IsOverloaded() and 1 or HANDOFFS_PER_THINK
+        pass.cleanups = pass.attempts
+        for _, candidate in ipairs(pass.nearby) do
+          Decide(candidate, pass)
+          budget()
+        end
       end
 
       -- every player gets a fair share of the limit

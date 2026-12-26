@@ -2,7 +2,7 @@
 	Ghost crowd, shared part: the rules both modes walk by.
 	- Local mode (client only, "bgn_cl_ghost_crowd"): cl_ghost_crowd.lua invents ghosts for this player alone.
 	- Server mode ("bgn_ghost_crowd"): sv_ghost_crowd.lua runs the ghosts, every client draws the same ones
-	  (cl_ghost_crowd.lua), and a ghost a player walks up to turns into a real actor on its spot.
+	  (cl_ghost_crowd.lua). Nearby ghosts can become real actors when population slots are available.
 	A server ghost moves along segments { from, to, t0, speed }: the server sends a segment once, every client
 	computes the position from CurTime() (SegmentPos), so all players see a ghost at the same place.
 --]]
@@ -20,7 +20,7 @@ function GhostCrowd.IsServerMode()
   return GetConVar('bgn_ghost_crowd'):GetBool()
 end
 
--- Inner radius: ghosts leave inside it (real actors live there). Outer: they live up to it.
+-- Inside the inner radius local ghosts leave and server ghosts compete for real actor slots.
 function GhostCrowd.Radii()
   local radius = GetConVar('bgn_spawn_radius'):GetFloat()
   return radius * 0.35, radius * 1.5

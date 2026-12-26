@@ -6,10 +6,10 @@ of the "Legion" system from Serious Sam 4. Local mode only requests navigation p
 
 Two modes:
 
-The ghost crowd is **off by default** (`bgn_ghost_crowd 0`, `bgn_cl_ghost_crowd 0`); turn it on in the menu or choose the *New* mode. A ghost that a player sees never fades next to them: it runs away (or, on the server, becomes a real actor).
+The ghost crowd is **off by default** (`bgn_ghost_crowd 0`, `bgn_cl_ghost_crowd 0`). Turn it on in the menu or choose the *New* mode.
 
 - **Server** (`bgn_ghost_crowd 1`): the server runs the ghosts, every player sees the same ones, and a
-  ghost a player walks up to becomes a real actor on its spot. The client settings then do nothing (locked for everyone).
+  nearby ghost can become a real actor on its spot. The client settings then do nothing (locked for everyone).
 - **Local** (`bgn_ghost_crowd 0` and `bgn_cl_ghost_crowd 1`): every client may invent its own ghosts. They change nothing in the game,
   players see different ones, and a ghost can't be caught: it runs away or fades.
 
@@ -24,6 +24,8 @@ Settings window: **Population** (`bgn_menu crowd`) groups both switches and limi
 The client controls update while the page is open when the server ghost switch changes.
 
 ## Behaviour
+
+In local mode the following rules apply.
 
 - **Where:** in a ring from 0.35 to 1.5 × `bgn_spawn_radius` around the player, never inside that inner
   radius around any player (real actors live there, multiplayer included). They appear out of sight,
@@ -56,15 +58,9 @@ The client controls update while the page is open when the server ghost switch c
 - **Vehicle view:** the server checks the reported camera, the seat and, while driving, the view
   0.25 seconds ahead. The vehicle itself cannot hide a pedestrian. While camera direction is unavailable,
   the server checks cover in every direction.
-- **Handoff:** when a player gets closer than 35% of `bgn_spawn_radius`, a ghost someone sees becomes a real actor of the same type
-  and look on its spot (dropped to the ground), facing its way. Clients keep drawing the ghost until the
-  entity arrives (at most 2 s). The server removes unseen ghosts immediately inside that radius.
-  `bgn_spawn_block_radius` does not apply to handoffs.
-  The handoff may exceed the type limit. Excess actors follow the [normal recycling rules](menu.md), including the driving exception, even during server overload. On an overloaded
-  server, new handoffs stay within the type limit. If spawning is blocked or fails, the ghost runs away.
-  While the ghost is visible and within the inner radius, the server retries at most once per second
-  at its current position. Each attempt respects disabled types, zero limits and spawn restrictions.
-  If the ghost has no escape route, it fades out and retries stop.
+- **Handoff:** inside 35% of `bgn_spawn_radius`, the server removes unseen ghosts immediately. Visible ghosts
+  can become real actors of the same type and appearance at their current ground position.
+  Clients draw the ghost until the entity arrives (up to 2 seconds). `bgn_spawn_block_radius` does not apply.
 - Not in server mode: the "ghost behind the player moves into view" at the limit.
 
 - `systems/sh_ghost_crowd.lua`: rules of both modes (next point, sight, segments, radii).
@@ -80,6 +76,24 @@ provider returns 64 points by default.
 Self-test: `bgn_selftest` / `bgn_selftest_cl` → `ghost_crowd_rules`.
 
 Ghosts in either mode and actors materialized from server ghosts have empty hands. See [carried items](../tutorials/Modification-of-Existing-NPCs.md#carried-items).
+
+## When a player enters a crowd
+
+The server attempts up to two handoffs per crowd update across all players, or one under overload.
+Updates are at least 0.25 seconds apart. Ghosts within 96 units of a player's projected path over the next
+0.25 seconds take priority, including falls and vehicle travel. Distance and view direction rank the others.
+
+The server respects the effective population limit for each type, including weather adjustments.
+Disabled types and zero limits block handoffs. While waiting, visible ghosts remain non-solid, walk away
+or run to avoid contact. If trapped, they can stand still. If an actual spawn attempt fails, the ghost
+flees and can retry once per second while nearby and visible. Without an escape route after failure, it fades.
+
+When a type is full, the server can skip `bgn_actor_unseen_time` and remove a pedestrian of that type
+outside **every** player's spawn radius. Cover must hide the body from everyone, even from players facing away.
+An open road behind a driver does not qualify. This also works immediately after a teleport.
+Combat, conversations, protected patrols, other removal protections and `BGN_PreRemoveNPC` still apply.
+The server checks cover for at most two such pedestrians per update (one under overload).
+The [normal recycling rules](menu.md) continue independently.
 
 ## Known limits
 
