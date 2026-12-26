@@ -30,7 +30,9 @@ Players without admin rights can change only their own ghost count, and only if 
 
 ## Change sound without changing gameplay
 
-Open **Sound & speech** with `bgn_menu sound`. Turn off **NPC voices** to mute addon-managed voices on your computer (`bgn_cl_voices 0`). Use `bgn_cl_voices 1` to restore them. Ambient sound has its own switch. Admins can use the **Server** section's **No conversations** to stop new conversations for everyone; use `bgn_disable_dialogues 1` to enable that restriction and `bgn_disable_dialogues 0` to undo it. [Voices and languages](../systems/voices.md)
+Open **Sound & speech** with `bgn_menu sound`. Turn off **NPC voices** to mute addon-managed voices on your computer (`bgn_cl_voices 0`). Use `bgn_cl_voices 1` to restore them. Ambient sound has its own switch. Admins can use the **Server** section's **No conversations** to stop new conversations for everyone; use `bgn_disable_dialogues 1` to enable that restriction and `bgn_disable_dialogues 0` to undo it.
+
+To make conversations less frequent, lower **Conversation chance (%)** in the same section. By default, half of all attempts pass on average. Set it to 100% to skip this extra check. [Voices and languages](../systems/voices.md)
 
 ## Restore default settings
 

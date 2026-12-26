@@ -30,6 +30,7 @@ These are server settings. Changes take effect during play, subject to the next 
 | `bgn_enable_wanted_mode` | `1` | `0/1`. Controls normal wanted logic. Changing it clears current wanted records. |
 | `bgn_arrest_mode` | `1` | `0/1`. Gates arrest mechanics. For timings, see [Arrest](../systems/arrest.md). |
 | `bgn_disable_dialogues` | `0` | `0/1`. `1` blocks new [conversations](../systems/conversations.md). |
+| `bgn_dialogue_chance` | `50` | Integer from 0 to 100. Percent chance to look for partners after choosing dialogue. 0 blocks new conversations. 100 restores the original behavior. |
 | `bgn_module_replics_enable` | `1` | `0/1`. Display overhead lines. |
 | `bgn_module_replics_language` | `auto` | `auto`, `english`, `russian`. A forced language overrides the client voice/line language. |
 | `bgn_ghost_crowd`, `bgn_ghost_crowd_max` | `0`, `40` | Server [ghost mode](../systems/ghost-crowd.md) switch and shared figure cap (menu 0–150). |

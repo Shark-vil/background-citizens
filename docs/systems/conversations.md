@@ -4,7 +4,9 @@ Code: `lua/background_npcs_core/systems/dialogue/sv_conversation.lua`. Off with 
 
 ## Conversations
 
-An actor in a calm state may enter the `dialogue` state (its `at_random` weight). It looks for free calm
+An actor in a calm state may enter the `dialogue` state (its `at_random` weight). The server then checks `bgn_dialogue_chance` once per attempt (default 50%). Neither setting interrupts ongoing conversations.
+
+If the check passes, the actor looks for free calm
 actors within 400 units in sight and picks a script all of them fit (weighted by `chance`). They walk to
 places around a point (8 s at most), face each other and say the lines one after another with gestures.
 Text appears over the speaker's head, the voice plays on clients that have it on ([Voices](./voices.md)).
