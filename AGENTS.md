@@ -6,6 +6,8 @@ These rules are mandatory for all contributors and AI agents working on this rep
 
 Read the mandatory [documentation specification](SPEC_DOCS.md) and [documentation maintenance rules](docs/ai.md) ([по-русски](docs/ai.ru.md)) before changing documentation or public behavior. Start with [project architecture](docs/architecture.md) and [version history](docs/history.md). Consult the relevant subsystem documentation and actual implementation before making changes.
 
+Before creating, modifying, or reorganizing any user interface, read and follow [SPEC_UI.md](SPEC_UI.md). All UI changes must meet its design, architecture, accessibility, localization, and testing requirements.
+
 - Work only with the current version of the project. The Legacy core (`lua/background_npcs_legacy/`), the legacy STools (`lua/weapons/gmod_tool/stools/bgn_legacy_*.lua`) and the legacy entities (`lua/entities/bgn_legacy_*`) are obsolete: do not change or analyze them during normal work unless the user explicitly asks.
 - Check the working tree before editing. Preserve unrelated work and keep changes within the user's task. Do not silently revert, overwrite or clean up unrelated changes.
 - Prefer the smallest complete, maintainable solution. Do not introduce unrelated features, speculative fixes, broad redesigns or unnecessary abstractions. Record significant out-of-scope findings separately rather than silently expanding the task.
