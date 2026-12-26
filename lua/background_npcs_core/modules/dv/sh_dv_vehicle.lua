@@ -330,7 +330,9 @@ function VEHICLE:CanBoard(actor)
 
   local seated = vehicle:GetDriver()
   if IsValid(seated) and seated ~= self.ai then return false end
-  if self:GetDriver() then return actor.last_vehicle == self and self:FindPassengerSeat() ~= nil end
+  if self:GetDriver() then
+    return actor.last_vehicle == self and vehicle:GetVelocity():LengthSqr() <= 25 ^ 2 and self:FindPassengerSeat() ~= nil
+  end
   if actor.last_vehicle == self then return true end
   local group = string.Explode('|', self.type)[1]
   return group ~= 'residents' and actor:HasTeam(group)

@@ -1144,6 +1144,7 @@ vehicles.execute('''
     table.HasValue=bgNPC.Table.HasValue
     function Angle(_,y) return {y=y or 0} end
     local vmeta=getmetatable(Vector())
+    function vmeta:Angle() return Angle(0,0) end
     function vmeta.__mul(v,n) return Vector(v.x*n,v.y*n,v.z*n) end
     function vmeta.__sub(a,b) return Vector(a.x-b.x,a.y-b.y,a.z-b.z) end
     function vmeta:Dot(b) return self.x*b.x+self.y*b.y+self.z*b.z end
@@ -1215,6 +1216,8 @@ vehicles.execute('''
         function a:GetAngles() return self.npc:GetAngles() end
         function a:GetType() return 'police' end
         function a:GetData() return {} end
+        function a:GetStateData() return self.state_data end
+        function a:PrepareWeapon() self.prepared=true end
         function a:GetActiveWeapon() return self.npc.weapon end
         function a:Health() return IsValid(self.npc) and self.npc:Health() or self.vehicle_body and self.vehicle_body.health or 0 end
         function a:HasTeam(team) return team=='police' end
@@ -1224,7 +1227,7 @@ vehicles.execute('''
         function a:SetReaction(r) self.reaction=r end
         function a:GetLastReaction() return self.reaction end
         function a:RemoveAllTargets() self.targets={} end
-        function a:SetState(s) self.state=s end
+        function a:SetState(s) self.state=s; self.state_data={} end
         function a:EnemiesCount() return #self.enemies end
         function a:HasEnemy(e) return table.HasValue(self.enemies,e) end
         function a:IsAlive() return not self.is_removed end
@@ -1295,6 +1298,7 @@ vehicles.execute('''
     blocked=true; assert(not b:ExitVehicle(true) and b:InVehicle(),'blocked exit retains the seat')
     blocked=false; local visual=b.npc
     assert(b:ExitVehicle(true) and b.npc~=visual and b.npc.class=='npc_citizen')
+    assert(b.state=='defense' and b.prepared, 'an officer exits patrol ready to fight a known enemy')
     assert(b.npc.hp==37 and b.npc.weapon.clip1==7 and not b:InVehicle())
     assert(a:ExitVehicle(true) and bgNPC.Actors.GetByUid(a.uid)==a and bgNPC.Actors.Count()==2)
     assert(a.npc.effects==EF_NOSHADOW,'the teleport timer cannot restore a replacement body')
@@ -2474,7 +2478,12 @@ access.execute('''
     car.GetChildren=function() return {seat} end
     p.ai={valid=true}; p.driver=police; p.passengers={police}; p.passengers_limit=2
     local crew={last_vehicle=p,HasTeam=police.HasTeam}
+    local speed=25
+    function car:GetVelocity() return {LengthSqr=function() return speed^2 end} end
     assert(p:CanBoard(crew), 'returning crew may use a free passenger seat after their driver boards')
+    speed=26
+    assert(not p:CanBoard(crew), 'a departing driver must not attract a passenger on foot')
+    speed=0
     car.GetMaxHealth=function() return 100 end; car.Health=function() return 20 end
     assert(not p:CanBoard(crew), 'police do not reboard a critically damaged car and immediately exit again')
     car.GetMaxHealth=function() return 0 end
@@ -2518,6 +2527,35 @@ vehicles.execute('''
     a.mechanics.use_vehicle=false
     timers['bgn_actor_enter_vehicle_'..a.uid]()
     assert(not a:InVehicle(), 'a pending boarding request must respect mechanics disabled by knockdown')
+
+    local officer=NewActor()
+    function officer:WalkToTarget() end
+    function p:CanBoard() return self.available end
+    local function turn()
+        officer:SetState('go_to_police_car')
+        officer.state_data.timeout=now+20
+        assert(officer:EnterVehicle(p.car,true))
+        return timers['bgn_actor_enter_vehicle_'..officer.uid]
+    end
+    p.available=true
+    local seat=turn()
+    officer:SetState('arrest')
+    seat()
+    assert(not officer:InVehicle(), 'an interrupted turn must not seat an arresting officer')
+    seat=turn()
+    near_player.pos=officer:GetPos()
+    officer.enemies={near_player}
+    seat()
+    assert(not officer:InVehicle(), 'a close threat cancels boarding even before the next brain update')
+    officer.enemies={}
+    seat=turn()
+    p.available=false
+    seat()
+    assert(not officer:InVehicle(), 'recheck the passenger seat and vehicle speed after turning')
+    p.available=true
+    seat=turn()
+    seat()
+    assert(officer:InVehicle(), 'an uninterrupted turn still seats the officer')
 ''')
 
 # Door decisions use the real planner and keep flee reactions out of ordinary attack planning.

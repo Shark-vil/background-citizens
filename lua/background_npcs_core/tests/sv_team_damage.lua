@@ -837,6 +837,61 @@ bgNPC.Test.Add('wanted.vehicle_states_forget_previous_player_life', function(che
   end
 end)
 
+local function ReturningPatrol()
+  local w = World()
+  w.Load('actor/events/sv_enemy_events.lua')
+  w.Load('actor/components/sh_vehicle.lua')
+  w.Load('brain/fsm/states/sh_go_to_police_car.lua')
+  local officer = w.Actor({'police', 'residents'})
+  local car = w.Entity('vehicle', 140)
+  local provider = {available = true}
+  function provider:GetVehicle() return car end
+  function provider:CanBoard() return self.available end
+  function car:NearestPoint() return Vector(90, 0, 0) end
+  w.bgNPC.DVCars = {provider}
+  w.BGN_VEHICLE = {GetVehicleProvider = function() return provider end}
+  function officer:GetBody() return self.body end
+  function officer:WalkToPos(pos) self.walkPos = pos end
+  function officer:WalkToTarget(target) self.walkPos = target and target:GetPos() end
+  return w, officer, provider
+end
+
+bgNPC.Test.Add('police.return_interrupted_by_new_offense', function(check)
+  local w, officer = ReturningPatrol()
+  local ply = w.Entity('player', 200)
+  function ply:GetVehicle() return NULL end
+  local wanted = w.modules.wanted
+  wanted:AddWanted(ply)
+  ply.health = 0
+  w.hook.Run('PlayerDeath', ply)
+  check(officer:HasNoEnemies(), 'death ends the first pursuit')
+
+  local state = 'go_to_police_car'
+  local actions = w.states[state]
+  officer.state, officer.state_data = actions.pre_start(officer, state, {})
+  actions.update(officer, state, officer.state_data)
+  ply.health = 100
+  wanted:AddWanted(ply)
+  check(officer:HasEnemy(ply), 'the returning officer accepts a new offense after respawn')
+  actions.update(officer, state, officer.state_data)
+  check(officer:HasState('defense'), 'a nearby threat interrupts the return before the next movement check')
+  actions.stop(officer, state, officer.state_data)
+  check(not officer.walkPos and officer:HasEnemy(ply), 'cancel the route without losing the new target')
+end)
+
+bgNPC.Test.Add('police.stop_following_departing_car', function(check)
+  local w, officer, provider = ReturningPatrol()
+  local state = 'go_to_police_car'
+  local actions = w.states[state]
+  officer.state, officer.state_data = actions.pre_start(officer, state, {})
+  actions.update(officer, state, officer.state_data)
+  check(officer.walkPos == Vector(90, 0, 0), 'close the gap to the door even within normal follow distance')
+  provider.available = false
+  w.now = w.now + .5
+  actions.update(officer, state, officer.state_data)
+  check(officer:HasState('walk'), 'abandon the car as soon as the driver leaves')
+end)
+
 bgNPC.Test.Add('vision.death_does_not_skip_living_witness', function(check)
   local w = World()
   w.Load('api/sh_vision.lua')

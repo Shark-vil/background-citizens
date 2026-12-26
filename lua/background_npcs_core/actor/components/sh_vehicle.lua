@@ -98,12 +98,23 @@ function Actor:EnterVehicle(vehicle, animate)
 
   -- Each actor owns its pending request; simultaneous passenger requests must not replace each other.
   local replacement = provider.replacement == self
+  local approach = animate and self:HasState('go_to_police_car') and self:GetStateData()
   bgNPC.Util.EntityTimer(vehicle, 'bgn_actor_enter_vehicle_' .. self.uid, delay, 1, function(car)
     if not self:IsAlive() or not self.mechanics.use_vehicle or self:InVehicle() or not provider:CanUse(self) then return end
     if not IsValid(body) or self:GetNPC() ~= body then return end
     if animate and body:GetPos():DistToSqr(car:GetPos()) > BOARD_MAX_DIST_SQR then return end
+    -- An arrest or a new threat can interrupt the turn before the next brain update.
+    if approach then
+      if self:GetStateData() ~= approach or approach.timeout < CurTime() then return end
+      if self:HasTeam('police') and Actor.Helpers.HasFootThreat(self, body:GetPos()) then return end
+      if not replacement and not approach.seize and not provider:CanBoard(self) then return end
+    end
     if car.bgnHeadingPending then
-      timer.Simple(.1, function() if IsValid(car) and self:IsAlive() and self:GetNPC() == body then self:EnterVehicle(car) end end)
+      timer.Simple(.1, function()
+        if not IsValid(car) or not self:IsAlive() or self:GetNPC() ~= body then return end
+        if approach and self:GetStateData() ~= approach then return end
+        self:EnterVehicle(car, animate)
+      end)
       return
     end
 
@@ -249,6 +260,18 @@ function Actor:HasProtectedVehicle()
   return true
 end
 
+-- Use the same engagement range while approaching a car and deciding to dismount.
+function Actor.Helpers.HasFootThreat(actor, pos)
+  for _, enemy in ipairs(actor.enemies) do
+    if bgNPC.Util.IsLivingEntity(enemy) then
+      -- A car can reach the street below a rooftop enemy without closing the vertical gap.
+      local offset = enemy:GetPos() - pos
+      if offset:Length2DSqr() <= 800 ^ 2 and not DrivesAway(enemy) then return true end
+    end
+  end
+  return false
+end
+
 function Actor:ShouldExitVehicle()
   if self:HasProtectedVehicle() then return false end
   if not self:HasTeam('police') or not self.vehicle or not self.vehicle:IsValid() then return true end
@@ -256,15 +279,7 @@ function Actor:ShouldExitVehicle()
   local max_health = vehicle:GetMaxHealth()
   local health = vehicle.GetCurHealth and vehicle:GetCurHealth() or vehicle:Health()
   if max_health > 0 and health <= max_health * 0.2 then return true end
-  local vehicle_pos = vehicle:GetPos()
-  for _, enemy in ipairs(self.enemies) do
-    if bgNPC.Util.IsLivingEntity(enemy) then
-      -- A car can reach the street below a rooftop enemy without closing the vertical gap.
-      local offset = enemy:GetPos() - vehicle_pos
-      if offset:Length2DSqr() <= 800 ^ 2 and not DrivesAway(enemy) then return true end
-    end
-  end
-
+  if Actor.Helpers.HasFootThreat(self, vehicle:GetPos()) then return true end
   if self:HasState('arrest') then
     for _, target in ipairs(self.targets) do
       if bgNPC.Util.IsLivingEntity(target) and target:GetPos():DistToSqr(vehicle:GetPos()) <= 800 ^ 2 and not DrivesAway(target) then return true end
@@ -304,6 +319,11 @@ function Actor:ExitVehicle(forced, squeeze)
   npc:Activate()
   if not IsValid(npc) then return false end
   npc:SetModel(saved.model)
+  -- Both metropolice bodies can start on the model's ragdoll pose until their first AI update.
+  if self.class == 'npc_metropolice' and npc:GetSequenceName(npc:GetSequence()) == 'ragdoll' then
+    local idle = npc:SelectWeightedSequence(ACT_IDLE)
+    if idle and idle > 0 then npc:ResetSequence(idle) end
+  end
   npc:SetSkin(saved.skin)
   npc:SetModelScale(saved.scale, 0)
   npc:SetColor(saved.color)
@@ -357,9 +377,17 @@ function Actor:ExitVehicle(forced, squeeze)
   self.walkUpdatePathDelay, self.waitUpdateMovementDelay, self.next_lod, self.next_brain = 0, 0, 0, 0
   self.__last_player_interaction = CurTime()
   hook.Run('BGN_OnExitVehicle', self, provider)
-  if self.persistent_weapon and self.npc == npc and self:IsAlive() and not self:HasActiveWeapon() then
-    self:PrepareWeapon()
+  if self.npc ~= npc or self.is_removed or not IsValid(npc) then return true end
+
+  -- The seated body can learn an enemy before its first state or without leaving patrol.
+  if IsValid(enemy) and self:HasEnemy(enemy) and self:HasTeam('police') then
+    if self:HasState('none') or self:EqualStateGroup('calm') then self:SetState('defense') end
+    if self:HasState('defense') and not self:GetStateData().disableWeapon then
+      self:PrepareWeapon()
+      return true
+    end
   end
+  if self.persistent_weapon and self:IsAlive() and not self:HasActiveWeapon() then self:PrepareWeapon() end
   return true
 end
 

@@ -39,7 +39,7 @@ With the Apache version that supports retreat, the helicopter keeps flying while
 
 ## Integration
 
-Wanted cleanup checks the player's engine life state on the server and client. A living player at 0 HP, for example in god mode, can still be detected and pursued. Player death clears wanted status and the pursuit of that life, including enemies set aside while an officer boards or approaches a vehicle.
+Wanted cleanup checks the player's engine life state on the server and client. A living player at 0 HP, for example in god mode, can still be detected and pursued. Death clears wanted status and ends that pursuit. After respawn a new offense can interrupt an officer's [return to a patrol car](vehicles.md#driving-and-verification).
 
 SERVER detection requires both a living Actor and a valid current entity. A seated observer awaiting body replacement cannot refresh the wanted timer until its entity is restored; `Actor:IsAlive()` alone does not guarantee an engine entity exists.
 
