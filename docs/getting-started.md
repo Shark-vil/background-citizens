@@ -7,7 +7,7 @@ Start in Sandbox on `gm_construct`. Background NPCs ships a pedestrian route for
 1. Subscribe to [Background NPCs on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2341497926) and enable it in the main menu's **Addons** list. For a manual install, put the addon folder in `garrysmod/addons/`. The folder should contain `addon.json` and `lua/` directly. Use one installation.
 2. Launch **Start New Game**, select Sandbox and load `gm_construct`. The current Core requires no separate SLibrary addon.
 3. Hold the context-menu key (default **C**) and click **Background NPCs**. Or run `bgn_menu` in the [in-game console](#use-the-console). In Sandbox you can also open the settings via **Q → Options → Background NPCs → New settings menu → Open the new settings menu**.
-4. On their first map, a single-player or listen-server host gets the setup wizard. Keep the regular NPC body and FSM brain to start. A **body** is the entity you see and interact with. A **brain** controls its decisions. See [body and brain options](systems/brains.md#bodies) before switching.
+4. On their first map, a single-player or listen-server host gets the setup wizard. Choose **Quick Setup** to start. **Advanced Setup** includes movement and decision settings. A **body** is the entity you see and interact with. A **brain** controls its decisions. See [body and brain options](systems/brains.md#bodies) before switching.
 5. Walk around and look behind you or around corners. Automatic actors usually appear away from you and out of sight. Each population type has a quota. It takes time for actors to appear.
 
 On a multiplayer server an admin controls the population and gameplay settings. Each player can adjust their own voices and interface.

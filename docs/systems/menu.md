@@ -103,40 +103,28 @@ One-time migration (`systems/sh_settings_migration.lua`): while `bgn_settings_re
 
 ## First start: setup wizard
 
-On the first map (5 seconds after loading, while `bgn_mode_chosen` is 0) the setup wizard opens with every step (the same as `bgn_wizard all`), only for the owner of the game (singleplayer or the listen server host). `bgn_mode_chosen` is set to 1 at that moment. A player who joins a server is never greeted; the wizard stays available from the menu and the console.
+Five seconds after loading, a single-player or listen-server host sees **Quick Setup** selected if `bgn_mode_chosen` is 0 and neither window is open. Opening automatically sets the flag to 1. Joining someone else's server does not open setup. Run `bgn_mode_chosen 0` to request it on the next map.
 
-The wizard (`ui/menu/cl_menu_wizard.lua`) shows a title, a short text, a looped clip and the controls of the step.
-The controls are the settings rows (`Menu.NewBuilder`), so server rows are hidden from non-admins and a step
-without a visible row is skipped. Changes apply at once; closing the wizard does not roll them back.
+Open setup any time from **Overview**, **Personal settings** or the client console. Dismissing the Quick settings card leaves a setup button.
 
-The wizard text is written in plain words, its controls have their own short labels (`bgn.wizard.<step>.*`) and no technical help text (`builder.nohelp`), and segmented choices sit under their label (`builder.stack`). The body step selects regular engine NPCs or NextBots. Brain, ghost crowd and scenic scenes have separate controls.
-The client setting `bgn_mode` (default `classic`) determines which modern steps plain `bgn_wizard` hides.
+- **Quick Setup** (`bgn_wizard`) covers spawning, population and behavior. When spawning is off, Quick goes straight to review. If route data is missing or reports zero points, it offers help. With zero points and another map network detected, administrators can switch a forced source back to **Auto**. For an unsaved custom graph they can also enable in-memory generation.
+- **Advanced Setup** (`bgn_wizard all`) also covers NPC types, map sources, movement, AI, police, scenes, integrations, performance, speech and interface settings. Close a linked settings page to resume. Players without administrator rights see personal controls and server limits. Classic is a local hint. Choosing Advanced exposes alternatives without applying a preset.
+- **Review** shows the latest values available to the client. Server updates can arrive later. Local addon detection cannot confirm server support. Subscribing requires a separate click.
 
-Steps: crowd density, body, brain, ghost crowd, scenic scenes, wanted and arrest, voices and sound, vehicles. The *body*, *brain* and *ghost crowd* steps are
-`advanced`: they show up on the first start and in `bgn_wizard all`, not in the plain `bgn_wizard`. Steps with
-`modern = true` (body, brain, ghosts, scenic scenes) are skipped in Classic, except for `bgn_wizard all`.
-The vehicles step has Workshop cards: Decent Vehicle (required) and a pack of three items (simfphys, GTA SA cars,
-Background NPCs support) that is subscribed at once.
+Changes apply as you go. **Skip setup**, Esc and **Finish** keep applied changes. Use Back and select the previous value to undo a change. Record custom type limits before changing [density](#crowd-density).
 
-| Command | Opens |
-| --- | --- |
-| `bgn_wizard` | The wizard without the advanced steps |
-| `bgn_wizard all` | The wizard with every step |
-| `bgn_mode_chosen 0` | Nothing now: the wizard comes back on the next map |
+`Menu.WizardSteps` in `ui/menu/cl_menu_wizard.lua` filters `STEPS` by path and permissions before building the current step. Keep IDs stable for return navigation. SERVER publishes `bgn_route_status` on provider load and generation completion. It reports the active provider, point count and map network hints. Check `bgn_nav_info` for current details after manual edits. Points alone cannot establish connectivity.
 
-Open **Quick settings** on **Overview** or use **Personal settings**. Dismissing the card (`bgn_menu_quick_hidden`) leaves a setup button. Both use the mode-aware `bgn_wizard`.
+To add a step, register its `id` and `build(page, frame)` in `STEPS`. Set `admin`, `advanced` or `clip` where needed. Translate `bgn.wizard.<id>` and `bgn.wizard.<id>.desc` in both languages. Comparison clips use `bgn.wizard.<clip>.l1` and `.l2`.
 
 ## Classic spawn menu pages
 
 Spawn menu → Options → Background NPCs also keeps the pages of the old versions (General, Actors, Spawn, Wanted, Arrest, Extensions, Optimization, Addons, Client, Workshop) for those who are used to them. They are generated from the `PAGES` table in `ui/settings/cl_classic_settings.lua`: an item is `{ kind, cvar_or_command, phrase_key, ... }` (`check`, `slider`, `button`, `actors`), a page marked `admin = true` shows a note to non-admins. Optimization hides server rows from players. Text comes from `resource/localization/<lang>/bgn_*.properties` (English and Russian, or the language chosen in the settings window). An item whose cvar or command no longer exists is skipped. The *Settings* page there opens the new window. Admin command `bgn_classic` / chat `!bgn_classic` applies the classic preset (`bgNPC.ClassicPreset` in `systems/sh_classic_mode.lua`, the same one the *Classic* mode uses).
 
-Add a step: an entry of `STEPS` in `cl_menu_wizard.lua` (`id`, `clip`, `frames`, `labels`, `modern`, `advanced`,
-`build(page)`) and the phrases `bgn.wizard.<id>` and `bgn.wizard.<id>.desc` (plus `.l1` / `.l2` for the labels).
-
 ### Clips
 
 GMod can't play video, so a clip is a frame atlas: `materials/background_npcs/wizard/<clip>.jpg`, 2048x2048,
-5 columns of 384x216 frames, 45 frames played at 10 fps. With `labels` the first label is shown over the first half
+5 columns of 384x216 frames, 45 frames played at 10 fps. For comparison clips the first label is shown over the first half
 of the frames and the second over the rest ("before" / "after"). A missing atlas draws a plain placeholder.
 
 `python tools/make_wizard_clips.py <addon root> <clip> <frames dir> [<frames dir> ...]` builds an atlas: every
@@ -153,7 +141,7 @@ The Population page and the setup wizard offer a preset that sets
 `bgn_max_npc` (type limits follow it), `bgn_ghost_crowd_max` and `bgn_cl_ghost_crowd_max`. It works on any server,
 by who presses it: an **admin** changes the server limits and his own ghosts; a **player** changes only his own ghosts
 (`bgn_cl_ghost_crowd_max`), and only while the server does not run the ghost crowd (`bgn_ghost_crowd 0`). When the
-server runs the ghosts and the player is not an admin, the preset and ghost steps are hidden.
+server runs the ghosts and the player is not an admin, the preset is hidden and the personal switch stays visible with a lock.
 
 | Preset | Population scale | Ghost cap per mode |
 | --- | ---: | ---: |

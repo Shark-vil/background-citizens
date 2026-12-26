@@ -11,7 +11,7 @@ The actors are ordinary actors (`bgNPC:SpawnActor`), so they work with an NPC bo
 | `bgn_scenic_max` | `4` | scenes at once |
 | `bgn_scenic_period` | `30` | seconds between spawn attempts |
 
-Menu: **Spawn** page, section "Scenic scenes", and the *Scenic scenes* step of the wizard (New mode on, Classic off).
+Use **Modules & integrations → Staged scenes** or **Advanced Setup → Police and street scenes**. The Classic preset disables scenes.
 Console: `bgn_scenic_clear` removes every scene, `bgn_scenic_spawn <id>` (admin) makes one near you.
 For door scenes, aim at a fully closed door; the command uses the same placement finder as automatic spawning.
 Knocking does not require a lock: both unlocked and locked doors work. The scene never locks the door;
