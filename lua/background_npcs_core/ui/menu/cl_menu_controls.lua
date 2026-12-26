@@ -694,7 +694,7 @@ function Builder:Color(label, rgb, opts)
 end
 
 -- Segmented control. @param options table { { value, text }, ... } (text: '#phrase', plain or { en, ru })
--- opts.get: function() the active value, when cvar is a console command rather than a variable
+-- opts.get reads a computed choice. opts.select(value) handles a local choice without a console command.
 function Builder:Choice(cvar, label, options, opts)
   opts = opts or {}
   local s = Menu.Scale()

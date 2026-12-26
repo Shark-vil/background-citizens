@@ -67,7 +67,7 @@ local function SubscribeCard(page, key, ids, required)
 
     panel.Paint = function(_, w, h)
       local r = math.Round(8 * s)
-      draw.RoundedBox(r, 0, 0, w, h, required and not AllSubscribed() and C.warn or C.border)
+      draw.RoundedBox(r, 0, 0, w, h, required and button:IsEnabled() and C.warn or C.border)
       draw.RoundedBox(r, 1, 1, w - 2, h - 2, C.surface)
       local y = pad
       for _, line in ipairs(Menu.Wrap(title, 'BGN.Menu.Body', w - pad * 2)) do
@@ -113,16 +113,13 @@ local function Welcome(page, frame)
   }, {
     server = false,
     get = function() return frame.advanced and 'advanced' or 'quick' end,
-    select = function(value)
-      frame.advanced = value == 'advanced'
-      Menu.OpenWizard(frame.advanced)
-    end
+    select = function(value) Menu.OpenWizard(value == 'advanced') end
   })
   if Menu.IsAdmin() then
     page:Section(game.SinglePlayer() and '#bgn.wizard.game' or '#bgn.menu.section.server', '#bgn.menu.enable_hint')
     page:Toggle('bgn_enable', '#bgn.settings.general.mod_enable')
   else
-    page:Row(Status(), nil)
+    page:Row(Status())
     page:Note('#bgn.menu.admin_hint')
   end
 end
@@ -139,16 +136,23 @@ local function Population(page, frame)
     Details(page, 'actors')
     page:Toggle('bgn_ghost_crowd', '#bgn.wizard.ghosts.c1')
   end
-  if frame.advanced or not Menu.IsAdmin() or not frame.classic then
+  if frame.advanced or not Menu.IsAdmin() or not frame.classic or locked then
+    if Menu.IsAdmin() and not game.SinglePlayer() then page:Section('#bgn.menu.section.client') end
     page:Toggle('bgn_cl_ghost_crowd', '#bgn.wizard.ghosts.c2', {server = false, locked = locked})
     if locked then page:Note('#bgn.menu.by_server', 'warn') end
   end
 end
 
+local function RouteName(provider)
+  if provider == 'custom' then return Menu.Text('#bgn.menu.nav_custom') end
+  if provider == 'navmesh' then return 'NavMesh' end
+  if provider == 'nodegraph' then return 'Nodegraph' end
+  return provider
+end
+
 local function RouteSummary(route)
   if not route then return Menu.Text('#bgn.wizard.unknown') end
-  local provider = route.provider == 'custom' and Menu.Text('#bgn.menu.nav_custom') or route.provider
-  return string.format(Menu.Text('#bgn.wizard.points'), game.GetMap(), provider, route.points)
+  return string.format(Menu.Text('#bgn.wizard.points'), game.GetMap(), RouteName(route.provider), route.points)
 end
 
 local function Routes(page, frame)
@@ -162,7 +166,17 @@ local function Routes(page, frame)
     if route.points == 0 then page:Note('#bgn.wizard.empty', 'warn') end
   end
   if Menu.IsAdmin() then
-    if frame.advanced then Menu.RouteChoice(page) end
+    if frame.advanced and route then
+      local selected = GetConVar('bgn_nav_provider'):GetString()
+      if selected ~= 'auto' and selected ~= route.provider then
+        page:Note(Menu.Text('#bgn.wizard.fallback') .. ' ' .. RouteName(selected), 'warn')
+      end
+      Menu.RouteChoice(page, route)
+    elseif route and route.points == 0 and (route.navmesh or route.nodegraph) and GetConVar('bgn_nav_provider'):GetString() ~= 'auto' then
+      page:Button('#bgn.menu.nav_provider', function()
+        RunConsoleCommand('bgn_nav_provider', 'auto')
+      end, {text = '#bgn.wizard.use_auto', admin = true})
+    end
     if route and route.runtime then
       page:Toggle('bgn_dynamic_nodes', '#bgn.settings.generation.dynamic_nodes')
       page:Note('#bgn.wizard.runtime')
@@ -190,7 +204,7 @@ local function Modules(page)
 end
 
 local function Integrations(page)
-  for _, module in ipairs(Menu.DetectedIntegrations()) do
+  for _, module in ipairs(Menu.integrations) do
     local detected = module.detect()
     page:Toggle(module.cvar, module.label, {
       badge = detected and '#bgn.menu.detected' or '#bgn.menu.missing',
@@ -233,14 +247,20 @@ local function Summary(route)
   local preset = Menu.CurrentDensity()
   local server = Enabled('bgn_ghost_crowd')
   if Menu.IsAdmin() or not server then
-    local density = preset == '' and '#bgn.menu.custom' or '#bgn.menu.crowd_density.' .. preset
+    local density = preset == '' and '#bgn.menu.custom' or '#bgn.wizard.density.' .. preset
     Add(Menu.IsAdmin() and '#bgn.menu.crowd_density' or '#bgn.wizard.personal', Menu.Text(density))
   end
   Add('#bgn.menu.population_scale', GetConVar('bgn_max_npc'):GetInt())
   local limit = server and 'bgn_ghost_crowd_max' or 'bgn_cl_ghost_crowd_max'
   local ghosts = server or Enabled('bgn_cl_ghost_crowd')
-  Add(server and '#bgn.menu.ghost_crowd_server_max' or '#bgn.menu.ghost_crowd_max', ghosts and GetConVar(limit):GetInt() or 0)
+  local cap = ghosts and GetConVar(limit):GetInt() or Menu.Text('#bgn.wizard.off')
+  Add(server and '#bgn.menu.ghost_crowd_server_max' or '#bgn.menu.ghost_crowd_max', cap)
   Add('#bgn.menu.page.behavior', Menu.Text(Behavior()))
+  local body = GetConVar('bgn_actor_body'):GetString()
+  local brain = GetConVar('bgn_brain'):GetString()
+  local body_name = body == 'nextbot' and 'NextBot' or string.upper(body)
+  local brain_name = brain == 'auto' and Menu.Text('#bgn.menu.auto') or string.upper(brain)
+  Add('#bgn.menu.body', body_name .. ' / ' .. brain_name)
   local features, missing = {}, {}
   local function Feature(name, label)
     if Enabled(name) then features[#features + 1] = Menu.Text(label) end
@@ -248,9 +268,9 @@ local function Summary(route)
   Feature('bgn_enable_wanted_mode', '#bgn.menu.page.wanted')
   Feature('bgn_arrest_mode', '#bgn.menu.page.arrest')
   Feature('bgn_scenic', '#bgn.menu.section.scenic')
-  for _, module in ipairs(Menu.DetectedIntegrations()) do
+  for _, module in ipairs(Menu.integrations) do
     if Enabled(module.cvar) then
-      Feature(module.cvar, module.label)
+      features[#features + 1] = Menu.Text(module.label)
       if not module.detect() then missing[#missing + 1] = Menu.Text(module.label) end
     end
   end
@@ -266,10 +286,10 @@ local function Summary(route)
 end
 
 local function Review(page, frame)
+  frame.summary = Summary(frame.route)
+  Menu.Paragraph(page.scroll, frame.summary, 'BGN.Menu.Body'):DockMargin(0, 0, 0, math.Round(16 * Menu.Scale()))
   Details(page, 'general')
   Details(page, 'faq')
-  frame.summary = Summary(frame.route)
-  page:Note(frame.summary, 'text')
 end
 
 local STEPS = {
@@ -282,7 +302,7 @@ local STEPS = {
     build = function(page)
       page:Choice('bgn_actor_body', '#bgn.menu.body', {{'npc', 'NPC'}, {'nextbot', 'NextBot'}})
       page:Choice('bgn_brain', '#bgn.menu.brain', {{'auto', '#bgn.menu.auto'}, {'fsm', 'FSM'}, {'goap', 'GOAP'}})
-      page:Note('#bgn.wizard.ai')
+      Details(page, 'behavior')
     end
   },
   {id = 'wanted', admin = true, advanced = true, clip = 'scenic', build = Modules},
@@ -305,11 +325,14 @@ function Menu.WizardSteps(advanced, admin, enabled, route)
   for _, step in ipairs(STEPS) do
     local include = (advanced or not step.advanced) and (admin or not step.admin)
     if step.id == 'routes' and not advanced and route and route.points > 0 then include = false end
-    if not enabled and not advanced and step.id ~= 'welcome' and step.id ~= 'review' then include = false end
+    if not enabled and not advanced then
+      include = step.id == 'welcome' or step.id == 'review'
+    end
     if include then steps[#steps + 1] = step end
   end
   return steps
 end
+
 -- Clip widget
 -- ---------------------------------------------------------------------------
 -- Plays the frames of an atlas in a loop. A missing atlas draws a plain placeholder.
@@ -319,10 +342,15 @@ function Menu.Clip(parent, step)
   local panel = parent:Add('DPanel')
   local mat = Material('background_npcs/wizard/' .. step.clip .. '.jpg', 'smooth')
   local started = RealTime()
-  local labels
-  if step.clip ~= 'voices' then
+  local frames = step.frames or 45
+  local labels = step.labels
+  if not labels and step.clip ~= 'voices' then
     local prefix = '#bgn.wizard.' .. step.clip
-    labels = {Menu.Text(prefix .. '.l1'), Menu.Text(prefix .. '.l2')}
+    labels = {prefix .. '.l1', prefix .. '.l2'}
+  end
+  if labels then
+    local example = Menu.Text('#bgn.wizard.example')
+    labels = {string.format(example, Menu.Text(labels[1])), string.format(example, Menu.Text(labels[2]))}
   end
   panel.Paint = function(self, w, h)
     local r = math.Round(8 * s)
@@ -333,7 +361,7 @@ function Menu.Clip(parent, step)
       return
     end
 
-    local frame = math.floor((RealTime() - started) * CLIP_FPS) % 45
+    local frame = math.floor((RealTime() - started) * CLIP_FPS) % frames
     local col, row = frame % CLIP_COLS, math.floor(frame / CLIP_COLS)
     local u0, v0 = col * FRAME_W / ATLAS, row * FRAME_H / ATLAS
     -- inset by half a texel so the neighbouring frame does not bleed in
@@ -342,7 +370,7 @@ function Menu.Clip(parent, step)
     surface.SetDrawColor(255, 255, 255, 255)
     surface.DrawTexturedRectUV(1, 1, w - 2, h - 2, u0 + e, v0 + e, u0 + FRAME_W / ATLAS - e, v0 + FRAME_H / ATLAS - e)
     if labels then
-      local text = labels[frame < 22.5 and 1 or 2]
+      local text = labels[frame < frames / 2 and 1 or 2]
       surface.SetFont('BGN.Menu.Value')
       local tw, th = surface.GetTextSize(text)
       local pad = math.Round(10 * s)
@@ -373,7 +401,7 @@ function Menu.OpenWizard(advanced, resume)
   local admin = Menu.IsAdmin()
   local enabled = Enabled('bgn_enable')
   local snapshot = GetGlobalString('bgn_route_status', '')
-  local route = util.JSONToTable(snapshot)
+  local route = snapshot ~= '' and util.JSONToTable(snapshot) or nil
   local steps = Menu.WizardSteps(advanced, admin, enabled, route)
   local s = Menu.Scale()
   local R = math.Round
@@ -406,7 +434,14 @@ function Menu.OpenWizard(advanced, resume)
     if self.closing then return end
     if RealTime() >= next_check then
       next_check = RealTime() + 0.3
-      if admin ~= Menu.IsAdmin() or enabled ~= Enabled('bgn_enable') or snapshot ~= GetGlobalString('bgn_route_status', '') then
+      local current = GetGlobalString('bgn_route_status', '')
+      if snapshot ~= current then
+        snapshot = current
+        route = snapshot ~= '' and util.JSONToTable(snapshot) or nil
+        self.route = route
+        if self.step == 'routes' then self.Show(index) end
+      end
+      if admin ~= Menu.IsAdmin() or enabled ~= Enabled('bgn_enable') then
         self:Rebuild()
         return
       end
@@ -467,12 +502,16 @@ function Menu.OpenWizard(advanced, resume)
     local description = '#bgn.wizard.' .. step.id .. '.desc'
     if step.id == 'welcome' and not admin then description = '#bgn.wizard.player' end
     if step.id == 'density' and not admin then description = '#bgn.menu.ghost_hint' end
+    if step.id == 'performance' and not admin then description = '#bgn.wizard.render' end
     Menu.Paragraph(info, Menu.Text(description), 'BGN.Menu.Body')
     if step.id == 'welcome' then
       Menu.Paragraph(info, Menu.Text('#bgn.wizard.immediate'), 'BGN.Menu.Body', 'warn'):DockMargin(0, R(16 * s), 0, 0)
       if frame.classic and frame.advanced and admin then
         Menu.Paragraph(info, Menu.Text('#bgn.wizard.classic'), 'BGN.Menu.Small', 'muted'):DockMargin(0, R(16 * s), 0, 0)
       end
+    end
+    if step.id == 'technology' then
+      Menu.Paragraph(info, Menu.Text('#bgn.wizard.ai'), 'BGN.Menu.Small', 'muted'):DockMargin(0, R(12 * s), 0, 0)
     end
     if step.clip then
       local clip = Menu.Clip(info, step)
@@ -486,7 +525,10 @@ function Menu.OpenWizard(advanced, resume)
     canvas:SetAlpha(0)
     canvas:AlphaTo(255, 0.15)
     local page = Menu.NewBuilder(content)
-    page.stack, page.nohelp = true, true -- plain labels under each other, the text on the left explains
+    page.stack, page.nohelp = true, true
+    if not game.SinglePlayer() and (step.admin or (admin and (step.id == 'density' or step.id == 'routes'))) then
+      page:Section('#bgn.menu.section.server')
+    end
     step.build(page, frame)
     skip:SetVisible(i < #steps)
     back:SetEnabled(i > 1)
@@ -505,7 +547,8 @@ function Menu.OpenWizard(advanced, resume)
   end)
 
   next_btn:SetWide(R(130 * s))
-  next_btn:SetPos(W - pad - next_btn:GetWide(), y)
+  -- Leave the lower right corner free for live change notices.
+  next_btn:SetPos(R((W + back:GetWide() - next_btn:GetWide()) / 2), y)
   back:SetPos(next_btn.x - R(8 * s) - back:GetWide(), y)
   skip = Menu.Button(frame, Menu.Text('#bgn.wizard.skip'), 'secondary', Menu.CloseWizard)
   skip:SetPos(pad, y)

@@ -367,8 +367,13 @@ Menu.AddPage('behavior', {
   end,
 })
 
-function Menu.RouteChoice(page)
-  page:Choice('bgn_nav_provider', '#bgn.menu.nav_provider', {{'auto', '#bgn.menu.auto'}, {'navmesh', 'Navmesh'}, {'nodegraph', 'Nodegraph'}, {'custom', '#bgn.menu.nav_custom'},})
+-- Setup can restrict map-specific choices to the server's reported capabilities.
+function Menu.RouteChoice(page, route)
+  local options = {{'auto', '#bgn.menu.auto'}}
+  if not route or route.navmesh then options[#options + 1] = {'navmesh', 'NavMesh'} end
+  if not route or route.nodegraph then options[#options + 1] = {'nodegraph', 'Nodegraph'} end
+  options[#options + 1] = {'custom', '#bgn.menu.nav_custom'}
+  page:Choice('bgn_nav_provider', '#bgn.menu.nav_provider', options)
 end
 
 Menu.AddPage('navigation', {
@@ -452,11 +457,15 @@ function Menu.AudioSettings(page)
   page:Toggle('bgn_module_replics_enable', '#bgn.settings.extension.replics_enable')
   page:Choice('bgn_module_replics_language', '#bgn.menu.replics_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
   page:Section('#bgn.menu.audio')
-  local forced = GetConVar('bgn_module_replics_language'):GetString() ~= 'auto'
+  local language = GetConVar('bgn_module_replics_language'):GetString()
+  local forced = language ~= 'auto'
   page:Toggle('bgn_cl_ambient_sound', '#bgn.settings.client.cl_ambient_sound')
   page:Toggle('bgn_cl_voices', '#bgn.settings.client.cl_voices')
   page:Choice('bgn_cl_voice_language', '#bgn.menu.voice_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},}, {locked = forced})
-  if forced then page:Note('#bgn.menu.voice_language.help', 'warn') end
+  if forced then
+    local names = {english = 'English', russian = 'Русский'}
+    page:Note(Menu.Text('#bgn.menu.by_server') .. ' — ' .. (names[language] or language), 'warn')
+  end
 end
 
 Menu.AddPage('sound', {
