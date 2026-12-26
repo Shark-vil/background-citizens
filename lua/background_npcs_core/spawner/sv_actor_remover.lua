@@ -28,9 +28,15 @@ local function FindExistCarAndEnterThis(actor)
   return true
 end
 
+local function IsSpeaking(actor)
+  return actor.speech_until and actor.speech_until > CurTime()
+end
+
 local function TeleportActor(actor, pos)
+  -- A line can start while the spawn search yields.
+  if not actor or IsSpeaking(actor) then return end
   -- RespawnActor rechecks that the spot is hidden right before moving the actor
-  if not actor or not bgNPC:IsValidSpawnArea(actor:GetType(), pos) then return end
+  if not bgNPC:IsValidSpawnArea(actor:GetType(), pos) then return end
   bgNPC:RespawnActor(actor, pos, function(success)
     if not success or not actor:IsAlive() then return end
     actor:RandomState()
@@ -86,6 +92,7 @@ local function LeftBehind(npc, players)
 end
 
 local function CanRecycle(actor, players)
+  if IsSpeaking(actor) then return false end
   if bgNPC.Combat.IsInCombatRadius(actor) then return false end
   if UpdateLastSeen(actor, players) then return false end
   local unseen = CurTime() - actor.__last_player_interaction

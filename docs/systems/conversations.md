@@ -12,6 +12,9 @@ places around a point (8 s at most), face each other and say the lines one after
 Text appears over the speaker's head, the voice plays on clients that have it on ([Voices](./voices.md)).
 Anything that changes one participant's state (danger, damage) ends the conversation for all.
 
+The plate hides when the camera cannot see the speaker's eyes. Routine population cleanup defers removal
+and relocation until the line ends. Ambient lines last at least five seconds or the length of the recording, whichever is longer.
+
 Each client checks the path from the listener to the speaker for walls, floors, doors and solid props.
 A partly open path lowers the volume. Through a solid barrier, speech is faint up close and silent from
 192 units away. The client updates the volume of playing lines as the listener moves or doors open.

@@ -254,3 +254,22 @@ bgNPC.Test.Add('conversations.clip_timing', function(check)
   callback()
   check(male.left and female.left and #system.list == 0, 'the scene ends after the interruption')
 end)
+
+bgNPC.Test.Add('conversations.speech_deadline', function(check)
+  local actor = {uid = 1}
+  local api = {
+    Actor = actor,
+    Assert = bgNPC.Assert,
+    cfg = {replics = {calm = {'hello'}}},
+    VoiceDuration = function() return 7 end,
+    Net = {Send = function() end}
+  }
+  local env = setmetatable({bgNPC = api, SERVER = true, CurTime = function() return 100 end}, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/actor/components/sh_speech.lua')), env)()
+  actor:SayReplic('calm', 1)
+  check(actor.speech_until == 107, 'long clips protect the speaker through playback')
+  actor:SayReplic('calm', 1, 3)
+  check(actor.speech_until == 103, 'explicit timing replaces the previous line')
+  actor:Say('hello')
+  check(actor.speech_until == 105, 'plain text also protects the speaker')
+end)
