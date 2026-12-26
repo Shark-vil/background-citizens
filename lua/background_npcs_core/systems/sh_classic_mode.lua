@@ -1,5 +1,5 @@
 ﻿--[[
-	Admin command that forces the old-version setup: console "bgn_classic" or chat "!bgn_classic" or "!bgnclassic" (also with "/").
+	Admin command that forces the old-version setup: console "bgn_classic" or chat "!bgn_classic" (also with "/").
 	It sets the classic preset (bgNPC.ClassicPreset):
 	NPC body, FSM brain, no ghost crowd, no scenic NPCs. Server part: the admin's server. Client part: only the caller.
 	NPCs that are already on the map keep their body; new ones spawn the old way (reload the map for a clean start).
@@ -39,9 +39,7 @@ bgNPC.Commands.Register('bgn_classic', {
 
 local CHAT_ALIASES = {
   ['!bgn_classic'] = true,
-  ['/bgn_classic'] = true,
-  ['!bgnclassic'] = true,
-  ['/bgnclassic'] = true
+  ['/bgn_classic'] = true
 }
 
 if SERVER then

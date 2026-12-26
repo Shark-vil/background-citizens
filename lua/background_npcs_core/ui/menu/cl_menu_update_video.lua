@@ -10,6 +10,7 @@ local function ShowUpdateVideo()
   if IsValid(Menu.update_video_dialog) or cookie.GetString(ANSWER_KEY) == '1' then return end
 
   local window = IsValid(Menu.wizard) and Menu.wizard or Menu.frame
+  if IsValid(Menu.loader_dialog) then window = Menu.loader_dialog end
   if IsValid(window) then
     -- Wait for setup or settings to close before taking keyboard and mouse focus.
     local on_remove = window.OnRemove
@@ -44,7 +45,7 @@ end)
 
 hook.Add('OnPauseMenuShow', 'BGN_UpdateVideo', function()
   local dialog = Menu.update_video_dialog
-  if not IsValid(dialog) then return end
+  if IsValid(Menu.loader_dialog) or not IsValid(dialog) then return end
   dialog.Close()
   SaveAnswer()
   return false

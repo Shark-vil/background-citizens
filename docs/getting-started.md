@@ -34,7 +34,9 @@ Run `bgn_wizard` in the client console, or `bgn_wizard all` to include the advan
 
 ## Back to the old behavior
 
-Admins can apply the [Classic preset](systems/menu.md#classic-spawn-menu-pages) through `bgn_classic` in the console or `!bgn_classic` in chat. It sets NPC/FSM, turns off server ghosts and scenic scenes, and switches off local ghosts for the in-game caller. Existing bodies keep their type. Reload the map for a fresh population. The [Legacy loader](migration.md#running-the-113-classic-core) is a separate choice.
+Admins can apply the [Classic preset](systems/menu.md#classic-spawn-menu-pages) through `bgn_classic` in the console or `!bgn_classic` in chat. It sets NPC/FSM, turns off server ghosts and scenic scenes, and switches off local ghosts for the in-game caller. Existing bodies keep their type. Reload the map for a fresh population.
+
+To run version 1.13.7, a superadmin can type `!bgnclassic` and confirm. In Legacy, `!bgnv2` returns immediately. Both switches [restart the map for everyone](migration.md#running-the-113-classic-core).
 
 ## Check navigation
 

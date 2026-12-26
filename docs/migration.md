@@ -71,6 +71,13 @@ Internal `hook.Add` / net identifiers (about 60, e.g. `BGN_ThinkProcess`) disapp
 
 ## Running the 1.13 Classic core
 
+**Save your work first.** Both chat shortcuts restart the current map for everyone. Only superadmins can use them.
+
+- In Core, type `!bgnclassic` to review the switch to 1.13.7. This older version lacks the features introduced in 2.0 and later. It will receive no updates or bug fixes. **Switch to 1.13.7** saves the choice and restarts the map. Cancel or Esc leaves the choice unchanged.
+- In 1.13.7, type `!bgnv2` to switch back to Core and restart immediately, without confirmation.
+
+The [Classic preset](systems/menu.md#classic-spawn-menu-pages) uses `!bgn_classic` with an underscore and keeps the current core.
+
 The Classic core (1.13.7) ships inside this addon in `lua/background_npcs_legacy/`, with a trimmed copy of SLibrary (no separate SLibrary addon needed). Choose which core loads with the `bgn_loader core|legacy` command (autocomplete, superadmin or server console). The choice is stored in `data/background_npcs/loader.txt`; the server publishes it to clients through the internal replicated ConVar `bgn_loader_active`:
 
 | Value | Loads |

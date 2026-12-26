@@ -961,7 +961,7 @@ list.Set('DesktopWindows', 'BGN_Menu', {
 
 -- Esc closes an open dialog, then the window, instead of opening the game menu
 hook.Add('OnPauseMenuShow', 'BGN_Menu', function()
-  if IsValid(Menu.wizard) then return end
+  if IsValid(Menu.loader_dialog) or IsValid(Menu.wizard) then return end
   local frame = Menu.frame
   if not IsValid(frame) then return end
   if IsValid(frame.dialog) then
@@ -981,6 +981,12 @@ local function Reopen()
   font_scale = nil
   if Menu.IsOpen() then Menu.Open(Menu.page_id) end
   if IsValid(Menu.wizard) and not Menu.wizard.closing then Menu.wizard:Rebuild() end
+  if IsValid(Menu.loader_dialog) then
+    Menu.loader_dialog.Close()
+    -- VGUI removes the old card at frame end.
+    Menu.loader_dialog = nil
+    Menu.ConfirmLegacy()
+  end
 end
 
 hook.Add('OnScreenSizeChanged', 'BGN_Menu', Reopen)

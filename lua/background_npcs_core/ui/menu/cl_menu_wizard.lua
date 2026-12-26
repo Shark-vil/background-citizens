@@ -577,7 +577,7 @@ concommand.Add('bgn_wizard', function(_, _, args) Menu.OpenWizard(args[1] == 'al
 -- listen server host): a player who joins somebody's server is never greeted, the wizard stays in the menu and the console.
 hook.Add('InitPostEntity', 'BGN_FirstStart', function()
   timer.Simple(5, function()
-    if (game.SinglePlayer() or LocalPlayer():IsListenServerHost()) and not cvar_chosen:GetBool() and not Menu.IsOpen() and not IsValid(Menu.wizard) then
+    if (game.SinglePlayer() or LocalPlayer():IsListenServerHost()) and not cvar_chosen:GetBool() and not Menu.IsOpen() and not IsValid(Menu.wizard) and not IsValid(Menu.loader_dialog) then
       RunConsoleCommand('bgn_mode_chosen', '1')
       Menu.OpenWizard(false)
     end
@@ -585,7 +585,7 @@ hook.Add('InitPostEntity', 'BGN_FirstStart', function()
 end)
 
 hook.Add('OnPauseMenuShow', 'BGN_Wizard', function()
-  if not IsValid(Menu.wizard) then return end
+  if IsValid(Menu.loader_dialog) or not IsValid(Menu.wizard) then return end
   Menu.CloseWizard()
   return false
 end)

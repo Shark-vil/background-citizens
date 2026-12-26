@@ -3,7 +3,6 @@ local text_color_red = Color(255, 0, 0)
 local text_color_mod_title = Color(85, 180, 243)
 local text_color_orange = Color(255, 196, 0)
 local text_color_green = Color(30, 255, 0)
-local text_color_yellow = Color(255, 235, 59)
 -- Compare numeric version components before the optional -pre.N suffix.
 local function CompareVersions(a, b)
   a, b = string.Trim(a), string.Trim(b)
@@ -63,10 +62,7 @@ hook.Add('BGN_PlayerReady', 'BGN_CheckAddonVersion', function(ply)
   if ply ~= LocalPlayer() then return end
   if not ply:IsAdmin() and not ply:IsSuperAdmin() then return end
   version_check(function()
-    -- the phrase holds %s where the command goes: it is drawn in another color
-    local tip = bgNPC.Phrases['bgn.classic.tip'] or language.GetPhrase('bgn.classic.tip')
-    local before, after = string.match(tip, '^(.*)%%s(.*)$')
-    chat.AddText(text_color_red, '[ADMIN] ', text_color_mod_title, 'Background NPCs: ', text_color_orange, before or tip, text_color_yellow, '!bgnclassic', text_color_orange, after or '')
+    bgNPC.ShowLoaderTip()
     -- the server measures the map after the navigation loads, a listen server host is ready before that
     timer.Create('BGN_WalkQuotaGreeting', 1, 30, function()
       local walk_limit = GetGlobal2Int('bgn_walk_auto_limit', -1)

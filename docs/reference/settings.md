@@ -61,6 +61,7 @@ In this table, **admin** includes superadmins. **Server console** means the dedi
 | `bgn_crowd_density low\|medium\|high\|ultra` | Client | Changes caps according to [player authority](../systems/menu.md#crowd-density). |
 | `bgn_classic` | Admin client or server console | Apply the current Core's Classic preset. Local changes apply only to an in-game caller. |
 | `bgn_reset_cvars_to_factory_settings` | Admin client | Apply the [factory reset](../tutorials/Change%20basic%20configuration.md#restore-default-settings) for the covered values. |
+| `!bgnclassic` / `!bgnv2` | Superadmin in chat | [Switch versions](../migration.md#running-the-113-classic-core) and restart the map for everyone. Core asks for confirmation. Legacy returns immediately. |
 | `bgn_loader [core\|legacy]` | Superadmin client or server console | Select the core for the next map. No argument reports usage in the server console. [Legacy](../migration.md#running-the-113-classic-core) |
 | `bgn_config_view <type>` | Admin client or server console | Print the resolved config, for example `bgn_config_view citizen`. For an in-game caller it prints in both realms. |
 | `bgn_config_reload` | Admin client or server console | Clear the resolved config cache on server and clients. |
