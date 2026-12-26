@@ -25,6 +25,6 @@ Populate Garry's Mod maps with civilians, police, bandits and medics. An **actor
 
 ## Documentation version
 
-This site describes the current Core source with version string **2.7.1-pre.2**, including changes after the tag of the same name. See [version history](history.md) for the release boundary and [Classic and Legacy](migration.md) for the older implementation.
+This site describes the current Core source with version string **2.8.0**. See [version history](history.md) for the release boundary and [Classic and Legacy](migration.md) for the older implementation.
 
 Use the language selector in the site header to switch between English and Russian.

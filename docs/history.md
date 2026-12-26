@@ -1,6 +1,6 @@
 # Version history and documentation baseline
 
-Current Core identifies itself as **2.7.1-pre.2**. The matching tag points to `bae852b5`. This documentation also covers later source changes through `662918de`. The entries below describe their respective points in development. Workshop publication is unverified.
+Current Core identifies itself as **2.8.0**. The earlier tag `2.7.1-pre.2` points to `bae852b5`. This documentation also covers later source changes through `662918de`. The entries below describe their respective points in development. Workshop publication is unverified.
 
 Deaths in vehicles count once. Removing a living actor during arrest no longer credits a previous attacker. Spawn danger follows the killer through vehicle changes, and [stolen items](systems/brains.md) remain recoverable.
 

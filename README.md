@@ -16,7 +16,7 @@ The current Core requires no separate SLibrary installation. For AI-driven cars,
 - [Player settings](docs/tutorials/Change%20basic%20configuration.md) · [Troubleshooting](docs/troubleshooting.md) · [Navigation and routes](docs/systems/navigation.md)
 - [Create an actor](docs/tutorials/Creating-Custom-NPCs.md) · [Architecture](docs/architecture.md) · [Actor API](docs/classes/actor/index.md)
 
-This checkout carries version string **2.7.1-pre.2**, including work after the tag of the same name. Workshop availability can differ from the source. See the [version history](docs/history.md).
+This checkout carries version string **2.8.0**. Workshop availability can differ from the source. See the [version history](docs/history.md).
 
 Contributors start with [AGENTS.md](AGENTS.md) and the [documentation specification](SPEC_DOCS.md). See [Building the docs](docs/contributing.md) for local preview and checks.
 
