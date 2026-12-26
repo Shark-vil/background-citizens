@@ -1,0 +1,2997 @@
+
+<!doctype html>
+<html lang="ru" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Setup, practical examples and Lua API for Background NPCs">
+      
+      
+        <meta name="author" content="Shark_vil">
+      
+      
+        <link rel="canonical" href="https://shark-vil.github.io/background-citizens/ru/systems/brains.html">
+      
+      
+        <link rel="prev" href="../examples.html">
+      
+      
+        <link rel="next" href="ghost-crowd.html">
+      
+      
+        
+          <link rel="alternate" href="../../systems/brains.html" hreflang="en">
+        
+          <link rel="alternate" href="brains.html" hreflang="ru">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>Тела и поведение - Background NPCs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#actor-brains" class="md-skip">
+          Перейти к содержанию
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Верхний колонтитул">
+    <a href="../index.html" title="Background NPCs" class="md-header__button md-logo" aria-label="Background NPCs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Background NPCs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Тела и поведение
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Выберите язык">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../systems/brains.html" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="brains.html" hreflang="ru" class="md-select__link">
+              Русский
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Поиск" placeholder="Поиск" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Поиск">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Очистить" aria-label="Очистить" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Инициализация поиска
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Shark-vil/background-citizens" title="Перейти к репозиторию" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Вкладки" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Главная
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../getting-started.html" class="md-tabs__link">
+          
+  
+  
+  Игрокам
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/settings.html" class="md-tabs__link">
+          
+  
+  
+  Администраторам
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/Creating-Custom-NPCs.html" class="md-tabs__link">
+          
+  
+  
+  Авторам контента
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="brains.html" class="md-tabs__link">
+          
+  
+  
+  Игровые системы
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture.html" class="md-tabs__link">
+          
+  
+  
+  Разработчикам
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../history.html" class="md-tabs__link">
+          
+  
+  
+  История и совместимость
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Навигация" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Background NPCs" class="md-nav__button md-logo" aria-label="Background NPCs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Background NPCs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Shark-vil/background-citizens" title="Перейти к репозиторию" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Главная
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Игрокам
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Игрокам
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Быстрый старт
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Change%20basic%20configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Настройка игры
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Частые вопросы
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Решение проблем
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="menu.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Меню настроек
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../information/More%20maps.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Карты
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Администраторам
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Администраторам
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/settings.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Настройки и команды
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="navigation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Навигация и маршруты
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Тестирование и диагностика
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Авторам контента
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Авторам контента
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Creating-Custom-NPCs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Свои акторы
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Modification-of-Existing-NPCs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Изменение акторов
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Actor-Config-Settings.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Параметры акторов
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Примеры GLua
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Игровые системы
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Игровые системы
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Тела и поведение
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="brains.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Тела и поведение
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Содержание">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Содержание
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#choosing-a-brain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Выбор мозга
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Выбор мозга">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspect-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Как проверить план в игре
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fsm-brain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Как работает конечный автомат (FSM)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bodies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Выбор тела
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Выбор тела">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nextbot-movement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Движение NextBot и отношения с NPC
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#perception" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Восприятие
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Восприятие">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#actor-fov" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Кто замечает игрока за спиной?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lethal-weapons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Оружие в руках и звук выстрела
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#threat-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Свидетели, которые не видели убийцу
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weapons-and-teams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Бой и союзники
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Бой и союзники">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pursuing-an-occluded-target" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Что происходит, когда цель скрылась?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sharing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Кто вступает в бой?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#theft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Кража и вмешательство полиции
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#delay-between-skirmishes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Пауза между стычками
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#squads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Отряды
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accuracy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Оружие и точность
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Оружие и точность">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nextbot-pistol-cadence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Темп стрельбы NextBot из пистолета
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goap-brain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Как GOAP планирует бой
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Как GOAP планирует бой">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#plans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Примеры планов
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#extending" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Расширение планировщика на сервере
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tactics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Двери и тактика полиции
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Двери и тактика полиции">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#door-shelter-and-breaching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Удерживание и выбивание дверей
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sieging-a-single-exit-room" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Осада помещения с одним выходом
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hostage-negotiation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Переговоры с заложником
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Почему акторы останавливаются
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Почему акторы останавливаются">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pauses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Расстояние и паузы
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#walk-quota" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Лимит прогулок
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#body-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Смена тела и анимации
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Смена тела и анимации">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#donor-animations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Анимации от модели-донора
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Стулья
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Машины
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#death" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Гибель и удаление
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#police-at-a-body" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Осмотр тела полицией
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#onlookers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зеваки
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-systems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Связанные системы
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ghost-crowd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Фоновая толпа
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="conversations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Разговоры
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="arrest.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Арест
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="wanted.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Розыск
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="vehicles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Транспорт
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gangs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Банды
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="medics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Медики и тела
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="voices.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Голоса
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="scenic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сценические сцены
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Разработчикам
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Разработчикам
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Архитектура
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../classes/actor/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API актора
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/server.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Серверный API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/hooks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Хуки и расширения
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/client.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Клиентский API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/shared.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Общий API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сопровождение документации
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сборка документации
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    История и совместимость
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    История и совместимость
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../history.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    История версий
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сравнение с 1.13
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Инженерный аудит Core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<p><a id="_1"></a></p>
+<h1 id="actor-brains">Тела и поведение акторов<a class="headerlink" href="#actor-brains" title="Permanent link">&para;</a></h1>
+<p><strong>Почему гражданин убежал, хотя мог драться?</strong> При случайном выборе с учётом весов может выпасть испуг, даже если нападавший известен. Конфигурация актора задаёт возможные реакции. Мозг выбирает действие, а тело его выполняет.</p>
+<table>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Куда смотреть</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Сравнить NPC и NextBot</td>
+<td><a href="#bodies">Выбор тела</a></td>
+</tr>
+<tr>
+<td>Проверить решение в игре</td>
+<td><a href="#choosing-a-brain">Выбор мозга и команда отладки</a></td>
+</tr>
+<tr>
+<td>Узнать, кто заметил оружие или убийство</td>
+<td><a href="#actor-fov">Обзор</a> · <a href="#lethal-weapons">Оружие</a> · <a href="#threat-search">Свидетели</a></td>
+</tr>
+<tr>
+<td>Разобраться в погоне или групповом бою</td>
+<td><a href="#pursuing-an-occluded-target">Преследование</a> · <a href="#weapons-and-teams">Союзники</a> · <a href="#goap-brain">Тактика</a></td>
+</tr>
+<tr>
+<td>Выяснить, почему актор остановился</td>
+<td><a href="#lod">Частота обновлений и лимит прогулок</a></td>
+</tr>
+</tbody>
+</table>
+<p>Сервер управляет <code>actor.brain</code> и <code>actor.body</code>. Расстояния ниже указаны в единицах Source. Меняйте настройки в консоли сервера или через <a href="menu.html">меню настроек</a> с правами администратора.</p>
+<p><a id="_7"></a></p>
+<h2 id="choosing-a-brain">Выбор мозга<a class="headerlink" href="#choosing-a-brain" title="Permanent link">&para;</a></h2>
+<p>При изменении <code>bgn_brain</code> сервер сразу заменяет мозг у существующих акторов. Режимы можно сравнить на одной карте.</p>
+<table>
+<thead>
+<tr>
+<th>Команда сервера</th>
+<th>Правило выбора</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bgn_brain fsm</code></td>
+<td><strong>По умолчанию.</strong> Выполнять текущее состояние, например прогулку или бегство.</td>
+</tr>
+<tr>
+<td><code>bgn_brain goap</code></td>
+<td>Планировать бой. В обычных ситуациях использовать те же состояния, что и в FSM.</td>
+</tr>
+<tr>
+<td><code>bgn_brain auto</code></td>
+<td>Сначала проверить зарегистрированное значение <code>brain</code> в конфигурации. Если его нет, выбрать GOAP при непустом списке <code>weapons</code>, иначе FSM.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Пример.</strong> В режиме <code>auto</code> гражданин со списком оружия может получить GOAP, даже если при появлении ему не выпало оружие.</p>
+<h3 id="inspect-plan">Как проверить план в игре<a class="headerlink" href="#inspect-plan" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Запишите текущее значение <code>bgn_brain</code>. На сервере задайте <code>bgn_brain goap</code>.</li>
+<li>С правами администратора наведите прицел на актора BGN и выполните <code>bgn_goap_debug</code> <strong>в консоли игрока</strong>. У консоли выделенного сервера нет прицела.</li>
+<li>В чате появятся набор целей, цель, план и факты. Прочерк может означать отсутствие плана. Если игра просит выбрать актора с GOAP, проверьте прицел и режим.</li>
+<li>Верните значение из первого шага.</li>
+</ol>
+<h3 id="fsm-brain">Как работает конечный автомат (FSM)<a class="headerlink" href="#fsm-brain" title="Permanent link">&para;</a></h3>
+<p>Конечный автомат (FSM) вызывает <code>update</code> текущего состояния из <code>bgNPC.States</code>. Если состояния нет, он выбирает его из <code>at_random</code>.</p>
+<ul>
+<li><strong>Удар по самому актору</strong> → <code>GetReactionForDamage</code> выбирает реакцию из <code>at_damage</code>.</li>
+<li><strong>Помощь союзнику</strong> → <code>GetReactionForProtect</code> выбирает реакцию из <code>at_protect</code>.</li>
+</ul>
+<p>Оба режима учитывают веса реакций, в том числе <code>ignore</code>. Одного появления врага в списке недостаточно для атаки по плану GOAP.</p>
+<p><a id="_6"></a></p>
+<h2 id="bodies">Выбор тела<a class="headerlink" href="#bodies" title="Permanent link">&para;</a></h2>
+<p>Тело отвечает за движение, задачи движка, отношения, оружие и анимации. Его выбирают независимо от мозга.</p>
+<table>
+<thead>
+<tr>
+<th><code>bgn_actor_body</code></th>
+<th>Что появляется</th>
+<th>Совместимость</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npc</code> (по умолчанию)</td>
+<td>Обычный NPC из HL2. Старое значение <code>auto</code> даёт тот же результат.</td>
+<td>Подходит для интеграций, которым нужны <code>IsNPC</code> и <code>OnNPCKilled</code>.</td>
+</tr>
+<tr>
+<td><code>nextbot</code></td>
+<td>При наличии <a href="navigation.html">сети маршрутов</a> классы <code>npc_citizen</code>, <code>npc_metropolice</code> и <code>npc_combine_s</code> могут появиться как <code>bgn_nextbot</code>.</td>
+<td>Аддоны, рассчитанные только на NPC, могут их не заметить.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="nextbot-movement">Движение NextBot и отношения с NPC<a class="headerlink" href="#nextbot-movement" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Застревание на маршруте.</strong> При <code>bgn_nextbot_jump 0</code> (по умолчанию) бот может подождать и переместиться на следующую точку вне <a href="#pursuing-an-occluded-target">радиуса боя</a>. При <code>1</code> он сначала пробует прыгнуть.</li>
+<li><strong>Враг сверху.</strong> При обороне бот останавливается, если видит врага в пределах дальности оружия и перепад высот больше расстояния по горизонтали. При стрельбе бот учитывает высоту цели.</li>
+<li><strong>Нет анимаций.</strong> Если у безоружной модели нет обычных движений, бот использует анимации с винтовкой или пистолетом.</li>
+</ul>
+<p>В режиме NextBot модуль <code>systems/sv_nextbot_hostility.lua</code> раз в секунду проверяет сторонних NPC из HL2 в радиусе 2500. Для каждого NPC он выбирает самое частое отношение к игрокам и применяет его к ботам поблизости. При равенстве голосов или отсутствии игроков результат нейтральный (<code>D_NU</code>).</p>
+<p>Мирный режим и <code>bgn_ignore_another_npc</code> отключают периодическую проверку. Для обычных NPC сохраняются <a href="wanted.html#conflict-memory-and-witnesses">прямые отношения</a>.</p>
+<h2 id="perception">Восприятие<a class="headerlink" href="#perception" title="Permanent link">&para;</a></h2>
+<p><a id="_4"></a></p>
+<h3 id="actor-fov">Кто замечает игрока за спиной?<a class="headerlink" href="#actor-fov" title="Permanent link">&para;</a></h3>
+<p><strong>Стены по-прежнему закрывают обзор.</strong> Сервер проверяет поле зрения отдельно для каждого игрока.</p>
+<ol>
+<li>При <code>bgn_actor_fov 1</code> (по умолчанию) игрок обычно должен быть впереди. Значение <code>0</code> даёт круговой обзор.</li>
+<li><a href="wanted.html">Исключение для розыска</a> действует только для разыскиваемого игрока.</li>
+<li>После встречи, урона или сообщения союзника актор следит за игроком во всех направлениях в течение <code>bgn_actor_fov_memory</code> секунд (по умолчанию 5, диапазон 0–60, <code>0</code> отключает эффект).</li>
+</ol>
+<p>Новая встреча продлевает внимание. Сообщение сохраняет время исходного наблюдения. Запись в списке врагов сама по себе не даёт кругового обзора. Забыв игрока, актор перестаёт за ним следить.</p>
+<p><a id="_3"></a></p>
+<h3 id="lethal-weapons">Оружие в руках и звук выстрела<a class="headerlink" href="#lethal-weapons" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Настройка сервера (обе по умолчанию <code>0</code>)</th>
+<th>Что включает <code>1</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bgn_react_to_lethal_weapon</code></td>
+<td>Раз в секунду жители и полиция ищут знакомое опасное оружие у видимых игроков, NPC и NextBot перед собой в радиусе 800.</td>
+</tr>
+<tr>
+<td><code>bgn_shot_sound_mode</code></td>
+<td>Экспериментальная функция. Знакомый звук выстрела игрока в радиусе 2500 может вызвать защитную реакцию даже при промахе. Актор должен видеть стрелка.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Почему актор не реагирует на оружие в руках?</strong></p>
+<ul>
+<li>Список изначально пуст. Даже при выключенном распознавании сервер запоминает класс активного оружия убийцы при гибели актора. Источник последнего урона должен совпадать с убийцей. Взрывы, урон от транспорта и игроки в машинах исключены.</li>
+<li>Союзники, игнорируемые игроки и игроки в режиме друга исключены. В мирном режиме реакции нет.</li>
+<li>Актор выбирает реакцию из <code>at_damage</code>. При <code>ignore</code>, <code>none</code> или отказе <code>AddEnemy</code> ничего не меняется. Занятый актор может запомнить врага, сохранив своё состояние.</li>
+</ul>
+<p>Само обнаружение не наносит урона, не создаёт запись о конфликте и не объявляет розыск. Если убрать оружие или отключить распознавание, актор сохранит уже известных врагов.</p>
+<p><strong>Хранение на сервере.</strong> Модуль <code>systems/sv_lethal_weapons.lua</code> записывает имена классов со значением <code>true</code> в общий для всех карт файл <code>data/background_npcs/lethal_weapons.json</code>. Файл обновляется только при добавлении класса. Кеш переживает перезагрузку скриптов, поэтому правки файла вступят в силу при следующем запуске карты или сервера.</p>
+<p>Если файл повреждён, сервер сообщает об ошибке и не перезаписывает файл до сброса кеша. При ошибке записи класс остаётся в памяти. Клиент получает только настройку.</p>
+<p><a id="_5"></a></p>
+<h3 id="threat-search">Свидетели, которые не видели убийцу<a class="headerlink" href="#threat-search" title="Permanent link">&para;</a></h3>
+<p>Включите <code>bgn_threat_search 1</code> в разделе <strong>Поведение NPC → Бой и реакции</strong> (по умолчанию <code>0</code>). Через тик после <code>BGN_OnKilledActor</code> сервер проверяет спокойных живых союзников пешком в радиусе 1500, которые видят место гибели, но не убийцу.</p>
+<p>Проверка идёт от жертвы к глазам наблюдателя без учёта угла обзора. Поиск не начинается при гибели в машине, в мирном режиме, для тех, кто уже враждует с убийцей, или если убийца игнорируется либо не участвует в бою.</p>
+<table>
+<thead>
+<tr>
+<th>Свидетель</th>
+<th>Реакция</th>
+<th>Завершение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Житель, кроме полиции и медиков</td>
+<td><code>panic</code> — кричит, бежит в укрытие и приседает.</td>
+<td>Через 15–25 с выбирает случайное состояние.</td>
+</tr>
+<tr>
+<td>Полиция или <code>bandits</code></td>
+<td><code>search_threat</code> — подходят на 200 к месту, где стоял убийца, и патрулируют территорию в радиусе 600.</td>
+<td>Через 45 с или при смерти убийцы.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Случайного прохожего могут принять за убийцу.</strong></p>
+<ol>
+<li>Свидетель ищет такой же класс активного оружия. Если оружия нет, оно входит в <code>bgn_arrest_safe_weapons</code> или игрок в машине, подозревают только самого убийцу. Союзники, игнорируемые сущности и игроки в режиме друга исключены.</li>
+<li>Один и тот же подозреваемый должен быть виден впереди в радиусе 500 три проверки подряд. Между проверками проходит не менее 0,33 с. Частота зависит от обновления мозга.</li>
+<li>При поиске актор выбирает реакцию на урон (<code>ignore</code> и <code>none</code> заменяются на <code>defense</code>). При панике актор убегает. Сигнал слышит только опознанный игрок. При отказе <code>AddEnemy</code> текущее состояние продолжается.</li>
+</ol>
+<p>Атака или новый враг из другой системы прерывает оба состояния. Пока они активны, спавнер не заменяет и не перемещает актора.</p>
+<p><a id="_11"></a></p>
+<h2 id="weapons-and-teams">Бой и союзники<a class="headerlink" href="#weapons-and-teams" title="Permanent link">&para;</a></h2>
+<p><a id="_2"></a></p>
+<h3 id="pursuing-an-occluded-target">Что происходит, когда цель скрылась?<a class="headerlink" href="#pursuing-an-occluded-target" title="Permanent link">&para;</a></h3>
+<p><code>GetEnemy</code> сохраняет выбранную цель и отдаёт <a href="wanted.html#combat-continuation">приоритет</a> враждебным игрокам. Актор продолжает следить и за другими врагами.</p>
+<table>
+<thead>
+<tr>
+<th>Ситуация</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Последняя позиция известна</td>
+<td>В <code>defense</code> актор идёт туда. Отряд строится в колонну без обычного отступа в 550. Потеря видимости прерывает использование укрытия.</td>
+</tr>
+<tr>
+<td>Позиция неизвестна</td>
+<td>Актор останавливается. Сквозь стены он за целью не следит.</td>
+</tr>
+<tr>
+<td>Союзник передал сведения</td>
+<td>Сохраняются исходная позиция и время. Сообщение и обновление памяти NPC не запускают заново 60 секунд поиска.</td>
+</tr>
+<tr>
+<td>Тело сменилось</td>
+<td>Сохраняются цель, последнее наблюдение и недавний нападавший.</td>
+</tr>
+</tbody>
+</table>
+<p>Полиция помнит разыскиваемого игрока до конца погони. Для постоянно видимых целей действуют отдельные правила. Испуганный актор использует переданную позицию игрока до 5 с, затем отдыхает, если опасность миновала. Через 20 с без контакта испуганный актор вне полиции забывает игрока даже во время погони.</p>
+<p><strong>Радиус боя.</strong> Пока в пределах 1000 есть живой известный враг, спавнер не удаляет и не заменяет живого бойца при обычной очистке, а застрявший NextBot не телепортируется. Перед отложенным появлением сервер повторяет проверку. Это фиксированное правило не отменяет смерть, административную очистку или отключение типа.</p>
+<h3 id="sharing">Кто вступает в бой?<a class="headerlink" href="#sharing" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Прямая атака.</strong> Первый удар может добавить противника даже во время другого боя. Хуки могут отменить реакцию. При <code>bgn_team_damage 1</code> союзники получают урон, но не отвечают. Столкновение не исключает жителя из <code>residents</code>.</li>
+<li><strong>Помощь.</strong> Каждые <code>bgn_enemy_share_period</code> секунд (по умолчанию 2, <code>0</code> отключает) пеший боец сообщает о врагах союзникам в радиусе 1000, которые его видят. Спокойный союзник выбирает реакцию из <code>at_protect</code>, занятый только запоминает врага. В машине сообщения принимает лишь полиция.</li>
+<li><strong>Сообщения об игроках.</strong> Сведения передаются до 5 с. Для реакции на периодическое сообщение гражданин должен сам видеть игрока. См. <a href="gangs.html">исключения для банд</a>.</li>
+<li><strong>Испуганный союзник.</strong> С тем же интервалом спокойный пешеход должен увидеть и испуганного союзника, и одного из его врагов в пределах 1000. Проверка охватывает только испуганных акторов в радиусе 2500 от живого игрока.</li>
+</ul>
+<h3 id="theft">Кража и вмешательство полиции<a class="headerlink" href="#theft" title="Permanent link">&para;</a></h3>
+<ol>
+<li>После попытки кражи вор убегает, даже если он только разыграл сцену. В Sandbox вор может унести одно запасное оружие. У NextBot из BGN доступно лишь активное оружие, поэтому запасное украсть нельзя.</li>
+<li>Если жертва-NPC видит попытку кражи, она может отреагировать сразу. Шанс заметить совершённую кражу — 30%. Жертва может позвать полицию, крикнуть или погнаться за вором.</li>
+<li>Из прохожих вмешивается только полиция. Свободный полицейский может догнать и арестовать вора, если видел попытку кражи или одновременно видит зовущего и убегающего вора.</li>
+</ol>
+<p>Добыча сохраняется при посадке и выходе из машины. От удара игрока или полицейского она может выпасть. При неудачном сбросе оружия место остаётся занятым. В DarkRP деньги из кошелька крадут у игроков. Если сущность для сброса nMoney2 отсутствует, деньги остаются у вора.</p>
+<h3 id="delay-between-skirmishes">Пауза между стычками<a class="headerlink" href="#delay-between-skirmishes" title="Permanent link">&para;</a></h3>
+<p>Первая реакция <code>defense</code> из <code>at_protect</code> может помешать союзникам вступить в бой с <strong>другим нападающим BGN</strong> в радиусе 2500. <code>bgn_fight_cooldown</code> по умолчанию равен 60 с (<code>0</code> отключает). Ограничение не касается полиции, самообороны, нападений игроков и сторонних NPC. См. <a href="gangs.html">правила защиты</a>.</p>
+<h3 id="squads">Отряды<a class="headerlink" href="#squads" title="Permanent link">&para;</a></h3>
+<p>При <code>bgn_module_tactical_groups 1</code> (по умолчанию) союзники в <code>defense</code> в радиусе 1200 раз в секунду собираются в отряды до пяти человек. Цель выбирает самый здоровый участник.</p>
+<ul>
+<li>Никто не видит цель → колонна. Цель видна и здоровых бойцов не меньше четырёх → клин. Иначе → линия.</li>
+<li>Бойцы со здоровьем ниже 40% стоят сзади. Позиция хранится в <code>actor.squad.slot</code>, список отрядов — в <code>bgNPC.Squads.list</code>.</li>
+</ul>
+<h3 id="accuracy">Оружие и точность<a class="headerlink" href="#accuracy" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Событие</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Успешная проверка <code>getting_weapon_chance</code></td>
+<td>Актор появляется с оружием. Безоружный испуганный актор может подобрать свободное оружие в радиусе 500 и стрелять с низкой точностью.</td>
+</tr>
+<tr>
+<td>NextBot стреляет</td>
+<td><code>weapon_skill</code> меняет разброс от худшего навыка к лучшему в ×1,4, ×1, ×0,67, ×0,33 или ×0,2 раза. При гибели бот роняет оружие.</td>
+</tr>
+<tr>
+<td>Актор стреляет в текущего врага BGN</td>
+<td>С вероятностью 1% залп направлен в центр цели без разброса. Попадание по ней смертельно. Преграды задерживают пули. На игроков правило не действует.</td>
+</tr>
+</tbody>
+</table>
+<p><a id="nextbot"></a></p>
+<h4 id="nextbot-pistol-cadence">Темп стрельбы NextBot из пистолета<a class="headerlink" href="#nextbot-pistol-cadence" title="Permanent link">&para;</a></h4>
+<p>Стандартный пистолет делает 1–3 выстрела с интервалом около 0,2 с, затем выдерживает паузу 0,45–0,8 с. Перед каждым выстрелом бот проверяет видимость и риск задеть союзника. Перезарядка магазина на 18 патронов занимает 1,8 с. Она и смена цели или оружия сбрасывают серию.</p>
+<h2 id="goap-brain">Как GOAP планирует бой<a class="headerlink" href="#goap-brain" title="Permanent link">&para;</a></h2>
+<p>Планирование действий по целям (GOAP) начинается в <code>defense</code> или <code>retreat</code>. Убегающий актор может использовать его только для поиска двери. Переход в постороннее состояние завершает план. Планировщик не прерывает арест или сдачу.</p>
+<ol>
+<li><strong>Наблюдение.</strong> Датчики обновляют факты каждую секунду, а также при уроне, появлении врага или смене состояния.</li>
+<li><strong>Выбор цели.</strong> Команда или зарегистрированный <code>goap_set</code> задаёт приоритеты. Планировщик ищет самую приоритетную цель с доступным планом.</li>
+<li><strong>Планирование.</strong> Алгоритм A* ищет последовательность действий с малой стоимостью. Каждое действие запускает существующее состояние FSM.</li>
+</ol>
+<h3 id="plans">Примеры планов<a class="headerlink" href="#plans" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Ситуация</th>
+<th>Возможный план</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Видимый вооружённый враг</td>
+<td><code>take_cover → attack</code>. Найти скрытую точку маршрута в радиусе 1000, присесть на 3 с и сражаться с <code>in_cover</code> в течение 10 с.</td>
+</tr>
+<tr>
+<td>Полиция в меньшинстве</td>
+<td><code>take_cover → call_backup → attack</code>. Если укрытия нет, полицейский может вызвать помощь на открытом месте.</td>
+</tr>
+<tr>
+<td>Актор в розыске</td>
+<td><code>hide</code> запускает <code>retreat</code>. В пределах 190 актор может дать отпор, а на расстоянии более 300 при здоровье ниже половины снова отступить.</td>
+</tr>
+<tr>
+<td>Бандит против полиции</td>
+<td><code>surrender</code> может запустить <code>arrest_surrender</code> при включённом <a href="arrest.html">режиме ареста</a> и наличии подходящего полицейского рядом.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Два порога здоровья.</strong> При здоровье ниже 50% факт <code>can_surrender</code> разрешает попытку сдаться (шанс 8% за попытку). Для факта <code>low_health</code>, который влияет на другие приоритеты, нужно менее 35%.</p>
+<p><strong>Когда полиция вызывает подкрепление?</strong> В радиусе 2000 должно быть хотя бы два живых врага и больше врагов, чем живых полицейских, включая вызывающего. Откликнуться могут до трёх свободных пеших полицейских в радиусе 4000. Каждый может вызвать помощь раз в минуту. При включённом розыске врагов вызывающего, кроме полиции, объявляют в розыск.</p>
+<h3 id="extending">Расширение планировщика на сервере<a class="headerlink" href="#extending" title="Permanent link">&para;</a></h3>
+<p>Начните с <code>brain/goap/sv_goap_actions.lua</code>. Это внутренние точки расширения. Чтобы проверить выбор набора целей после инициализации, выполните этот код в серверном скрипте при наличии акторов.</p>
+<div class="highlight"><pre><span></span><code><span class="kr">for</span><span class="w"> </span><span class="nv">_</span><span class="p">,</span><span class="w"> </span><span class="nv">actor</span><span class="w"> </span><span class="kr">in</span><span class="w"> </span><span class="nb">ipairs</span><span class="p">(</span><span class="nv">bgNPC</span><span class="p">.</span><span class="py">Actors</span><span class="p">.</span><span class="nf">GetAll</span><span class="p">())</span><span class="w"> </span><span class="kr">do</span>
+<span class="w">    </span><span class="nb">print</span><span class="p">(</span><span class="nv">actor</span><span class="p">:</span><span class="nf">GetNPC</span><span class="p">(),</span><span class="w"> </span><span class="nv">bgNPC</span><span class="p">.</span><span class="py">GOAP</span><span class="p">.</span><span class="nf">SetFor</span><span class="p">(</span><span class="nv">actor</span><span class="p">))</span>
+<span class="kr">end</span>
+</code></pre></div>
+<p>Результат показывает, какой набор подошёл бы даже актору с FSM. Активный мозг проверяйте <a href="#inspect-plan">командой отладки</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Механизм</th>
+<th>Правило</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bgNPC.GOAP.sensors</code></td>
+<td>Датчик получает <code>actor, npc, enemy</code> и возвращает логическое значение. Учитывайте отсутствие врага.</td>
+</tr>
+<tr>
+<td><code>bgNPC.GOAP.RegisterSet(name, priorities)</code></td>
+<td>Задайте для каждой цели функцию приоритета по состоянию мира. Встроенные наборы — <code>police</code>, <code>gangster</code> и <code>citizen</code>.</td>
+</tr>
+<tr>
+<td><code>bgNPC.GOAP.RegisterAction(name, def)</code></td>
+<td>Укажите <code>state</code>, <code>pre</code>, <code>effects</code> и <code>cost</code>. Без <code>always = true</code> нужен положительный вес состояния в <code>at_damage</code> или <code>at_protect</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Склонность, например <code>call_police</code>, разыгрывается один раз на актора. Неудачное действие блокируется на 5 с независимо от остальных. Кеш планов и неудачных поисков требует тех же экземпляров действий в том же порядке.</p>
+<h2 id="tactics">Двери и тактика полиции<a class="headerlink" href="#tactics" title="Permanent link">&para;</a></h2>
+<p><a id="_8"></a></p>
+<h3 id="door-shelter-and-breaching">Удерживание и выбивание дверей<a class="headerlink" href="#door-shelter-and-breaching" title="Permanent link">&para;</a></h3>
+<p>Актор с GOAP вне полиции может искать укрытие в бою или при бегстве, если здоровье ниже 35%, у него нет оружия против вооружённого врага или в радиусе 1000 противники превосходят числом актора и его вооружённых союзников.</p>
+<table>
+<thead>
+<tr>
+<th>Этап</th>
+<th>Что происходит</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hold_door</code></td>
+<td>Найти открытую незапертую свободную дверь в радиусе 400. Подойти с безопасной стороны (10 с), закрыть и упереться (4 с), держать до 12 с. Повтор через 20 с.</td>
+</tr>
+<tr>
+<td><code>breach_door</code></td>
+<td>Полиция в радиусе 800 может снять временную блокировку актора. Замки карты защищены. Скорость открытия восстанавливается через 0,4 с.</td>
+</tr>
+<tr>
+<td><code>knocked_down</code></td>
+<td>Исходное тело остаётся скрытым и зарегистрированным. Выстрелы по временной физической модели передаются актору. Сам удар дверью урона не наносит.</td>
+</tr>
+<tr>
+<td>Подъём</td>
+<td>Через 3 с актор ищет место в радиусе 96 и повторяет попытку, если встать негде. Удаление модели удаляет и скрытого актора.</td>
+</tr>
+</tbody>
+</table>
+<p>Подходят только вертикальные <code>prop_door_rotating</code> и <code>func_door_rotating</code> без родительской сущности. Модели нужна анимация <code>doorbracer_*</code>. Препятствия могут прервать попытку. Если враг потерян или оказался с той же стороны, блокировка снимается.</p>
+<p><a id="_9"></a></p>
+<h3 id="sieging-a-single-exit-room">Осада помещения с одним выходом<a class="headerlink" href="#sieging-a-single-exit-room" title="Permanent link">&para;</a></h3>
+<p><strong>Даже при собственных маршрутах пешеходов нужна загруженная NavMesh.</strong> Осаду начинает боец с GOAP класса <code>npc_metropolice</code> или <code>npc_combine_s</code>. Союзники с FSM могут присоединиться. Полицейские на переговорах не участвуют.</p>
+<ol>
+<li><strong>Найти вход.</strong> Нужны наблюдение не старше 30 с и вход в пределах 1000. Если исключить вход, должна остаться изолированная область под крышей. Соседние створки считаются одним входом. Подходит и узкий проход между стенами.</li>
+<li><strong>Проверить помещение.</strong> Поиск ограничен 128 областями в радиусе 900 на одном этаже (допуск по высоте 80). Если цель исчезла в пределах 300 от двери, проверяется и другая сторона. Неполная сетка может пропустить реальный выход.</li>
+<li><strong>Занять позиции.</strong> До пяти бойцов остаются впереди. Остальные вооружённые союзники в пределах 2000 отходят минимум на 650. На расстановку даётся 15 с, затем группа ждёт 12 с без обычной стрельбы.</li>
+<li><strong>Открыть проход.</strong> Оператор открывает дверь или пробует ударить ногой (35%). Настройки дверей и резервирование сохраняются. Для применения оружия нужны свободная траектория и подходящая анимация. При помехе на повтор даётся 1,5 с.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Оператор</th>
+<th>Одно применение за попытку</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npc_metropolice</code>, <code>deploy</code></td>
+<td><code>npc_manhack</code> летит внутрь 2 с, затем действует самостоятельно. Атакует врагов оператора, щадит союзников и исчезает через 30 с.</td>
+</tr>
+<tr>
+<td><code>npc_combine_s</code>, <code>grenThrow</code></td>
+<td>У <code>npc_grenade_frag</code> запал на 3,5 с. Проверка зоны взрыва учитывает невраждебных акторов и игроков, кроме оператора.</td>
+</tr>
+</tbody>
+</table>
+<p>Группа ждёт ещё 6 с. Попытка занимает до 50 с, общая пауза для той же цели — 60 с. Урон участнику, потеря оператора или цели, арест, очистка карты или перезагрузка навигации могут прервать осаду. Сервер восстанавливает настройки дверей и управление телами.</p>
+<p><a id="_10"></a></p>
+<h3 id="hostage-negotiation">Переговоры с заложником<a class="headerlink" href="#hostage-negotiation" title="Permanent link">&para;</a></h3>
+<p>Если на линии огня в пределах 100 от игрока-цели стоит испуганный актор вне полиции, полицейские прекращают огонь. Первый предлагает сдаться.</p>
+<ul>
+<li><strong>Во время переговоров</strong> — полицейские останавливаются в пределах 600 и отступают в пределах 400. За 5 с до истечения 20 с звучит предупреждение.</li>
+<li><strong>Освобождение</strong> — если 3 с никто не закрывает игрока, переговоры завершаются мирно.</li>
+<li><strong>Срыв</strong> — если игрок кого-то убил или время вышло, стрельба возобновляется. Новые переговоры возможны после ареста, снижения уровня розыска, смерти или через 120 с.</li>
+</ul>
+<p><a id="_12"></a></p>
+<h2 id="lod">Почему акторы останавливаются<a class="headerlink" href="#lod" title="Permanent link">&para;</a></h2>
+<p>В разделе <strong>Производительность → Сервер</strong> сначала проверьте расстояние, затем лимит прогулок. Сервер сообщает об изменении уровня детализации через <code>BGN_ActorLODChanged(actor, lod)</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Уровень</th>
+<th>Интервал решений</th>
+<th>Интервал движения</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 — рядом или в поле зрения</td>
+<td>0,2 с</td>
+<td>0,1 с</td>
+</tr>
+<tr>
+<td>2 — далеко и вне поля зрения</td>
+<td>1 с</td>
+<td>0,25 с</td>
+</tr>
+<tr>
+<td>3 — с паузами</td>
+<td>0,2 с во время активности</td>
+<td>0,25 с во время активности</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pauses">Расстояние и паузы<a class="headerlink" href="#pauses" title="Permanent link">&para;</a></h3>
+<p>Далёкие безоружные пешеходы вне поля зрения могут делать паузы. Ближние, видимые и вооружённые акторы, а также пассажиры и водители продолжают действовать. Урон или новый враг пробуждает актора минимум на секунду.</p>
+<table>
+<thead>
+<tr>
+<th>Настройка</th>
+<th>По умолчанию</th>
+<th>Эффект</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bgn_lod_near_radius</code></td>
+<td>2500</td>
+<td>В этом радиусе приоритет у частых обновлений.</td>
+</tr>
+<tr>
+<td><code>bgn_disable_logic_radius</code></td>
+<td>500</td>
+<td>Порог для пауз после проверки ближнего радиуса.</td>
+</tr>
+<tr>
+<td><code>bgn_logic_pause</code></td>
+<td>2 с</td>
+<td>Значение <code>0</code> отключает паузы.</td>
+</tr>
+<tr>
+<td><code>bgn_logic_active</code></td>
+<td>1 с</td>
+<td>Время активности в цикле, минимум 0,1 с.</td>
+</tr>
+<tr>
+<td><code>bgn_logic_stagger</code></td>
+<td>0,25 с</td>
+<td>Сдвиг по идентификатору актора. Периоды активности могут пересекаться.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="walk-quota">Лимит прогулок<a class="headerlink" href="#walk-quota" title="Permanent link">&para;</a></h3>
+<p>При <code>bgn_walk_quota 1</code> (по умолчанию) лимит касается <strong>новых мест назначения</strong> для спокойных акторов с <code>WalkToPos</code> в <code>walk</code>. Начатые прогулки, следование за сущностью, бой и восприятие продолжаются. Значение <code>bgn_walk_quota 0</code> отключает лимит.</p>
+<table>
+<thead>
+<tr>
+<th><code>bgn_walk_limit</code></th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-1</code> (по умолчанию)</td>
+<td>При загрузке навигации выполняется до 200 объёмных трассировок. При среднем времени менее 0,02 мс лимита нет. Иначе действует <code>floor(0.8 / average_ms)</code> в пределах 4–64.</td>
+</tr>
+<tr>
+<td><code>0</code></td>
+<td>Без ограничений.</td>
+</tr>
+<tr>
+<td>Положительное целое</td>
+<td>Фиксированное число одновременных прогулок.</td>
+</tr>
+</tbody>
+</table>
+<p>Раз в секунду сервер выдаёт свободные места на 3 с. Первыми идут акторы, которых игрок видит в пределах 5000 под углом до 60° к направлению взгляда, затем те, кто ждёт дольше. Действующий автоматический лимит показывается администраторам в приветствии в чате.</p>
+<h2 id="body-lifecycle">Смена тела и анимации<a class="headerlink" href="#body-lifecycle" title="Permanent link">&para;</a></h2>
+<p><a id="-"></a></p>
+<h3 id="donor-animations">Анимации от модели-донора<a class="headerlink" href="#donor-animations" title="Permanent link">&para;</a></h3>
+<p>Для жестов <code>bgNPC.Animator</code> использует невидимую модель на сервере. Клиенты привязывают копии персонажа и оружия к её костям. Скелеты должны быть совместимы. Статические анимации воспроизводятся на самом теле.</p>
+<ul>
+<li><strong>Начало.</strong> Для <code>Animator.Play</code> обычно нужен зритель в потенциально видимой области (PVS). При осаде <code>settings.require_pvs = false</code> позволяет действовать за закрытыми дверями.</li>
+<li><strong>Новый зритель.</strong> Сервер проверяет зрителей каждые 0,25 с. Они видят остаток анимации. Внешность копируется в начале воспроизведения. Цикл длится до остановки.</li>
+<li><strong>Остановка.</strong> Модуль освобождает приостановленную задачу NPC, только если она ещё активна и статическая анимация не управляет телом.</li>
+</ul>
+<h3 id="chairs">Стулья<a class="headerlink" href="#chairs" title="Permanent link">&para;</a></h3>
+<p>В <code>sit_to_chair</code> маршрут приводит актора на расстояние 300, тело завершает подход, а посадка начинается в пределах 60. Места на карте используют <code>sit_to_chair_2</code> и резервируются до подхода.</p>
+<p>Повторяется только средняя поза. При выходе актор освобождает своё место. Движение и столкновения восстанавливаются у исходных объектов. Новое тело сохраняет свои настройки.</p>
+<h3 id="cars">Машины<a class="headerlink" href="#cars" title="Permanent link">&para;</a></h3>
+<p><a href="vehicles.html">Decent Vehicle</a> заменяет физическое тело сущностью в салоне. Идентичность актора сохраняется. При выходе тело и снаряжение создаются заново. Если для тела нет места, актор остаётся внутри.</p>
+<table>
+<thead>
+<tr>
+<th>Ситуация</th>
+<th>Решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Возвращение</td>
+<td>Раз в 2 с проверяются подходящие машины в пределах 1000. Враги в радиусе 1500 задерживают посадку, нейтральные игроки могут задержать гражданских. Бывший экипаж может занять свободные пассажирские места.</td>
+</tr>
+<tr>
+<td>Захват</td>
+<td>Полиция и бандиты могут захватывать машины другой группы. Если за рулём игрок или союзник, захват невозможен.</td>
+</tr>
+<tr>
+<td>Выход полиции</td>
+<td>Причиной может стать живой враг или цель ареста в пределах 800 либо остаток прочности машины не более 20%. При погоне за водителем полиция может ждать его выхода или остановки примерно на 6 с.</td>
+</tr>
+<tr>
+<td>Отставание в погоне</td>
+<td>При отставании более чем на 2800 вне поля зрения всех игроков машину могут создать заново на скрытой дороге в 600–2200 от разыскиваемого. Экипаж помнит врагов.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ограничения погони.</strong> Замена возможна раз в 8 с на игрока, если число преследующих машин поблизости меньше, чем <code>1 + уровень розыска</code>. См. <code>spawner/sv_police_pursuit.lua</code>.</p>
+<p><strong>Столкновения с NextBot.</strong> Машины на скорости свыше 150 единиц/с могут сбить и отбросить бота. Сервер проверяет кузов и пространство перед ним каждые 0,1 с. Если враг едет в машине, бот целится в транспорт.</p>
+<p>При смертельном наезде NextBot издаёт короткий предсмертный возглас из Half-Life 2. Звук удара тела раздаётся в точке первого сильного столкновения регдолла с поверхностью.</p>
+<p><a id="_13"></a></p>
+<h3 id="death">Гибель и удаление<a class="headerlink" href="#death" title="Permanent link">&para;</a></h3>
+<p><code>BGN_OnKilledActor</code> вызывается до освобождения места и очистки списков врагов. Актор в машине уже может вернуть <code>false</code> из <code>IsAlive()</code>. Для NPC без <code>OnNPCKilled</code> резервная проверка требует действительного нападавшего, удаления в течение секунды после удара и умирающего тела или нулевого здоровья.</p>
+<p>При аресте, исчезновении, явном удалении и очистке карты эта проверка не применяется. Тело без зарегистрированного актора может быть удалено через 3 с даже при <code>bgn_enable 0</code>.</p>
+<h3 id="police-at-a-body">Осмотр тела полицией<a class="headerlink" href="#police-at-a-body" title="Permanent link">&para;</a></h3>
+<p>При гибели вне транспорта тела в радиусе 150 образуют одно место происшествия. Его может осмотреть свободный или гуляющий полицейский без врагов в радиусе 2000. Он ждёт решения вызванного медика. Новый враг прерывает осмотр. Оживление завершает его.</p>
+<h3 id="onlookers">Зеваки<a class="headerlink" href="#onlookers" title="Permanent link">&para;</a></h3>
+<p>Гибель вне машины привлекает внимание на 45 с. Через 5 с могут собраться до четырёх спокойных гражданских в радиусе 1500. Они наблюдают 12–25 с. Выстрел может их спугнуть. <code>BGN_ActorRevived</code> завершает сцену.</p>
+<p><a id="_14"></a></p>
+<h2 id="related-systems">Связанные системы<a class="headerlink" href="#related-systems" title="Permanent link">&para;</a></h2>
+<p><a id="medics"></a>
+<a id="bodies_1"></a></p>
+<ul>
+<li><a href="medics.html">Медики и тела</a> — кого можно спасти, сроки вызовов, опасные зоны, очистка и интеграция с Artagdoll.</li>
+</ul>
+<p><a id="gangs"></a></p>
+<ul>
+<li><a href="gangs.html">Банды</a> — групповое движение, помощь союзников и состав банд.</li>
+</ul>
+<p><a id="_15"></a>
+<a id="police-weapon-choice-and-witnessed-harm"></a></p>
+<ul>
+<li><a href="arrest.html#police-weapon-choice-and-witnessed-harm">Выбор оружия полицией и замеченный урон</a> — как полиция выбирает оружие и запоминает пострадавших.</li>
+<li><a href="testing.html">Проверки и диагностика</a> — в <code>bgn_selftest</code> входят <code>tests/sv_lethal_weapons.lua</code> и <code>tests/sv_threat_search.lua</code>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  К началу
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Нижний колонтитул" >
+        
+          
+          <a href="../examples.html" class="md-footer__link md-footer__link--prev" aria-label="Назад: Примеры GLua">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Назад
+              </span>
+              <div class="md-ellipsis">
+                Примеры GLua
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="ghost-crowd.html" class="md-footer__link md-footer__link--next" aria-label="Вперед: Фоновая толпа">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Вперед
+              </span>
+              <div class="md-ellipsis">
+                Фоновая толпа
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2020 - 2021 Shark_vil
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Shark-vil/" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://discord.gg/wZwtQTU" target="_blank" rel="noopener" title="discord.gg" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M492.5 69.8c-.2-.3-.4-.6-.8-.7-38.1-17.5-78.4-30-119.7-37.1-.4-.1-.8 0-1.1.1s-.6.4-.8.8c-5.5 9.9-10.5 20.2-14.9 30.6-44.6-6.8-89.9-6.8-134.4 0-4.5-10.5-9.5-20.7-15.1-30.6-.2-.3-.5-.6-.8-.8s-.7-.2-1.1-.2C162.5 39 122.2 51.5 84.1 69c-.3.1-.6.4-.8.7C7.1 183.5-13.8 294.6-3.6 404.2c0 .3.1.5.2.8s.3.4.5.6c44.4 32.9 94 58 146.8 74.2.4.1.8.1 1.1 0s.7-.4.9-.7c11.3-15.4 21.4-31.8 30-48.8.1-.2.2-.5.2-.8s0-.5-.1-.8-.2-.5-.4-.6-.4-.3-.7-.4c-15.8-6.1-31.2-13.4-45.9-21.9-.3-.2-.5-.4-.7-.6s-.3-.6-.3-.9 0-.6.2-.9.3-.5.6-.7c3.1-2.3 6.2-4.7 9.1-7.1.3-.2.6-.4.9-.4s.7 0 1 .1c96.2 43.9 200.4 43.9 295.5 0 .3-.1.7-.2 1-.2s.7.2.9.4c2.9 2.4 6 4.9 9.1 7.2.2.2.4.4.6.7s.2.6.2.9-.1.6-.3.9-.4.5-.6.6c-14.7 8.6-30 15.9-45.9 21.8-.2.1-.5.2-.7.4s-.3.4-.4.7-.1.5-.1.8.1.5.2.8c8.8 17 18.8 33.3 30 48.8.2.3.6.6.9.7s.8.1 1.1 0c52.9-16.2 102.6-41.3 147.1-74.2.2-.2.4-.4.5-.6s.2-.5.2-.8c12.3-126.8-20.5-236.9-86.9-334.5zm-302 267.7c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.4 59.2-52.8 59.2m195.4 0c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.2 59.2-52.8 59.2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://steamcommunity.com/id/shark_vil/" target="_blank" rel="noopener" title="steamcommunity.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M504 256c0 137-111.2 248-248.4 248-113.8 0-209.6-76.3-239-180.4l95.2 39.3c6.4 32.1 34.9 56.4 68.9 56.4 39.2 0 71.9-32.4 70.2-73.5l84.5-60.2c52.1 1.3 95.8-40.9 95.8-93.5 0-51.6-42-93.5-93.7-93.5s-93.7 42-93.7 93.5v1.2L184.6 279c-15.5-.9-30.7 3.4-43.5 12.1L8 236.1C18.2 108.4 125.1 8 255.6 8 392.8 8 504 119 504 256M163.7 384.3l-30.5-12.6c5.6 11.6 15.3 20.8 27.2 25.8 26.9 11.2 57.8-1.6 69-28.4 5.4-13 5.5-27.3.1-40.3S214 305.6 201 300.2c-12.9-5.4-26.7-5.2-38.9-.6l31.5 13c19.8 8.2 29.2 30.9 20.9 50.7-8.3 19.9-31 29.2-50.8 21m173.8-254.5a62.3 62.3 0 1 1 0 124.6 62.3 62.3 0 1 1 0-124.6m.1 109a46.8 46.8 0 1 0 0-93.6 46.8 46.8 0 1 0 0 93.6"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://www.youtube.com/channel/UCceZ68lbnrBGBPXgMPBOfoA" target="_blank" rel="noopener" title="www.youtube.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M549.7 124.1c-6.2-23.7-24.8-42.3-48.3-48.6C458.9 64 288.1 64 288.1 64S117.3 64 74.7 75.5c-23.5 6.3-42 24.9-48.3 48.6C15 167 15 256.4 15 256.4s0 89.4 11.4 132.3c6.3 23.6 24.8 41.5 48.3 47.8C117.3 448 288.1 448 288.1 448s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zM232.2 337.6V175.2l142.7 81.2z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.tracking", "navigation.sections", "toc.integrate", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0415\u0449\u0451 1 \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.more.other": "\u0415\u0449\u0451 # \u043d\u0430 \u044d\u0442\u043e\u0439 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435", "search.result.none": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0435", "search.result.other": "\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439: #", "search.result.placeholder": "\u041d\u0430\u0447\u043d\u0438\u0442\u0435 \u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430", "search.result.term.missing": "\u041e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442", "select.version": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u0441\u0438\u044e"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,2384 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Setup, practical examples and Lua API for Background NPCs">
+      
+      
+        <meta name="author" content="Shark_vil">
+      
+      
+        <link rel="canonical" href="https://shark-vil.github.io/background-citizens/systems/menu.html">
+      
+      
+        <link rel="prev" href="../troubleshooting.html">
+      
+      
+        <link rel="next" href="../information/More%20maps.html">
+      
+      
+        
+          <link rel="alternate" href="menu.html" hreflang="en">
+        
+          <link rel="alternate" href="../ru/systems/menu.html" hreflang="ru">
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>Settings menu - Background NPCs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#settings-menu" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="Background NPCs" class="md-header__button md-logo" aria-label="Background NPCs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Background NPCs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Settings menu
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="menu.html" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../ru/systems/menu.html" hreflang="ru" class="md-select__link">
+              Русский
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Shark-vil/background-citizens" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../getting-started.html" class="md-tabs__link">
+          
+  
+  
+  Play
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/settings.html" class="md-tabs__link">
+          
+  
+  
+  Server administration
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/Creating-Custom-NPCs.html" class="md-tabs__link">
+          
+  
+  
+  Create and extend
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="brains.html" class="md-tabs__link">
+          
+  
+  
+  Gameplay systems
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture.html" class="md-tabs__link">
+          
+  
+  
+  Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../history.html" class="md-tabs__link">
+          
+  
+  
+  History and compatibility
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Background NPCs" class="md-nav__button md-logo" aria-label="Background NPCs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Background NPCs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Shark-vil/background-citizens" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Play
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Play
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Change%20basic%20configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configure the game
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings menu
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="menu.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings menu
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#spawn-and-recycling-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spawn and recycling settings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wanted-npc-tracking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wanted NPC tracking
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#interface-size-and-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interface size and migration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#first-start-setup-wizard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        First start: setup wizard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classic-spawn-menu-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classic spawn menu pages
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Classic spawn menu pages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#clips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clips
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#crowd-density" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Crowd density
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#setting-change-notices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setting change notices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#optional-addons-on-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional addons on SERVER
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#spawn-area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spawn Area
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../information/More%20maps.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Server administration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Server administration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/settings.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings and commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="navigation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Navigation and routes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing and diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and extend
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Create and extend
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Creating-Custom-NPCs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom actors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Modification-of-Existing-NPCs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edit actors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Actor-Config-Settings.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actor settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GLua examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gameplay systems
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gameplay systems
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="brains.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bodies and brains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ghost-crowd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ghost crowd
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="conversations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="arrest.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrest
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="wanted.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wanted
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="vehicles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vehicles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gangs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gangs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="medics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medics and bodies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="voices.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="scenic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scenic scenes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../classes/actor/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actor API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/server.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Server API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/hooks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hooks and extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/client.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Client API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/shared.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintaining the docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building the docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    History and compatibility
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    History and compatibility
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../history.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with 1.13
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core engineering audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="settings-menu">Settings menu<a class="headerlink" href="#settings-menu" title="Permanent link">&para;</a></h1>
+<p>Open <strong>?</strong> or enter <code>bgn_menu faq</code> for offline help. Expand a topic or search for a symptom with Ctrl+F. Press Enter for the first match or click the result heading to reveal a setting, including a collapsed group. Back returns from help to the previous page or search. Links open settings without applying changes.</p>
+<p>Open it with the console command <code>bgn_menu [page]</code>, the <strong>Background NPCs</strong> icon in the context menu (C),
+or <strong>Spawn menu → Options → Background NPCs → New settings menu → Open the new settings menu</strong>.
+For common actions and defaults, see <a href="../tutorials/Change%20basic%20configuration.html">Configure the game</a> and the <a href="../reference/settings.html">settings reference</a>.</p>
+<p>After a map loads, the update video prompt waits for any open setup wizard or settings window to close. <strong>Watch video</strong> opens YouTube. Either button, or Esc, dismisses the prompt for this video across maps and servers on this client.
+To test the prompt again, run <code>bgn_update_video_reset</code> in the client console and reload the map.</p>
+<p>The window scales with the screen height and width (designed at 960 px of height, so 1080p is 1.125x; the narrower side wins, so it fits 4:3 and small screens, base at least 0.9× before personal zoom and the width cap), has a light and a dark theme
+(<code>bgn_menu_dark</code>, also the sun / moon button) and soft interface sounds (<code>bgn_menu_sounds</code>).
+Texts follow the game language (English and Russian), or the one chosen in <strong>Personal settings → Settings window</strong>
+(<code>bgn_cl_ui_language</code>: <code>auto</code>, <code>english</code>, <code>russian</code>): the chosen language's
+<code>resource/localization/&lt;lang&gt;/bgn_*.properties</code> are loaded over the game's. <code>language.Add</code> doesn't replace a
+phrase the game already loaded, so they are also kept in <code>bgNPC.Phrases</code>, which <code>Menu.Text</code> reads first.
+The interface language doesn't change the NPC phrases: they have <code>bgn_cl_voice_language</code> (see voices.md).
+Language synchronization sends only the language code to SERVER (<code>bgn_cl_language</code>), so server-generated Tool reports use the selected mod language as well.</p>
+<p>The search field (Ctrl+F) looks through every page: labels, help texts and cvar names; Esc clears it.
+The full screen button (or a double click on the header) maximizes the window.</p>
+<p><strong>Overview</strong> shows spawning status. Turning spawning off can remove existing NPCs. <strong>NPC behavior</strong> groups gameplay modes. <strong>Navigation</strong> includes map updates, reload, clear and delete. Server controls require administrator rights. Client settings affect your own game.
+Players without admin rights see only the client options, including in search.</p>
+<ul>
+<li><strong>Population</strong> (<code>bgn_menu crowd</code>) groups density, the population scale and both ghost modes. To stop seeing ghosts, turn off server ghosts first, then your own. If the server controls ghosts, personal controls stay visible but locked.</li>
+<li><strong>Sound &amp; speech</strong> groups conversations, subtitles, voices and crowd noise.</li>
+<li><strong>Performance</strong> groups walking limits, distant NPC activity and local rendering.</li>
+<li><strong>Tools &amp; diagnostics</strong> separates server tests and maintenance from local checks.</li>
+</ul>
+<p><code>bgn_menu_as_player [1/0]</code> (no argument toggles) shows the window as a non-admin sees it, for debugging; the
+server still checks the rights.</p>
+<p><strong>Tools &amp; diagnostics → Administrator tools</strong> runs the <a href="testing.html">testing mode</a>: spawn, vehicle, state and settings checks with a copyable log.</p>
+<p>Spawnmenu <strong>Options → Background NPCs → Debugging</strong> collects debug overlays, NPC paths, actor WH,
+the state/decision inspector, sight visualization and an actor first-person camera. See <a href="testing.html#spawnmenu-debug-page">debug controls</a>.</p>
+<p><strong>Modules &amp; integrations</strong> keeps the server switches and <strong>Configure</strong> buttons for admins. Players get a direct link to <strong>Wanted</strong> for their own display and highlight settings, and to <strong>Decent Vehicle</strong> for the taxi route hologram. Module pages are searchable. Decent Vehicle server settings require <code>DecentVehicleDestination</code>.
+<strong>Modules &amp; integrations → Staged scenes → Configure</strong> has a checkbox for each automatically eligible scene (<code>bgn_scenic_&lt;id&gt;</code>).
+Administrators can open <strong>NPC types</strong> directly from the sidebar or next to the population scale in <strong>Population</strong>. Use the switch on the right to enable or disable a type. Click the rest of the header to adjust its limit and other settings. The highlighted card contains all settings for that type.</p>
+<p><strong>NPC types</strong> shows the vehicle count of a type with a blue <strong>Decent Vehicle</strong> badge (only while Decent Vehicle is loaded) and <strong>Spawn with carried items</strong> (<code>bgn_carry_items_&lt;type&gt;</code>) only for types with a <code>carry_items</code>
+config table. Both controls also exist in Classic settings and affect future spawning. Ghosts and materialized server ghosts do not carry items.
+Admins can disable all danger zones under NPC spawning (<code>bgn_spawn_danger 0</code>). No new zones form and existing zones are ignored until re-enabled or expired. All bandit cards share duration and radius sliders (60 seconds and 1500 units). Set duration to 0 to disable just one group.</p>
+<p>Each card shows the <a href="../tutorials/Actor-Config-Settings.html#spawn_danger">area created by that actor's death</a>. Numbers are fixed. Bound ConVars get sliders for duration (0–600 seconds) and radius (0–5000 units). Extra <code>menu_sliders</code> appear only on the declaring card, such as the medic's <a href="medics.html">hopeless death chance</a>.
+Tools are split into <strong>Background NPCs: Editor</strong> (route points, spawn areas, seats) and <strong>Background NPCs: Debugging</strong> (actor inspector, navigation, movement, scenes, carried items). The debug page shares UID selection, visualization modes, distance/limit filters and freeze controls with the inspector Tool.</p>
+<p><strong>NPC behavior → Combat and reactions</strong> and <strong>Classic → Extensions</strong> contain <strong>React to weapons in hands</strong>
+(<code>bgn_react_to_lethal_weapon</code>, SERVER/admin, default <code>0</code>). Learning continues while off;
+see <a href="brains.html#lethal-weapons">detection, reactions and stored weapon classes</a>.
+These panels include <a href="brains.html#actor-fov">actor vision and attention time</a>. The wanted player override sits beside the detection radius in <a href="wanted.html">wanted settings</a>.
+They also contain <strong>Panic and threat search</strong> (<code>bgn_threat_search</code>, SERVER/admin, default <code>0</code>);
+see <a href="brains.html#threat-search">panic and threat search</a>.</p>
+<p><strong>NPC behavior → World interactions</strong> contains the controls for opening doors and locked doors; see <a href="navigation.html">navigation</a>.</p>
+<h2 id="spawn-and-recycling-settings">Spawn and recycling settings<a class="headerlink" href="#spawn-and-recycling-settings" title="Permanent link">&para;</a></h2>
+<p>The <a href="ghost-crowd.html">server ghost crowd</a> can free a slot without the unseen delay when a distant pedestrian is behind cover for every player.</p>
+<p>While seated, the client reports the rendered camera offset and direction up to ten times per second. Without a fresh report the server checks every direction from the seat. The player's car cannot hide a spawn. In third person, cover must block both the camera and the seat, including the pedestrian's shoulders.</p>
+<p>Above 200 units per second, the server prioritizes pedestrian spots along the route. It uses chassis velocity in vehicles and horizontal player velocity otherwise. In vehicles it also checks cover a quarter second ahead. While someone moves that fast, the unseen delay is capped at two seconds for eligible pedestrians outside every player's spawn radius.</p>
+<p>The <strong>Spawning</strong> page holds the pedestrian settings; the vehicle visibility radius is in <strong>Modules &amp; integrations → Decent Vehicle → Configure</strong>. Server defaults:</p>
+<table>
+<thead>
+<tr>
+<th>Cvar</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bgn_spawn_period</code></td>
+<td>0</td>
+<td>Pause in seconds between spawner passes.</td>
+</tr>
+<tr>
+<td><code>bgn_actors_max_teleports</code></td>
+<td>10</td>
+<td>Maximum actor teleports per second.</td>
+</tr>
+<tr>
+<td><code>bgn_actors_teleporter</code></td>
+<td>1</td>
+<td>Move eligible unseen actors instead of removing them. After a successful teleport, actors forget all enemies except wanted targets.</td>
+</tr>
+<tr>
+<td><code>bgn_spawn_radius</code></td>
+<td>3000</td>
+<td>Radius used to find spawn points around players.</td>
+</tr>
+<tr>
+<td><code>bgn_spawn_block_radius</code></td>
+<td>600</td>
+<td>No pedestrian spawns this close to any player.</td>
+</tr>
+<tr>
+<td><code>bgn_spawn_no_visibility_trace</code></td>
+<td>0</td>
+<td>Skip the pedestrian cover trace: a spawn or teleport point in any player's field of view is rejected even behind an obstacle.</td>
+</tr>
+<tr>
+<td><code>bgn_vehicle_spawn_visibility_radius</code></td>
+<td>2000</td>
+<td>Within this distance in a player's view direction vehicles spawn only when the whole car body (a grid of points over its size) is hidden behind cover; affects vehicles only.</td>
+</tr>
+<tr>
+<td><code>bgn_actor_unseen_time</code></td>
+<td>30</td>
+<td>Seconds unseen by every player before normal recycling. The fast movement exception above also applies to over-limit actors. Zero permits immediate recycling out of sight.</td>
+</tr>
+<tr>
+<td><code>bgn_vehicle_takeover_delay</code></td>
+<td>15</td>
+<td>Seconds after a BGN driver dies before a nearby actor may recover the car. Set to <code>0</code> to disable.</td>
+</tr>
+<tr>
+<td><code>bgn_vehicle_cleanup_time</code></td>
+<td>120</td>
+<td>Cleanup timeout for an unseen BGN car left without a driver or failing to move more than 128 units from its anchor; <code>0</code> disables this additional cleanup.</td>
+</tr>
+</tbody>
+</table>
+<p>Pedestrian spawn and teleport checks test feet, chest and head against visible obstructions; vehicle spawns test a grid over the car body. A point in a player's view counts as covered only when the obstruction stops the sight line at least 40 units short of it, and the player's own car does not count as cover. Outside the view cone, points beyond the block radius remain eligible. Candidate checks do not yield midway. After a successful teleport the server briefly stops transmitting the body so clients do not draw it between the two positions. Busy actors (conversation, arrest, revival and scenic work), seated actors and locked states are protected from normal recycling. The unseen timeout applies to over-limit actors too; disabling the addon or an actor type follows its separate removal path. Vehicle cleanup checks the chassis against all players, including partially exposed cars and occupied seats.</p>
+<h2 id="wanted-npc-tracking">Wanted NPC tracking<a class="headerlink" href="#wanted-npc-tracking" title="Permanent link">&para;</a></h2>
+<p><strong>Modules &amp; integrations → Wanted → Wanted NPC tracking distance</strong> and the classic <strong>Wanted</strong> page show the effective distance (default <strong>1000</strong> units). For compatibility, <code>bgn_spawn_radius_visibility</code> stores twice that distance (default <code>2000</code>). This setting affects <a href="wanted.html">wanted NPCs</a> only.</p>
+<h2 id="adding-a-page">Adding a page<a class="headerlink" href="#adding-a-page" title="Permanent link">&para;</a></h2>
+<p>See <a href="../reference/client.html#add-a-settings-page">the settings page example and builder reference</a> to add controls from a separate addon.</p>
+<h2 id="other-works">Other works<a class="headerlink" href="#other-works" title="Permanent link">&para;</a></h2>
+<p>The last page (<code>other_works</code>, <code>order = math.huge</code>) shows a random
+page of the author's Workshop items: preview, title, short description, Subscribe (<code>steamworks.Subscribe</code>).
+The page count is read from the first page. Previews are cached in <code>data/bgn_workshop/&lt;id&gt;.jpg|png</code>;
+GIF previews are skipped. A failed load is not retried until the next map, the page says it couldn't load.
+Any page can use <code>highlight = true</code>.</p>
+<h2 id="interface-size-and-migration">Interface size and migration<a class="headerlink" href="#interface-size-and-migration" title="Permanent link">&para;</a></h2>
+<p><code>bgn_cl_ui_scale</code> (75–200% in Personal settings, stored as 0.75–2, default 1) multiplies the menu scale, which otherwise follows the screen size (<code>Menu.Scale</code>); the menu reopens on change. Zoom is capped by screen width. Wide sliders and choices move below their labels when space is tight.</p>
+<p>One-time migration (<code>systems/sh_settings_migration.lua</code>): while <code>bgn_settings_rev</code> (server) / <code>bgn_cl_settings_rev</code> (client) is 0, the settings that 2.x turned on by itself go back to the old behavior: ghost crowd off, <code>bgn_actor_body auto</code> -&gt; <code>npc</code>, <code>bgn_brain auto</code> -&gt; <code>fsm</code>. A client already in <code>bgn_mode new</code> keeps its choice.</p>
+<h2 id="first-start-setup-wizard">First start: setup wizard<a class="headerlink" href="#first-start-setup-wizard" title="Permanent link">&para;</a></h2>
+<p>Five seconds after loading, a single-player or listen-server host sees <strong>Quick Setup</strong> selected if <code>bgn_mode_chosen</code> is 0 and neither window is open. Opening automatically sets the flag to 1. Joining someone else's server does not open setup. Run <code>bgn_mode_chosen 0</code> to request it on the next map.</p>
+<p>Open setup any time from <strong>Overview</strong>, <strong>Personal settings</strong> or the client console. Dismissing the Quick settings card leaves a setup button.</p>
+<ul>
+<li><strong>Quick Setup</strong> (<code>bgn_wizard</code>) covers spawning, population and behavior. When spawning is off, Quick goes straight to review. If route data is missing or reports zero points, it offers help. With zero points and another map network detected, administrators can switch a forced source back to <strong>Auto</strong>. For an unsaved custom graph they can also enable in-memory generation.</li>
+<li><strong>Advanced Setup</strong> (<code>bgn_wizard all</code>) also covers NPC types, map sources, movement, AI, police, scenes, integrations, performance, speech and interface settings. Close a linked settings page to resume. Players without administrator rights see personal controls and server limits. Classic is a local hint. Choosing Advanced exposes alternatives without applying a preset.</li>
+<li><strong>Review</strong> shows the latest values available to the client. Server updates can arrive later. Local addon detection cannot confirm server support. Subscribing requires a separate click.</li>
+</ul>
+<p>Changes apply as you go. <strong>Skip setup</strong>, Esc and <strong>Finish</strong> keep applied changes. Use Back and select the previous value to undo a change. Record custom type limits before changing <a href="#crowd-density">density</a>.</p>
+<p><code>Menu.WizardSteps</code> in <code>ui/menu/cl_menu_wizard.lua</code> filters <code>STEPS</code> by path and permissions before building the current step. Keep IDs stable for return navigation. SERVER publishes <code>bgn_route_status</code> on provider load and generation completion. It reports the active provider, point count and map network hints. Check <code>bgn_nav_info</code> for current details after manual edits. Points alone cannot establish connectivity.</p>
+<p>To add a step, register its <code>id</code> and <code>build(page, frame)</code> in <code>STEPS</code>. Set <code>admin</code>, <code>advanced</code> or <code>clip</code> where needed. Translate <code>bgn.wizard.&lt;id&gt;</code> and <code>bgn.wizard.&lt;id&gt;.desc</code> in both languages. Comparison clips use <code>bgn.wizard.&lt;clip&gt;.l1</code> and <code>.l2</code>.</p>
+<h2 id="classic-spawn-menu-pages">Classic spawn menu pages<a class="headerlink" href="#classic-spawn-menu-pages" title="Permanent link">&para;</a></h2>
+<p>Spawn menu → Options → Background NPCs also keeps the pages of the old versions (General, Actors, Spawn, Wanted, Arrest, Extensions, Optimization, Addons, Client, Workshop) for those who are used to them. They are generated from the <code>PAGES</code> table in <code>ui/settings/cl_classic_settings.lua</code>: an item is <code>{ kind, cvar_or_command, phrase_key, ... }</code> (<code>check</code>, <code>slider</code>, <code>button</code>, <code>actors</code>), a page marked <code>admin = true</code> shows a note to non-admins. Optimization hides server rows from players. Text comes from <code>resource/localization/&lt;lang&gt;/bgn_*.properties</code> (English and Russian, or the language chosen in the settings window). An item whose cvar or command no longer exists is skipped. The <em>Settings</em> page there opens the new window. Admin command <code>bgn_classic</code> / chat <code>!bgn_classic</code> applies the classic preset (<code>bgNPC.ClassicPreset</code> in <code>systems/sh_classic_mode.lua</code>, the same one the <em>Classic</em> mode uses).</p>
+<h3 id="clips">Clips<a class="headerlink" href="#clips" title="Permanent link">&para;</a></h3>
+<p>GMod can't play video, so a clip is a frame atlas: <code>materials/background_npcs/wizard/&lt;clip&gt;.jpg</code>, 2048x2048,
+5 columns of 384x216 frames, 45 frames played at 10 fps. For comparison clips the first label is shown over the first half
+of the frames and the second over the rest ("before" / "after"). A missing atlas draws a plain placeholder.</p>
+<p><code>python tools/make_wizard_clips.py &lt;addon root&gt; &lt;clip&gt; &lt;frames dir&gt; [&lt;frames dir&gt; ...]</code> builds an atlas: every
+folder gives an equal share of the frames (two folders: before, after), the first two frames of each folder are
+dropped. The clips were recorded in game on gm_bigcity_improved: a fixed time step (<code>host_framerate 10</code>), a
+screenshot per frame, a free camera and hand-made scenes (NPCs placed in front of the camera, a staged
+firefight, a chase with the wanted level set).</p>
+<h2 id="crowd-density">Crowd density<a class="headerlink" href="#crowd-density" title="Permanent link">&para;</a></h2>
+<p>A nonmatching configuration shows <strong>Custom</strong>. Changing the population scale recalculates individual type limits.</p>
+<p>The Population page and the setup wizard offer a preset that sets
+<code>bgn_max_npc</code> (type limits follow it), <code>bgn_ghost_crowd_max</code> and <code>bgn_cl_ghost_crowd_max</code>. It works on any server,
+by who presses it: an <strong>admin</strong> changes the server limits and his own ghosts; a <strong>player</strong> changes only his own ghosts
+(<code>bgn_cl_ghost_crowd_max</code>), and only while the server does not run the ghost crowd (<code>bgn_ghost_crowd 0</code>). When the
+server runs the ghosts and the player is not an admin, the preset is hidden and the personal switch stays visible with a lock.</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th style="text-align: right;">Population scale</th>
+<th style="text-align: right;">Ghost cap per mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>low</code></td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><code>medium</code> (registered defaults)</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">40</td>
+</tr>
+<tr>
+<td><code>high</code></td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">80</td>
+</tr>
+<tr>
+<td><code>ultra</code></td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">150</td>
+</tr>
+</tbody>
+</table>
+<p>Example in the client console: <code>bgn_crowd_density low</code>.</p>
+<p>The population scale feeds the percentage quotas. Each enabled type uses its own quota, including any fixed quotas. No preset is selected when the preset values were changed by hand. Presets: <code>DENSITY</code> in <code>ui/menu/cl_menu_pages.lua</code>.</p>
+<h2 id="setting-change-notices">Setting change notices<a class="headerlink" href="#setting-change-notices" title="Permanent link">&para;</a></h2>
+<p>Every change of a setting shows a notice in the bottom right corner, drawn above the menus: a <strong>blue</strong> <em>SERVER</em>
+plate (<code>#03a9f4</code>) for a server setting (also one changed by the testing mode's <em>Fix</em> button), announced to all players
+after the server has applied it, and an <strong>amber</strong> <em>CLIENT</em> plate (<code>#dea909</code>) for a <code>bgn_cl_*</code> setting, shown only to its
+player. A plate has the name and <code>old &gt; new</code>; every change gets a plate (no cap, the stack grows upwards), a plate lives 6 seconds and they leave one by one in the
+order they came; every switch makes a new plate, while a slider changed again updates its own plate in place instead of stacking new ones, and the limits that
+the mod rewrites by itself after <code>bgn_max_npc</code> are not announced. If an admin's copy is stale, the server sends the real
+value back quietly.</p>
+<p>The notices are standalone (<code>core/sh_notice.lua</code>): the file is included first, has its own network string, language
+check and drawing, and a drawing error is caught, so a failure of any later script cannot silence them. For your own
+cvar call <code>bgNPC.Notice.Watch(name)</code> (server cvar: everybody sees it; client cvar: its player).</p>
+<h2 id="optional-addons-on-server">Optional addons on SERVER<a class="headerlink" href="#optional-addons-on-server" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>bgn_module_artagdoll</code> (0) enables <a href="medics.html">rescue of living Artagdoll casualties</a>.</li>
+<li><code>bgn_module_stormfox2</code> defaults to 0. At 1, rain or night halves each type limit, rounded to the nearest integer. The normal unseen-actor recycler checks the current cap, so clearing weather leaves no pending weather removals. The stored limit stays unchanged.</li>
+<li><code>bgn_module_arc9_weapon_replacement</code>, <code>bgn_module_arccw_weapon_replacement</code> and <code>bgn_module_tfa_weapon_replacement</code> default to 0. For weapon-capable NPCs enable a module, install guns and enable <code>arc9_npc_autoreplace</code> or ArcCW’s NPC replacement setting as applicable. TFA accepts spawnable, non-admin magazine firearms with positive clip size and pistol, SMG1, AR2, buckshot, 357 or sniperround ammo. Melee, grenades, bows, explosive launchers and guns with custom ammo outside this list are excluded. The same check applies to pickups and BGN weapon grants. BGN uses ARC9 and ArcCW’s own weapon pools and tries another enabled base on an empty pool. Stunsticks and crowbars stay intact. The addons can also run their own spawn hooks independently.</li>
+<li>With <code>bgn_drop_money</code> and <code>bgn_module_n2money</code> enabled, a nonzero actor reward spawns <code>ent_money</code>. The addon's clipboard mode (<code>NO_CSS_MODE = 1</code>) works without the CSS model.</li>
+<li>Police System needs the arrest hook and helper methods. Missing dependencies leave normal arrest handling in place. <a href="../troubleshooting.html">Troubleshooting</a> covers setup.</li>
+</ul>
+<p>DarkRP owns player arrests and money drops when installed as the active gamemode. In Sandbox with <code>bgn_enable_police_system_support</code> and Police System 1.3 enabled, players use the addon’s surrender handler and NPCs use its arrest entity.</p>
+<h2 id="spawn-area">Spawn Area<a class="headerlink" href="#spawn-area" title="Permanent link">&para;</a></h2>
+<p>As an admin, equip <strong>Spawn Area</strong> under <strong>Background NPCs Editor</strong>. Left-click two opposite corners or use <code>//pos1</code> and <code>//pos2</code> at your feet. Two level floor clicks give the box 128 units of height. Click <strong>Create zone</strong> to save those corners for the current map. Enter a unique name or leave it blank to get the next available name, such as <strong>Zone 1</strong>. Open <strong>Zone Manager</strong> to set the color, comma-separated tags, and spawn rules. Use <strong>Clear selection</strong> or right-click to start with fresh corners. <a href="navigation.html#console">Map duplications and Workshop packs</a> also carry saved zones. Select a saved name to edit it. A different name saves a copy.</p>
+<p>Type part of a tag in either list to filter both lists and the colored world outlines and labels. Clear the filter to see everything.</p>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Allow walking through without spawning</td>
+<td>Check <strong>Block spawning by default</strong> and leave all types on <strong>Zone default</strong>.</td>
+</tr>
+<tr>
+<td>Police station</td>
+<td>Block by default and set police to <strong>Maintain</strong> with the desired count.</td>
+</tr>
+<tr>
+<td>Office for workers only</td>
+<td>Block by default and select <strong>Allowed</strong> for a configured worker type, or <strong>Maintain</strong> for a target.</td>
+</tr>
+<tr>
+<td>Exclude one type</td>
+<td>Leave the default open and choose <strong>Blocked</strong> for that type.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Maintain</strong> (1–200) gives underfilled boxes priority when spawning or recycling. Once the target is met, automatic placement of that type stops inside. With <strong>Block spawning by default</strong> and at least one positive <strong>Maintain</strong> target, the box also controls ordinary pedestrian walks. Blocked types outside avoid destinations inside. Maintained types inside pick local destinations. Graph routes apply the same rules to intermediate nodes. <strong>Allowed</strong> types can pass freely. A simple no-spawn box still permits passage. Combat, pursuits and manual orders can cross the boundary.</p>
+<p>Automatic recycling keeps the local patrol up to its target, subject to removal and population limits. Set <code>bgn_npc_type_max_police</code> to at least 10 for ten officers. Changing <code>bgn_max_npc</code> recalculates type limits from configuration. Every overlapping box must permit placement. Manual player spawns are exempt. If a room stays empty, check walk points, visibility, player distance, type availability, wanted requirements and global limits. A target cannot reserve slots already used elsewhere.</p>
+<p>Combat defaults to continued spawning. Choose a 30-second pause after the latest hit or stop until the zone is saved again or the map reloads. A hit means actual damage between distinct players, NPCs or NextBots with either participant inside. Misses do not trigger it. Other spawn restrictions still apply.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../troubleshooting.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Troubleshooting">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Troubleshooting
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../information/More%20maps.html" class="md-footer__link md-footer__link--next" aria-label="Next: Maps">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Maps
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2020 - 2021 Shark_vil
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Shark-vil/" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://discord.gg/wZwtQTU" target="_blank" rel="noopener" title="discord.gg" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M492.5 69.8c-.2-.3-.4-.6-.8-.7-38.1-17.5-78.4-30-119.7-37.1-.4-.1-.8 0-1.1.1s-.6.4-.8.8c-5.5 9.9-10.5 20.2-14.9 30.6-44.6-6.8-89.9-6.8-134.4 0-4.5-10.5-9.5-20.7-15.1-30.6-.2-.3-.5-.6-.8-.8s-.7-.2-1.1-.2C162.5 39 122.2 51.5 84.1 69c-.3.1-.6.4-.8.7C7.1 183.5-13.8 294.6-3.6 404.2c0 .3.1.5.2.8s.3.4.5.6c44.4 32.9 94 58 146.8 74.2.4.1.8.1 1.1 0s.7-.4.9-.7c11.3-15.4 21.4-31.8 30-48.8.1-.2.2-.5.2-.8s0-.5-.1-.8-.2-.5-.4-.6-.4-.3-.7-.4c-15.8-6.1-31.2-13.4-45.9-21.9-.3-.2-.5-.4-.7-.6s-.3-.6-.3-.9 0-.6.2-.9.3-.5.6-.7c3.1-2.3 6.2-4.7 9.1-7.1.3-.2.6-.4.9-.4s.7 0 1 .1c96.2 43.9 200.4 43.9 295.5 0 .3-.1.7-.2 1-.2s.7.2.9.4c2.9 2.4 6 4.9 9.1 7.2.2.2.4.4.6.7s.2.6.2.9-.1.6-.3.9-.4.5-.6.6c-14.7 8.6-30 15.9-45.9 21.8-.2.1-.5.2-.7.4s-.3.4-.4.7-.1.5-.1.8.1.5.2.8c8.8 17 18.8 33.3 30 48.8.2.3.6.6.9.7s.8.1 1.1 0c52.9-16.2 102.6-41.3 147.1-74.2.2-.2.4-.4.5-.6s.2-.5.2-.8c12.3-126.8-20.5-236.9-86.9-334.5zm-302 267.7c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.4 59.2-52.8 59.2m195.4 0c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.2 59.2-52.8 59.2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://steamcommunity.com/id/shark_vil/" target="_blank" rel="noopener" title="steamcommunity.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M504 256c0 137-111.2 248-248.4 248-113.8 0-209.6-76.3-239-180.4l95.2 39.3c6.4 32.1 34.9 56.4 68.9 56.4 39.2 0 71.9-32.4 70.2-73.5l84.5-60.2c52.1 1.3 95.8-40.9 95.8-93.5 0-51.6-42-93.5-93.7-93.5s-93.7 42-93.7 93.5v1.2L184.6 279c-15.5-.9-30.7 3.4-43.5 12.1L8 236.1C18.2 108.4 125.1 8 255.6 8 392.8 8 504 119 504 256M163.7 384.3l-30.5-12.6c5.6 11.6 15.3 20.8 27.2 25.8 26.9 11.2 57.8-1.6 69-28.4 5.4-13 5.5-27.3.1-40.3S214 305.6 201 300.2c-12.9-5.4-26.7-5.2-38.9-.6l31.5 13c19.8 8.2 29.2 30.9 20.9 50.7-8.3 19.9-31 29.2-50.8 21m173.8-254.5a62.3 62.3 0 1 1 0 124.6 62.3 62.3 0 1 1 0-124.6m.1 109a46.8 46.8 0 1 0 0-93.6 46.8 46.8 0 1 0 0 93.6"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://www.youtube.com/channel/UCceZ68lbnrBGBPXgMPBOfoA" target="_blank" rel="noopener" title="www.youtube.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M549.7 124.1c-6.2-23.7-24.8-42.3-48.3-48.6C458.9 64 288.1 64 288.1 64S117.3 64 74.7 75.5c-23.5 6.3-42 24.9-48.3 48.6C15 167 15 256.4 15 256.4s0 89.4 11.4 132.3c6.3 23.6 24.8 41.5 48.3 47.8C117.3 448 288.1 448 288.1 448s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zM232.2 337.6V175.2l142.7 81.2z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.expand", "navigation.tracking", "navigation.sections", "toc.integrate", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>

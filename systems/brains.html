@@ -1,0 +1,2983 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Setup, practical examples and Lua API for Background NPCs">
+      
+      
+        <meta name="author" content="Shark_vil">
+      
+      
+        <link rel="canonical" href="https://shark-vil.github.io/background-citizens/systems/brains.html">
+      
+      
+        <link rel="prev" href="../examples.html">
+      
+      
+        <link rel="next" href="ghost-crowd.html">
+      
+      
+        
+          <link rel="alternate" href="brains.html" hreflang="en">
+        
+          <link rel="alternate" href="../ru/systems/brains.html" hreflang="ru">
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>Bodies and brains - Background NPCs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#actor-brains" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="Background NPCs" class="md-header__button md-logo" aria-label="Background NPCs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Background NPCs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Bodies and brains
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="brains.html" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../ru/systems/brains.html" hreflang="ru" class="md-select__link">
+              Русский
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Shark-vil/background-citizens" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../getting-started.html" class="md-tabs__link">
+          
+  
+  
+  Play
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/settings.html" class="md-tabs__link">
+          
+  
+  
+  Server administration
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/Creating-Custom-NPCs.html" class="md-tabs__link">
+          
+  
+  
+  Create and extend
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="brains.html" class="md-tabs__link">
+          
+  
+  
+  Gameplay systems
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../architecture.html" class="md-tabs__link">
+          
+  
+  
+  Development
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../history.html" class="md-tabs__link">
+          
+  
+  
+  History and compatibility
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Background NPCs" class="md-nav__button md-logo" aria-label="Background NPCs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Background NPCs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Shark-vil/background-citizens" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Play
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Play
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Change%20basic%20configuration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configure the game
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="menu.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings menu
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../information/More%20maps.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Server administration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Server administration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/settings.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings and commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="navigation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Navigation and routes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="testing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing and diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and extend
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Create and extend
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Creating-Custom-NPCs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom actors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Modification-of-Existing-NPCs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edit actors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/Actor-Config-Settings.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actor settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GLua examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gameplay systems
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Gameplay systems
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bodies and brains
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="brains.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bodies and brains
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#choosing-a-brain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing a brain
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Choosing a brain">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspect-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inspect a plan in game
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fsm-brain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the state machine reacts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bodies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing a body
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Choosing a body">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nextbot-movement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NextBot movement and hostility
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#perception" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Perception
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Perception">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#actor-fov" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who can see behind them?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lethal-weapons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Holding a weapon or firing it
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#threat-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Witnesses who missed the killer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weapons-and-teams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Combat and allies
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Combat and allies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pursuing-an-occluded-target" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What happens when the target disappears?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sharing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who joins a fight?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#theft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Theft and police intervention
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#delay-between-skirmishes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Delay between skirmishes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#squads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Squads
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accuracy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weapons and accuracy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Weapons and accuracy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nextbot-pistol-cadence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NextBot pistol cadence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goap-brain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How GOAP plans a fight
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How GOAP plans a fight">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#plans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example plans
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#extending" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Extending the planner on the server
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tactics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Doors and police tactics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Doors and police tactics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#door-shelter-and-breaching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Door shelter and breaching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sieging-a-single-exit-room" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sieging a single-exit room
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hostage-negotiation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hostage negotiation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why actors pause
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Why actors pause">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pauses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Distance and pauses
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#walk-quota" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Walk quota
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#body-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Body changes and animations
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Body changes and animations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#donor-animations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Donor animations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chairs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cars
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#death" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Death and removal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#police-at-a-body" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Police at a body
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#onlookers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Onlookers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-systems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related systems
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ghost-crowd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ghost crowd
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="conversations.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conversations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="arrest.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrest
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="wanted.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wanted
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="vehicles.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vehicles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gangs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gangs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="medics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medics and bodies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="voices.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="scenic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scenic scenes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../classes/actor/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actor API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/server.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Server API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/hooks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hooks and extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/client.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Client API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/shared.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintaining the docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building the docs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    History and compatibility
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    History and compatibility
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../history.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Version history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with 1.13
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core-audit.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core engineering audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="actor-brains">Actor brains and bodies<a class="headerlink" href="#actor-brains" title="Permanent link">&para;</a></h1>
+<p><strong>Why did a citizen run instead of fighting?</strong> A weighted reaction can select fear even when the actor knows who attacked. The actor’s configuration determines its possible reactions. The brain chooses what to do. The body carries it out.</p>
+<table>
+<thead>
+<tr>
+<th>I want to…</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compare NPCs and NextBots</td>
+<td><a href="#bodies">Body selection</a></td>
+</tr>
+<tr>
+<td>Inspect a decision in game</td>
+<td><a href="#choosing-a-brain">Brain selection and debug command</a></td>
+</tr>
+<tr>
+<td>Understand who saw a weapon or a killing</td>
+<td><a href="#actor-fov">Vision</a> · <a href="#lethal-weapons">Weapons</a> · <a href="#threat-search">Witnesses</a></td>
+</tr>
+<tr>
+<td>Explain a chase or a group fight</td>
+<td><a href="#pursuing-an-occluded-target">Pursuit</a> · <a href="#weapons-and-teams">Allies</a> · <a href="#goap-brain">Tactics</a></td>
+</tr>
+<tr>
+<td>Find out why someone stopped walking</td>
+<td><a href="#lod">Update intervals and walk limits</a></td>
+</tr>
+</tbody>
+</table>
+<p>The server owns <code>actor.brain</code> and <code>actor.body</code>. All distances below are in Source units. Change server settings from the server console or through the <a href="menu.html">settings menu</a> as an administrator.</p>
+<h2 id="choosing-a-brain">Choosing a brain<a class="headerlink" href="#choosing-a-brain" title="Permanent link">&para;</a></h2>
+<p>Changing <code>bgn_brain</code> rebuilds the brains of existing actors immediately. You can compare modes on the same map.</p>
+<table>
+<thead>
+<tr>
+<th>Server command</th>
+<th>Decision rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bgn_brain fsm</code></td>
+<td><strong>Default.</strong> Run the current state, such as walking or fleeing.</td>
+</tr>
+<tr>
+<td><code>bgn_brain goap</code></td>
+<td>Plan combat actions. Keep the usual states for everyday behavior.</td>
+</tr>
+<tr>
+<td><code>bgn_brain auto</code></td>
+<td>Use a registered <code>brain</code> from the actor config first. Otherwise select GOAP for a nonempty <code>weapons</code> list and FSM for everyone else.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Example.</strong> In <code>auto</code>, a citizen with a weapon list can use GOAP even if the spawn roll left them unarmed.</p>
+<h3 id="inspect-plan">Inspect a plan in game<a class="headerlink" href="#inspect-plan" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Record the current <code>bgn_brain</code> value. Set <code>bgn_brain goap</code> on the server.</li>
+<li>As an admin, look directly at a BGN actor and run <code>bgn_goap_debug</code> in your <strong>player console</strong>. The dedicated server console has no viewpoint.</li>
+<li>Read the goal set, goal, plan and facts in chat. A dash can mean there is no active plan. If prompted to look at a GOAP actor, check the target and mode.</li>
+<li>Restore the value from step 1.</li>
+</ol>
+<h3 id="fsm-brain">How the state machine reacts<a class="headerlink" href="#fsm-brain" title="Permanent link">&para;</a></h3>
+<p>The finite state machine (FSM) runs the current state’s <code>update</code> in <code>bgNPC.States</code>. With no state it picks one from <code>at_random</code>.</p>
+<ul>
+<li><strong>Direct hit</strong> → <code>GetReactionForDamage</code> draws from <code>at_damage</code>.</li>
+<li><strong>An ally needs help</strong> → <code>GetReactionForProtect</code> draws from <code>at_protect</code>.</li>
+</ul>
+<p>Both modes use these weights, including <code>ignore</code>. Learning about an enemy alone does not start a GOAP attack.</p>
+<h2 id="bodies">Choosing a body<a class="headerlink" href="#bodies" title="Permanent link">&para;</a></h2>
+<p>The body handles movement, engine schedules, relationships, weapons and animation. Choose it separately from the brain.</p>
+<table>
+<thead>
+<tr>
+<th><code>bgn_actor_body</code></th>
+<th>What spawns</th>
+<th>Compatibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npc</code> (default)</td>
+<td>Native HL2 NPC. The old <code>auto</code> value also selects this mode.</td>
+<td>Supports integrations that expect <code>IsNPC</code> and <code>OnNPCKilled</code>.</td>
+</tr>
+<tr>
+<td><code>nextbot</code></td>
+<td>On <a href="navigation.html">mapped routes</a>, <code>npc_citizen</code>, <code>npc_metropolice</code> and <code>npc_combine_s</code> can spawn as <code>bgn_nextbot</code>.</td>
+<td>NPC-only addons may miss these actors.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="nextbot-movement">NextBot movement and hostility<a class="headerlink" href="#nextbot-movement" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Stuck on a route.</strong> With <code>bgn_nextbot_jump 0</code> (default), the bot can wait and teleport to the next point outside the <a href="#pursuing-an-occluded-target">combat radius</a>. Set <code>1</code> to try a jump first.</li>
+<li><strong>Enemy overhead.</strong> A defending bot stops following its route if a visible enemy in range is higher above it than the horizontal distance between them. Shots account for target height.</li>
+<li><strong>Missing animations.</strong> Unarmed models without basic movement sequences use rifle or pistol animations instead.</li>
+</ul>
+<p>In NextBot mode, <code>systems/sv_nextbot_hostility.lua</code> checks foreign HL2 NPCs within 2,500 units every second. Each NPC’s most frequent disposition toward players determines how it treats nearby bots. A tie or no players gives neutral (<code>D_NU</code>).</p>
+<p>Peaceful mode and <code>bgn_ignore_another_npc</code> skip the periodic check. Native NPC bodies keep their <a href="wanted.html#conflict-memory-and-witnesses">direct relationships</a>.</p>
+<h2 id="perception">Perception<a class="headerlink" href="#perception" title="Permanent link">&para;</a></h2>
+<p><a id="actor-vision"></a></p>
+<h3 id="actor-fov">Who can see behind them?<a class="headerlink" href="#actor-fov" title="Permanent link">&para;</a></h3>
+<p><strong>Walls still block sight.</strong> The server checks the field of view separately for each player.</p>
+<ol>
+<li><code>bgn_actor_fov 1</code> (default) normally requires the player to be in front. Set <code>0</code> for all directions.</li>
+<li>The <a href="wanted.html">wanted exception</a> applies only to the wanted player.</li>
+<li>Seeing a player, taking damage or receiving an allied report grants all-round attention for <code>bgn_actor_fov_memory</code> seconds (default 5, range 0–60, <code>0</code> disables it).</li>
+</ol>
+<p>A fresh sighting renews attention. A report carries the original observation time. Adding an enemy alone grants no rear sight, and forgetting the player ends attention.</p>
+<p><a id="reaction-to-weapons-in-hands"></a></p>
+<h3 id="lethal-weapons">Holding a weapon or firing it<a class="headerlink" href="#lethal-weapons" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Server setting (both default to <code>0</code>)</th>
+<th>When enabled with <code>1</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bgn_react_to_lethal_weapon</code></td>
+<td>Once a second, residents and police check visible players, NPCs and NextBots in front of them within 800 units for a learned weapon class.</td>
+</tr>
+<tr>
+<td><code>bgn_shot_sound_mode</code></td>
+<td>Experimental. A recognized player shot within 2,500 units can trigger a protection reaction even on a miss. The actor must see the shooter.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why does a drawn gun get no reaction?</strong></p>
+<ul>
+<li>The list starts empty. Even with detection off, the server learns the active weapon class when its holder kills an actor. The last damage must match the attacker. Explosions, vehicle damage and players in vehicles are excluded.</li>
+<li>Allies, ignored players and players in friend mode are exempt. Peaceful mode suppresses the reaction.</li>
+<li>The actor rolls <code>at_damage</code>. With <code>ignore</code>, <code>none</code> or a rejected <code>AddEnemy</code>, nothing changes. A busy actor can accept an enemy without switching states.</li>
+</ul>
+<p>Detection alone creates no damage, conflict record or wanted level. Holstering the weapon or switching detection off leaves existing enemies in memory.</p>
+<p><strong>Server storage.</strong> <code>systems/sv_lethal_weapons.lua</code> maps class names to <code>true</code> in <code>data/background_npcs/lethal_weapons.json</code> across maps. Only new classes trigger a rewrite. The cache survives script reloads, so apply offline edits at the next map or server start.</p>
+<p>A malformed file is reported and protected from overwrites for that cache’s lifetime. A failed write leaves the class in memory. Clients receive only the setting.</p>
+<p><a id="panic-and-threat-search"></a></p>
+<h3 id="threat-search">Witnesses who missed the killer<a class="headerlink" href="#threat-search" title="Permanent link">&para;</a></h3>
+<p>Enable <code>bgn_threat_search 1</code> under <strong>NPC behavior → Combat and reactions</strong> (default <code>0</code>). One tick after <code>BGN_OnKilledActor</code>, the server checks calm, living allies on foot within 1,500 units who can see the death but cannot see the killer.</p>
+<p>The trace runs from the victim to the observer’s eyes without a view cone. Existing enemies of the killer, ignored or noncombatant killers, deaths in vehicles and peaceful mode skip this search.</p>
+<table>
+<thead>
+<tr>
+<th>Witness</th>
+<th>Response</th>
+<th>End</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Resident other than police or medic</td>
+<td><code>panic</code> — scream, run to cover and crouch.</td>
+<td>Return to a random state after 15–25 s.</td>
+</tr>
+<tr>
+<td>Police or <code>bandits</code></td>
+<td><code>search_threat</code> — approach within 200 of the incident’s recorded killer position, then patrol within 600.</td>
+<td>After 45 s or when the killer dies.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>An innocent bystander can be mistaken for the killer.</strong></p>
+<ol>
+<li>A witness looks for the same active weapon class. With no weapon, a class in <code>bgn_arrest_safe_weapons</code> or a player in a vehicle, only the killer qualifies. Allies, ignored entities and friendly players are excluded.</li>
+<li>The same suspect must be visible ahead within 500 units for three consecutive checks. Checks are at least 0.33 s apart and depend on brain updates.</li>
+<li>A searcher rolls the damage reaction (<code>ignore</code> or <code>none</code> becomes <code>defense</code>). A panicking actor runs. Only the recognized player hears the alert. If <code>AddEnemy</code> refuses, the current state continues.</li>
+</ol>
+<p>An attack or a new enemy from another system interrupts either state. The spawner cannot recycle or teleport actors during these states.</p>
+<h2 id="weapons-and-teams">Combat and allies<a class="headerlink" href="#weapons-and-teams" title="Permanent link">&para;</a></h2>
+<h3 id="pursuing-an-occluded-target">What happens when the target disappears?<a class="headerlink" href="#pursuing-an-occluded-target" title="Permanent link">&para;</a></h3>
+<p><code>GetEnemy</code> keeps a stable target and gives hostile players <a href="wanted.html#combat-continuation">priority</a>. The actor still checks other enemies for sightings.</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Last position known</td>
+<td><code>defense</code> advances to it. A squad forms a column without the usual 550-unit gap. Loss of sight ends cover.</td>
+</tr>
+<tr>
+<td>No position known</td>
+<td>Stop. The actor cannot track movement through walls.</td>
+</tr>
+<tr>
+<td>An ally relays a sighting</td>
+<td>Keep the original position and time. Neither a report nor an engine memory update restarts the 60 s search.</td>
+</tr>
+<tr>
+<td>The body changes</td>
+<td>Keep the selected enemy, last sighting and recent attacker.</td>
+</tr>
+</tbody>
+</table>
+<p>Police retain wanted players until pursuit ends. Always-visible targets have separate rules. A frightened actor uses a reported player position for up to 5 s, then rests if safe. After 20 s without contact, frightened non-police actors forget the player even during pursuit.</p>
+<p><strong>Combat radius.</strong> A living known enemy within 1,000 units protects a living fighter from ordinary population cleanup, recycling and NextBot recovery teleports. The server checks again before a delayed respawn. This fixed radius does not override death, administrative cleanup or disabling an actor type.</p>
+<h3 id="sharing">Who joins a fight?<a class="headerlink" href="#sharing" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Direct attack.</strong> The first hit can add a non-allied attacker even mid-fight. Hooks can veto the reaction. <code>bgn_team_damage 1</code> allows health loss between allies without retaliation. A collision does not remove <code>residents</code> membership.</li>
+<li><strong>Call for help.</strong> Every <code>bgn_enemy_share_period</code> seconds (default 2, <code>0</code> disables), a fighter on foot tells allies within 1,000 who can see the fighter. A calm ally rolls <code>at_protect</code>. A busy ally only records the enemy. Only police accept reports while seated.</li>
+<li><strong>Player reports.</strong> A sighting circulates for at most 5 s. Civilians must see the player themselves to react to periodic reports. See <a href="gangs.html">gang exceptions</a>.</li>
+<li><strong>Frightened ally.</strong> On the same timer, a calm pedestrian must see both the frightened teammate and one of their enemies within 1,000. The scan only considers frightened actors within 2,500 of a living player.</li>
+</ul>
+<h3 id="theft">Theft and police intervention<a class="headerlink" href="#theft" title="Permanent link">&para;</a></h3>
+<ol>
+<li>A thief runs after an attempt, even a staged one. In Sandbox the thief can hold one spare stolen weapon. A BGN NextBot only exposes its active weapon, so there is no spare to steal.</li>
+<li>An NPC victim who sees the attempt can react immediately. A completed theft has a 30% chance of being noticed. The victim can call police, shout or chase the thief.</li>
+<li>Only police intervene as bystanders. A free officer who sees the attempt or sees both the caller and the fleeing thief can pursue and arrest the thief.</li>
+</ol>
+<p>Loot stays with the thief through vehicle changes. A player or police hit can release it. A failed weapon drop keeps the slot occupied. DarkRP wallet theft applies to players, and a missing nMoney2 drop entity leaves the amount with the thief.</p>
+<h3 id="delay-between-skirmishes">Delay between skirmishes<a class="headerlink" href="#delay-between-skirmishes" title="Permanent link">&para;</a></h3>
+<p>The first <code>at_protect</code> response of <code>defense</code> can suppress new interventions against <strong>another BGN attacker</strong> within 2,500 units. <code>bgn_fight_cooldown</code> defaults to 60 s (<code>0</code> disables). Police, direct self-defense, players and external attackers are exempt. See <a href="gangs.html">protection cooldown</a>.</p>
+<h3 id="squads">Squads<a class="headerlink" href="#squads" title="Permanent link">&para;</a></h3>
+<p>With <code>bgn_module_tactical_groups 1</code> (default), teammates in <code>defense</code> within 1,200 units regroup every second. Up to five follow the healthiest member’s target.</p>
+<ul>
+<li>No one sees the target → column. Four or more healthy members with a visible target → wedge. Otherwise → line.</li>
+<li>Members below 40% health stand behind. Inspect <code>actor.squad.slot</code> for position and <code>bgNPC.Squads.list</code> for active groups.</li>
+</ul>
+<h3 id="accuracy">Weapons and accuracy<a class="headerlink" href="#accuracy" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Successful <code>getting_weapon_chance</code> roll</td>
+<td>The actor starts armed. A frightened unarmed actor can seek a free weapon within 500 and fights with poor proficiency after pickup.</td>
+</tr>
+<tr>
+<td>NextBot fires</td>
+<td><code>weapon_skill</code> scales spread from poor to perfect by ×1.4, ×1, ×0.67, ×0.33 or ×0.2. The bot drops its held weapon on death.</td>
+</tr>
+<tr>
+<td>Actor fires at its current BGN enemy</td>
+<td>Each volley has a 1% chance to aim at the center without spread. A hit on that enemy is lethal. Obstacles still intercept bullets. Players are exempt.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="nextbot-pistol-cadence">NextBot pistol cadence<a class="headerlink" href="#nextbot-pistol-cadence" title="Permanent link">&para;</a></h4>
+<p>The stock pistol fires 1–3 separate shots about 0.2 s apart, then rests 0.45–0.8 s. Each shot checks visibility and friendly fire. Reloading the 18-round magazine takes 1.8 s. A reload or change of weapon or target resets the burst.</p>
+<h2 id="goap-brain">How GOAP plans a fight<a class="headerlink" href="#goap-brain" title="Permanent link">&para;</a></h2>
+<p>Goal-oriented action planning (GOAP) starts in <code>defense</code> or <code>retreat</code>. A fleeing actor can borrow it solely to find a door. An unrelated state change ends the plan. The planner leaves an arrest or surrender alone.</p>
+<ol>
+<li><strong>Observe.</strong> Sensors refresh facts every second and on events such as damage, a new enemy or a state change.</li>
+<li><strong>Pick a goal.</strong> The team or a registered <code>goap_set</code> selects priorities. The planner looks for the highest-priority goal with a usable plan.</li>
+<li><strong>Plan.</strong> A* finds a low-cost sequence of actions. Each action runs an existing FSM state.</li>
+</ol>
+<h3 id="plans">Example plans<a class="headerlink" href="#plans" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Possible plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Visible armed enemy</td>
+<td><code>take_cover → attack</code>. Find a hidden route point within 1,000, crouch for 3 s, then fight with <code>in_cover</code> for 10 s.</td>
+</tr>
+<tr>
+<td>Outnumbered police</td>
+<td><code>take_cover → call_backup → attack</code>. Without cover the officer can call in the open.</td>
+</tr>
+<tr>
+<td>Wanted actor</td>
+<td><code>hide</code> runs <code>retreat</code>. The actor can fight back within 190 units and retreat again below half health beyond 300.</td>
+</tr>
+<tr>
+<td>Gangster facing police</td>
+<td><code>surrender</code> can start <code>arrest_surrender</code> with <a href="arrest.html">arrest mode</a> enabled and an eligible officer nearby.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Two different health checks.</strong> Below 50% health, <code>can_surrender</code> permits a surrender attempt (8% per attempt). The <code>low_health</code> fact used for other priorities requires less than 35%.</p>
+<p><strong>When do police call backup?</strong> Within 2,000 units there must be at least two living enemies and more enemies than living officers, including the caller. Up to three free officers on foot within 4,000 can respond. Each officer can call once a minute. With wanted mode on, non-police enemies of the caller become wanted.</p>
+<h3 id="extending">Extending the planner on the server<a class="headerlink" href="#extending" title="Permanent link">&para;</a></h3>
+<p>Start in <code>brain/goap/sv_goap_actions.lua</code>. These are internal extension points. To inspect the selected goal set after initialization, run this in a server script with an existing actor.</p>
+<div class="highlight"><pre><span></span><code><span class="kr">for</span><span class="w"> </span><span class="nv">_</span><span class="p">,</span><span class="w"> </span><span class="nv">actor</span><span class="w"> </span><span class="kr">in</span><span class="w"> </span><span class="nb">ipairs</span><span class="p">(</span><span class="nv">bgNPC</span><span class="p">.</span><span class="py">Actors</span><span class="p">.</span><span class="nf">GetAll</span><span class="p">())</span><span class="w"> </span><span class="kr">do</span>
+<span class="w">    </span><span class="nb">print</span><span class="p">(</span><span class="nv">actor</span><span class="p">:</span><span class="nf">GetNPC</span><span class="p">(),</span><span class="w"> </span><span class="nv">bgNPC</span><span class="p">.</span><span class="py">GOAP</span><span class="p">.</span><span class="nf">SetFor</span><span class="p">(</span><span class="nv">actor</span><span class="p">))</span>
+<span class="kr">end</span>
+</code></pre></div>
+<p>The result shows which set would apply, even to an FSM actor. Use <a href="#inspect-plan">the debug command</a> to check the active brain.</p>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bgNPC.GOAP.sensors</code></td>
+<td>A sensor receives <code>actor, npc, enemy</code> and returns a boolean. Handle missing enemies.</td>
+</tr>
+<tr>
+<td><code>bgNPC.GOAP.RegisterSet(name, priorities)</code></td>
+<td>Map goal names to priority functions of the world state. Built-in sets are <code>police</code>, <code>gangster</code> and <code>citizen</code>.</td>
+</tr>
+<tr>
+<td><code>bgNPC.GOAP.RegisterAction(name, def)</code></td>
+<td>Supply <code>state</code>, <code>pre</code>, <code>effects</code> and <code>cost</code>. The state needs positive weight in <code>at_damage</code> or <code>at_protect</code> unless <code>always = true</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>A trait such as <code>call_police</code> is rolled once per actor. A failed action is blocked for 5 s independently of other actions. Cached plans and failed searches depend on the same ordered action instances.</p>
+<h2 id="tactics">Doors and police tactics<a class="headerlink" href="#tactics" title="Permanent link">&para;</a></h2>
+<h3 id="door-shelter-and-breaching">Door shelter and breaching<a class="headerlink" href="#door-shelter-and-breaching" title="Permanent link">&para;</a></h3>
+<p>A non-police GOAP actor fighting or fleeing can seek shelter if health falls below 35%, an armed enemy threatens an unarmed actor, or enemies within 1,000 outnumber the actor and nearby armed allies combined.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What to expect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hold_door</code></td>
+<td>Find an open, unlocked, unclaimed rotating door within 400. Approach from the safe side (10 s), close and brace (4 s), hold up to 12 s. Retry after 20 s.</td>
+</tr>
+<tr>
+<td><code>breach_door</code></td>
+<td>Police within 800 can break the holder’s temporary lock. Map locks remain protected. Opening speed returns to normal after 0.4 s.</td>
+</tr>
+<tr>
+<td><code>knocked_down</code></td>
+<td>The original body stays hidden and registered. Shots at the temporary ragdoll reach the actor. The breach itself deals no damage.</td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>After 3 s the actor looks for standing room within 96 and retries if blocked. Removing the ragdoll also removes the hidden actor.</td>
+</tr>
+</tbody>
+</table>
+<p>Only upright, unparented <code>prop_door_rotating</code> and <code>func_door_rotating</code> doors qualify. The model needs a <code>doorbracer_*</code> sequence. Obstructions can cancel the attempt. Losing the enemy or letting them reach the same side releases the lock.</p>
+<h3 id="sieging-a-single-exit-room">Sieging a single-exit room<a class="headerlink" href="#sieging-a-single-exit-room" title="Permanent link">&para;</a></h3>
+<p><strong>Requires a loaded NavMesh even with custom pedestrian routes.</strong> A GOAP fighter of class <code>npc_metropolice</code> or <code>npc_combine_s</code> initiates the siege. FSM allies can follow. Officers negotiating with a player cannot participate.</p>
+<ol>
+<li><strong>Locate.</strong> Use a sighting at most 30 s old and an entrance within 1,000. Cutting the entrance must isolate a roofed area. Adjacent leaves count as one entrance. A narrow walled passage can also qualify.</li>
+<li><strong>Verify.</strong> Search at most 128 areas within 900 on one floor (80 vertical tolerance). If the target vanished within 300 of a door, try the far side too. An incomplete mesh can miss real exits.</li>
+<li><strong>Position.</strong> Up to five take the front. Other armed allies within 2,000 withdraw at least 650. They have 15 s to get into position before a 12 s wait without normal shooting.</li>
+<li><strong>Open the entrance.</strong> The operator opens the door or tries a kick (35%). Door settings and reservations still apply. Deployment requires a clear path and a supported animation. Blocked paths allow 1.5 s for retries.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>One deployment per attempt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npc_metropolice</code>, <code>deploy</code></td>
+<td><code>npc_manhack</code> flies inward for 2 s, then uses its AI. It attacks the operator’s enemies, spares allies and disappears after 30 s.</td>
+</tr>
+<tr>
+<td><code>npc_combine_s</code>, <code>grenThrow</code></td>
+<td><code>npc_grenade_frag</code> has a 3.5 s fuse. The safety check covers non-enemy actors and players except the operator.</td>
+</tr>
+</tbody>
+</table>
+<p>The group holds for another 6 s. The attempt lasts at most 50 s, with a shared 60 s cooldown per target. Damage to a participant, loss of the operator or target, arrest, map cleanup or navigation reload can end it early. The server restores door settings and body control.</p>
+<h3 id="hostage-negotiation">Hostage negotiation<a class="headerlink" href="#hostage-negotiation" title="Permanent link">&para;</a></h3>
+<p>Officers hold fire when a frightened non-police actor stands in their line of fire within 100 units of their player target. The first officer offers surrender.</p>
+<ul>
+<li><strong>During talks</strong> — officers stop approaching within 600 and back away within 400. A warning comes 5 s before the 20 s deadline.</li>
+<li><strong>Release</strong> — 3 s without a shield ends talks peacefully.</li>
+<li><strong>Failure</strong> — a kill by the player or timeout resumes fire. Talks can resume after arrest, a wanted level drop, death or 120 s.</li>
+</ul>
+<h2 id="lod">Why actors pause<a class="headerlink" href="#lod" title="Permanent link">&para;</a></h2>
+<p>Under <strong>Performance → Server</strong>, check distance first, then the walk quota. The server reports level of detail changes through <code>BGN_ActorLODChanged(actor, lod)</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Brain interval</th>
+<th>Movement interval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 — nearby or in view</td>
+<td>0.2 s</td>
+<td>0.1 s</td>
+</tr>
+<tr>
+<td>2 — distant and unseen</td>
+<td>1 s</td>
+<td>0.25 s</td>
+</tr>
+<tr>
+<td>3 — intermittent</td>
+<td>0.2 s while active</td>
+<td>0.25 s while active</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pauses">Distance and pauses<a class="headerlink" href="#pauses" title="Permanent link">&para;</a></h3>
+<p>Distant unseen unarmed pedestrians can pause. Nearby actors, visible actors, armed actors and occupants keep running. Damage or a new enemy wakes an actor for at least one second.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bgn_lod_near_radius</code></td>
+<td>2500</td>
+<td>Near updates take priority inside this radius.</td>
+</tr>
+<tr>
+<td><code>bgn_disable_logic_radius</code></td>
+<td>500</td>
+<td>Distance threshold for pauses after the near check.</td>
+</tr>
+<tr>
+<td><code>bgn_logic_pause</code></td>
+<td>2 s</td>
+<td>Set <code>0</code> to disable pauses.</td>
+</tr>
+<tr>
+<td><code>bgn_logic_active</code></td>
+<td>1 s</td>
+<td>Active time per cycle, minimum 0.1 s.</td>
+</tr>
+<tr>
+<td><code>bgn_logic_stagger</code></td>
+<td>0.25 s</td>
+<td>Offset per actor ID. Active periods can overlap.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="walk-quota">Walk quota<a class="headerlink" href="#walk-quota" title="Permanent link">&para;</a></h3>
+<p><code>bgn_walk_quota 1</code> (default) limits <strong>new destinations</strong> for calm actors using <code>WalkToPos</code> in <code>walk</code>. Existing walks, following an entity, combat and senses continue. Set <code>bgn_walk_quota 0</code> to disable the quota.</p>
+<table>
+<thead>
+<tr>
+<th><code>bgn_walk_limit</code></th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-1</code> (default)</td>
+<td>Measure up to 200 hull traces per navigation load. Below 0.02 ms on average there is no limit. Otherwise use <code>floor(0.8 / average_ms)</code> bounded to 4–64.</td>
+</tr>
+<tr>
+<td><code>0</code></td>
+<td>Unlimited.</td>
+</tr>
+<tr>
+<td>Positive integer</td>
+<td>Fixed number of simultaneous walks.</td>
+</tr>
+</tbody>
+</table>
+<p>Once a second the server grants free slots for 3 s. Actors visible to a player within 5,000 units and within 60° of the viewing direction go first, then the longest waiting. Admins see an applied automatic limit in the chat greeting.</p>
+<h2 id="body-lifecycle">Body changes and animations<a class="headerlink" href="#body-lifecycle" title="Permanent link">&para;</a></h2>
+<h3 id="donor-animations">Donor animations<a class="headerlink" href="#donor-animations" title="Permanent link">&para;</a></h3>
+<p><code>bgNPC.Animator</code> uses an invisible server model for gestures. Clients attach visual copies of the character and weapon to its bones. Skeletons must match. Static sequences play directly on the body.</p>
+<ul>
+<li><strong>Start.</strong> <code>Animator.Play</code> normally needs a viewer in the potentially visible set (PVS). Sieges use <code>settings.require_pvs = false</code> to proceed behind closed doors.</li>
+<li><strong>Late arrival.</strong> Every 0.25 s the server checks for new viewers. They see the remaining time. Appearance is copied at playback start. Loops continue until stopped.</li>
+<li><strong>Stop.</strong> The animator releases its frozen NPC schedule only if still current and no static animation controls the body.</li>
+</ul>
+<h3 id="chairs">Chairs<a class="headerlink" href="#chairs" title="Permanent link">&para;</a></h3>
+<p>In <code>sit_to_chair</code> the route brings the actor within 300, the body finishes the approach and seating starts within 60. Custom seats use <code>sit_to_chair_2</code> and are reserved before approach.</p>
+<p>Only the middle pose loops. Leaving releases the actor’s own reservation and restores motion and collision on the original objects. Replacement bodies keep their own settings.</p>
+<h3 id="cars">Cars<a class="headerlink" href="#cars" title="Permanent link">&para;</a></h3>
+<p><a href="vehicles.html">Decent Vehicle</a> replaces the physical body with a seated entity. The actor keeps its identity. Exiting recreates the body and equipment. If no full-body exit is clear, the actor stays aboard.</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Return to a car</td>
+<td>Every 2 s, check eligible cars within 1,000. Enemies within 1,500 delay return. Neutral players can delay civilians. Former crew may take free passenger seats.</td>
+</tr>
+<tr>
+<td>Seizure</td>
+<td>Police and bandits can seize another group’s car. A player or teammate at the wheel prevents seizure.</td>
+</tr>
+<tr>
+<td>Police dismount</td>
+<td>A live enemy or arrest target within 800 or car health at 20% or less can trigger an exit. A fleeing driver can delay it until leaving or stopping for about 6 s.</td>
+</tr>
+<tr>
+<td>Pursuit falls behind</td>
+<td>Beyond 2,800 and unseen by all players, a pursuing car can be rebuilt on a hidden road 600–2,200 from the wanted player. The crew retains its enemies.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pursuit limits.</strong> A replacement requires fewer than <code>1 + wanted level</code> nearby pursuing cars and can happen once every 8 s per player. See <code>spawner/sv_police_pursuit.lua</code>.</p>
+<p><strong>NextBot collisions.</strong> Cars moving faster than 150 units/s can hit and throw bots. The server checks the chassis and the space just ahead every 0.1 s. When an enemy rides in a car, the bot aims at the vehicle.</p>
+<p>A NextBot killed by a vehicle gives a short Half-Life 2 death cry. Its ragdoll plays a body impact at the first hard contact during the fall.</p>
+<h3 id="death">Death and removal<a class="headerlink" href="#death" title="Permanent link">&para;</a></h3>
+<p><code>BGN_OnKilledActor</code> runs before seat release and enemy list cleanup. A seated actor can already return <code>false</code> from <code>IsAlive()</code>. For NPC bases without <code>OnNPCKilled</code>, the fallback needs a valid attacker, removal within one second of the hit and a dying body or zero health.</p>
+<p>Arrest, fading, explicit removal and map cleanup skip this fallback. A body left without a registered actor can be removed after 3 s even with <code>bgn_enable 0</code>.</p>
+<h3 id="police-at-a-body">Police at a body<a class="headerlink" href="#police-at-a-body" title="Permanent link">&para;</a></h3>
+<p>For a death outside a vehicle, nearby bodies within 150 units form one scene. An idle or walking officer without enemies within 2,000 can inspect it. The officer waits for a responding medic’s verdict. A new enemy interrupts inspection. Revival closes the case.</p>
+<h3 id="onlookers">Onlookers<a class="headerlink" href="#onlookers" title="Permanent link">&para;</a></h3>
+<p>A death outside a car attracts attention for 45 s. After 5 s, up to four calm civilians within 1,500 can gather. They watch for 12–25 s. A shot can scare them away. <code>BGN_ActorRevived</code> ends the gathering.</p>
+<h2 id="related-systems">Related systems<a class="headerlink" href="#related-systems" title="Permanent link">&para;</a></h2>
+<p><a id="medics"></a>
+<a id="bodies_1"></a></p>
+<ul>
+<li><a href="medics.html">Medics and bodies</a> — who can be saved, dispatch deadlines, danger zones, cleanup and optional Artagdoll integration.</li>
+</ul>
+<p><a id="gangs"></a></p>
+<ul>
+<li><a href="gangs.html">Gangs</a> — group movement, help from allies and membership.</li>
+</ul>
+<p><a id="police-weapon-choice-and-witnessed-harm"></a></p>
+<ul>
+<li><a href="arrest.html#police-weapon-choice-and-witnessed-harm">Police weapon choice and witnessed harm</a> — how officers choose a weapon and remember victims.</li>
+<li><a href="testing.html">Testing and diagnostics</a> — <code>bgn_selftest</code> includes <code>tests/sv_lethal_weapons.lua</code> and <code>tests/sv_threat_search.lua</code>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../examples.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: GLua examples">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                GLua examples
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="ghost-crowd.html" class="md-footer__link md-footer__link--next" aria-label="Next: Ghost crowd">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Ghost crowd
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2020 - 2021 Shark_vil
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Shark-vil/" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://discord.gg/wZwtQTU" target="_blank" rel="noopener" title="discord.gg" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M492.5 69.8c-.2-.3-.4-.6-.8-.7-38.1-17.5-78.4-30-119.7-37.1-.4-.1-.8 0-1.1.1s-.6.4-.8.8c-5.5 9.9-10.5 20.2-14.9 30.6-44.6-6.8-89.9-6.8-134.4 0-4.5-10.5-9.5-20.7-15.1-30.6-.2-.3-.5-.6-.8-.8s-.7-.2-1.1-.2C162.5 39 122.2 51.5 84.1 69c-.3.1-.6.4-.8.7C7.1 183.5-13.8 294.6-3.6 404.2c0 .3.1.5.2.8s.3.4.5.6c44.4 32.9 94 58 146.8 74.2.4.1.8.1 1.1 0s.7-.4.9-.7c11.3-15.4 21.4-31.8 30-48.8.1-.2.2-.5.2-.8s0-.5-.1-.8-.2-.5-.4-.6-.4-.3-.7-.4c-15.8-6.1-31.2-13.4-45.9-21.9-.3-.2-.5-.4-.7-.6s-.3-.6-.3-.9 0-.6.2-.9.3-.5.6-.7c3.1-2.3 6.2-4.7 9.1-7.1.3-.2.6-.4.9-.4s.7 0 1 .1c96.2 43.9 200.4 43.9 295.5 0 .3-.1.7-.2 1-.2s.7.2.9.4c2.9 2.4 6 4.9 9.1 7.2.2.2.4.4.6.7s.2.6.2.9-.1.6-.3.9-.4.5-.6.6c-14.7 8.6-30 15.9-45.9 21.8-.2.1-.5.2-.7.4s-.3.4-.4.7-.1.5-.1.8.1.5.2.8c8.8 17 18.8 33.3 30 48.8.2.3.6.6.9.7s.8.1 1.1 0c52.9-16.2 102.6-41.3 147.1-74.2.2-.2.4-.4.5-.6s.2-.5.2-.8c12.3-126.8-20.5-236.9-86.9-334.5zm-302 267.7c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.4 59.2-52.8 59.2m195.4 0c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.2 59.2-52.8 59.2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://steamcommunity.com/id/shark_vil/" target="_blank" rel="noopener" title="steamcommunity.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M504 256c0 137-111.2 248-248.4 248-113.8 0-209.6-76.3-239-180.4l95.2 39.3c6.4 32.1 34.9 56.4 68.9 56.4 39.2 0 71.9-32.4 70.2-73.5l84.5-60.2c52.1 1.3 95.8-40.9 95.8-93.5 0-51.6-42-93.5-93.7-93.5s-93.7 42-93.7 93.5v1.2L184.6 279c-15.5-.9-30.7 3.4-43.5 12.1L8 236.1C18.2 108.4 125.1 8 255.6 8 392.8 8 504 119 504 256M163.7 384.3l-30.5-12.6c5.6 11.6 15.3 20.8 27.2 25.8 26.9 11.2 57.8-1.6 69-28.4 5.4-13 5.5-27.3.1-40.3S214 305.6 201 300.2c-12.9-5.4-26.7-5.2-38.9-.6l31.5 13c19.8 8.2 29.2 30.9 20.9 50.7-8.3 19.9-31 29.2-50.8 21m173.8-254.5a62.3 62.3 0 1 1 0 124.6 62.3 62.3 0 1 1 0-124.6m.1 109a46.8 46.8 0 1 0 0-93.6 46.8 46.8 0 1 0 0 93.6"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://www.youtube.com/channel/UCceZ68lbnrBGBPXgMPBOfoA" target="_blank" rel="noopener" title="www.youtube.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M549.7 124.1c-6.2-23.7-24.8-42.3-48.3-48.6C458.9 64 288.1 64 288.1 64S117.3 64 74.7 75.5c-23.5 6.3-42 24.9-48.3 48.6C15 167 15 256.4 15 256.4s0 89.4 11.4 132.3c6.3 23.6 24.8 41.5 48.3 47.8C117.3 448 288.1 448 288.1 448s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zM232.2 337.6V175.2l142.7 81.2z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.expand", "navigation.tracking", "navigation.sections", "toc.integrate", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.footer", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>
