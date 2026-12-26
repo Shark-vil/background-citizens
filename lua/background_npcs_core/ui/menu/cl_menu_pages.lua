@@ -126,6 +126,12 @@ function Menu.DensityChoice(page, simple)
 end
 
 local cvar_quick_hidden = CreateClientConVar('bgn_menu_quick_hidden', '0', true, false, 'Background NPCs menu: hide the quick settings block on the General page')
+
+-- A zero-delay timer can run before the queued console command.
+cvars.AddChangeCallback('bgn_menu_quick_hidden', function()
+  if Menu.IsOpen() and Menu.page_id == 'general' and not Menu.frame.query then Menu.ShowPage('general') end
+end, 'BGN_Menu')
+
 -- The quick settings block, tinted with the accent. Dismissal keeps a compact setup link.
 local function QuickSettings(page)
   page:Custom(function(panel)
@@ -137,9 +143,6 @@ local function QuickSettings(page)
     local close = Menu.IconButton(panel, math.Round(28 * s), function() return ICONS .. 'close.png' end, Menu.Text('#bgn.menu.close'), function()
       Menu.Sound('click')
       RunConsoleCommand('bgn_menu_quick_hidden', '1')
-      timer.Simple(0, function()
-        Menu.ShowPage('general') -- after the cvar changed
-      end)
     end)
 
     panel.PerformLayout = function(self, w)
@@ -194,7 +197,7 @@ Menu.AddPage('general', {
     else
       page:Button('#bgn.menu.quick.wizard', 'bgn_wizard', {help = '#bgn.menu.quick.help', text = '#bgn.menu.open_page'})
     end
-    page:Link('crowd', '#bgn.menu.population_hint')
+    page:Link('crowd', Menu.IsAdmin() and '#bgn.menu.population_hint' or '#bgn.menu.player_crowd')
     page:Link('tools', '#bgn.menu.check_hint')
   end,
 })

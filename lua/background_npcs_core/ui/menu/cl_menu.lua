@@ -492,6 +492,20 @@ end
 
 local function BuildPage(frame, def)
   frame.query = nil
+  local item = frame.items[def.parent or def.id]
+  if IsValid(item) then
+    local nav = frame.nav
+    timer.Simple(0, function()
+      if not IsValid(item) or Menu.page_id ~= def.id then return end
+      local bar = nav:GetVBar()
+      local y = item.y - bar:GetScroll()
+      if def.id == 'general' then
+        bar:SetScroll(0)
+      elseif y < 0 or y + item:GetTall() > nav:GetTall() then
+        nav:ScrollToChild(item)
+      end
+    end)
+  end
   ResetContent(frame, Menu.Text(def.title))
   local page = Menu.NewBuilder(frame.content)
   page.target = frame.target
@@ -761,6 +775,7 @@ function Menu.Open(page_id)
   local nav = sidebar:Add('DScrollPanel')
   nav:Dock(FILL)
   Menu.StyleScrollBar(nav, s)
+  frame.items, frame.nav = {}, nav
   local last_group
   for _, def in ipairs(pages) do
     local group = def.group
@@ -768,13 +783,14 @@ function Menu.Open(page_id)
     if group and group ~= last_group then
       local head = nav:Add('DPanel')
       head:Dock(TOP)
-      head:DockMargin(math.Round(14 * s), last_group and math.Round(14 * s) or 0, 0, math.Round(4 * s))
+      head:DockMargin(math.Round(14 * s), last_group and math.Round(10 * s) or 0, 0, math.Round(4 * s))
       head:SetTall(Menu.FontHeight('BGN.Menu.Small'))
       head.Paint = function() draw.SimpleText(Menu.Text(group), 'BGN.Menu.Small', 0, 0, C.muted) end
     end
 
     last_group = group or last_group
     local item = nav:Add('DButton')
+    frame.items[def.id] = item
     item:Dock(TOP)
     item:DockMargin(0, 0, 0, math.Round(2 * s))
     item:SetTall(math.Round(38 * s))
@@ -934,6 +950,7 @@ list.Set('DesktopWindows', 'BGN_Menu', {
 
 -- Esc closes an open dialog, then the window, instead of opening the game menu
 hook.Add('OnPauseMenuShow', 'BGN_Menu', function()
+  if IsValid(Menu.wizard) then return end
   local frame = Menu.frame
   if not IsValid(frame) then return end
   if IsValid(frame.dialog) then

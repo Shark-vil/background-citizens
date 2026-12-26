@@ -92,7 +92,9 @@ function Builder:EmitHeading()
   self.emitted = self.pending
   local title = self.search.page_title
   if self.pending then title = title .. '  ›  ' .. Menu.Text(self.pending) end
-  local head = self:SectionHead(title)
+  local hint
+  if self.search.page_id == 'faq' and not Menu.IsAdmin() then hint = Menu.Text('#bgn.menu.faq.admin') end
+  local head = self:SectionHead(title, hint)
   local page_id = self.search.page_id
   local target = self.match_target
   head.link = true
@@ -128,7 +130,6 @@ function Builder:Add(class)
   return panel
 end
 
--- @param accent boolean the section's card is tinted with the accent (like the quick settings block)
 -- Build expensive groups only on demand. Search still visits every group.
 local expanded = {}
 function Builder:Fold(id, title, help)
@@ -156,6 +157,7 @@ function Builder:Link(id, help)
   })
 end
 
+-- @param accent boolean tint this section's card
 function Builder:Section(title, help, accent)
   self.fold = nil
   if self.filter then

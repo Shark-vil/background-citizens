@@ -289,15 +289,12 @@ function Menu.OpenWizard(all)
     Menu.UpdateTheme()
     if server_ghosts ~= ghosts:GetBool() then
       server_ghosts = ghosts:GetBool()
-      if steps[index].id == 'ghosts' or steps[index].id == 'density' then
-        if Menu.IsAdmin() then
-          self.Show(index)
-        else
-          -- A server takeover can remove this step entirely.
-          Menu.OpenWizard(all)
-        end
+      if not Menu.IsAdmin() then
+        -- Even a previous step can disappear when the server takes over.
+        Menu.OpenWizard(all)
         return
       end
+      if steps[index].id == 'ghosts' then self.Show(index) end
     end
     if self.relayout and IsValid(self.content) then
       self.relayout = false
@@ -347,7 +344,9 @@ function Menu.OpenWizard(all)
     clip:Dock(TOP)
     clip:SetTall(clip_h)
     clip:DockMargin(0, 0, 0, R(16 * s))
-    Menu.Paragraph(info, Menu.Text('#bgn.wizard.' .. step.id .. '.desc'), 'BGN.Menu.Body')
+    local description = '#bgn.wizard.' .. step.id .. '.desc'
+    if step.id == 'density' and not Menu.IsAdmin() then description = '#bgn.menu.wizard_local' end
+    Menu.Paragraph(info, Menu.Text(description), 'BGN.Menu.Body')
     content:GetVBar():SetScroll(0)
     content:Clear()
     local canvas = content:GetCanvas()

@@ -68,6 +68,7 @@ Menu.AddPage('faq', {
   build = function(page)
     if not page.filter then
       page:Button('#bgn.menu.faq.hint', Menu.BackFromHelp, {text = '#bgn.menu.back'})
+      if not Menu.IsAdmin() then page:Note('#bgn.menu.faq.admin') end
     end
     for _, topic in ipairs(topics) do
       if page:Fold('faq.' .. topic.id, '#bgn.menu.faq.' .. topic.id) then

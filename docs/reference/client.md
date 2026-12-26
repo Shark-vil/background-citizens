@@ -50,6 +50,8 @@ bgNPC.Menu.AddPage('mytown', {
 | Method | Notes |
 | --- | --- |
 | `page:Section(title, help, accent)` | Starts a titled card (`accent = true` tints it like the quick settings block); the following controls go into it. The heading appears with the first visible row. |
+| `page:Fold(id, title, help)` | Build the following rows inside `if page:Fold(...) then`. Use a unique, stable ID. Returns true when expanded or searching. The second result is the header row outside search. |
+| `page:Link(id, help)` | Open a registered page by ID. Check its availability before adding a link. Omitted in search. |
 | `page:Toggle(cvar, label, opts)` | `opts.on_change(enabled)`. |
 | `page:Slider(cvar, label, min, max, opts)` | `opts.decimals` (0), `opts.limit` — the max for typed values (they may pass `max`). The value is sent on release. |
 | `page:Button(label, command or function, opts)` | `opts.text` caption, `opts.confirm` (true or a question), `opts.danger`, `opts.admin`. |
@@ -60,3 +62,5 @@ bgNPC.Menu.AddPage('mytown', {
 | `page:Custom(function(panel) end)` | Any panel, docked at the top. Hidden while searching. |
 
 A title can be a string, a localization key or a locale table. The optional predicate `def.available()` governs availability in the sidebar, search and direct access. `hidden = true` omits the page from the sidebar, and `parent` names the sidebar entry to highlight. Search can build the page with `page.filter` set. The builder should keep side effects out of search. `server` and `admin` control visibility. The server handler still owns authorization.
+
+For built-in pages, `skip_filtered = true` avoids creating unmatched controls. A row method can then return nil. Leave this unset if an extension customizes returned panels. Use `opts.percent` on a slider to display 1 as 100 and `opts.cvar_scale` for stored units per displayed unit. Function buttons can add `opts.keywords` to search.
