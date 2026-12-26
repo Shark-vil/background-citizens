@@ -115,6 +115,8 @@ function Menu.DensityChoice(page, simple)
   if page.filter or not choice then return end
   local label = choice.label
   choice.Think = function(row)
+    if (row.next_check or 0) > RealTime() then return end
+    row.next_check = RealTime() + 0.25
     local custom = CurrentDensity() == ''
     if row.custom == custom then return end
     row.custom = custom
@@ -234,7 +236,12 @@ Menu.AddPage('actors', {
     page:Link('crowd')
     for actor_type, data in SortedPairs(bgNPC.cfg.actors) do
       if not data.hidden then
-        local open, row = page:Fold('actor.' .. actor_type, data.name or actor_type)
+        -- Re-resolve built-in names after a language switch, but respect addon renames.
+        local title = data.name or actor_type
+        if istable(data.menu_names) and table.HasValue(data.menu_names, title) then
+          title = bgNPC.Util.Lang(data.menu_names)
+        end
+        local open, row = page:Fold('actor.' .. actor_type, title)
         if row then
           local enabled = GetConVar('bgn_npc_type_' .. actor_type)
           local limit = GetConVar('bgn_npc_type_max_' .. actor_type)
@@ -408,7 +415,7 @@ Menu.AddPage('crowd', {
     Menu.DensityChoice(page)
     if Menu.IsAdmin() then
       page:Section(SERVER_GROUP)
-      page:Slider('bgn_max_npc', '#bgn.settings.actor.total_max_npc', 0, 200)
+      page:Slider('bgn_max_npc', '#bgn.menu.population_scale', 0, 200)
       page:Toggle('bgn_ghost_crowd', '#bgn.menu.ghost_crowd_server')
       page:Slider('bgn_ghost_crowd_max', '#bgn.menu.ghost_crowd_server_max', 0, 150)
     end
@@ -495,6 +502,8 @@ Menu.AddPage('client', {
     page:Section('#bgn.menu.section.menu')
     page:Choice('bgn_cl_ui_language', '#bgn.menu.ui_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
     page:Slider('bgn_cl_ui_scale', '#bgn.menu.ui_scale', 0.75, 2, {
+      percent = true,
+      limit = 2,
       decimals = 2
     })
 

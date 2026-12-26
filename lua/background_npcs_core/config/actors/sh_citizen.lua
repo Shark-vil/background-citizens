@@ -1,12 +1,13 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Civilian',
   ['russian'] = 'Житель'
-})
+}
 
 bgNPC.cfg:SetActor('citizen', {
   enabled = true,
   class = 'npc_citizen',
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   fullness = 64,
   team = {'residents'},
   weapons = {'weapon_pistol', 'weapon_357', 'weapon_crowbar'},

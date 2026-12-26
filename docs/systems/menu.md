@@ -1,6 +1,6 @@
 # Settings menu
 
-Open **?** or enter `bgn_menu faq` for offline help. Expand a topic or search for a symptom with Ctrl+F. Click the result heading to reveal a setting, including a collapsed group. Back returns from help to the previous page or search. Links open settings without applying changes.
+Open **?** or enter `bgn_menu faq` for offline help. Expand a topic or search for a symptom with Ctrl+F. Press Enter for the first match or click the result heading to reveal a setting, including a collapsed group. Back returns from help to the previous page or search. Links open settings without applying changes.
 
 Open it with the console command `bgn_menu [page]`, the **Background NPCs** icon in the context menu (C),
 or **Spawn menu → Options → Background NPCs → New settings menu → Open the new settings menu**.
@@ -9,7 +9,7 @@ For common actions and defaults, see [Configure the game](../tutorials/Change%20
 After a map loads, the update video prompt waits for any open setup wizard or settings window to close. **Watch video** opens YouTube. Either button, or Esc, dismisses the prompt for this video across maps and servers on this client.
 To test the prompt again, run `bgn_update_video_reset` in the client console and reload the map.
 
-The window scales with the screen height and width (designed at 960 px of height, so 1080p is 1.125x; the narrower side wins, so it fits 4:3 and small screens, minimum 0.75x), has a light and a dark theme
+The window scales with the screen height and width (designed at 960 px of height, so 1080p is 1.125x; the narrower side wins, so it fits 4:3 and small screens, base at least 0.9× before personal zoom and the width cap), has a light and a dark theme
 (`bgn_menu_dark`, also the sun / moon button) and soft interface sounds (`bgn_menu_sounds`).
 Texts follow the game language (English and Russian), or the one chosen in **Personal settings → Settings window**
 (`bgn_cl_ui_language`: `auto`, `english`, `russian`): the chosen language's
@@ -97,7 +97,7 @@ Any page can use `highlight = true`.
 
 ## Interface size and migration
 
-`bgn_cl_ui_scale` (0.75 - 2, default 1, Settings, Personal settings) multiplies the menu scale, which otherwise follows the screen size (`Menu.Scale`); the menu reopens on change. Zoom is capped by screen width. Wide sliders and choices move below their labels when space is tight.
+`bgn_cl_ui_scale` (75–200% in Personal settings, stored as 0.75–2, default 1) multiplies the menu scale, which otherwise follows the screen size (`Menu.Scale`); the menu reopens on change. Zoom is capped by screen width. Wide sliders and choices move below their labels when space is tight.
 
 One-time migration (`systems/sh_settings_migration.lua`): while `bgn_settings_rev` (server) / `bgn_cl_settings_rev` (client) is 0, the settings that 2.x turned on by itself go back to the old behavior: ghost crowd off, `bgn_actor_body auto` -> `npc`, `bgn_brain auto` -> `fsm`. A client already in `bgn_mode new` keeps its choice.
 

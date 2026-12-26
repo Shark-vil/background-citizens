@@ -193,7 +193,7 @@ function Builder:SectionHead(title_text, help_text)
   self.started = true
   self.card = nil
   head.PerformLayout = function(panel, w)
-    local h = Menu.FontHeight('BGN.Menu.Section')
+    local h = #Menu.Wrap(title_text, 'BGN.Menu.Section', w) * Menu.FontHeight('BGN.Menu.Section')
     if help_text then h = h + math.Round(2 * s) + #Menu.Wrap(help_text, 'BGN.Menu.Small', w) * Menu.FontHeight('BGN.Menu.Small') end
     if panel:GetTall() ~= h then
       panel:SetTall(h)
@@ -202,9 +202,13 @@ function Builder:SectionHead(title_text, help_text)
   end
 
   head.Paint = function(panel, w)
-    draw.SimpleText(title_text, 'BGN.Menu.Section', 0, 0, panel.link and panel:IsHovered() and C.accent or C.text)
+    local y = 0
+    for _, line in ipairs(Menu.Wrap(title_text, 'BGN.Menu.Section', w)) do
+      draw.SimpleText(line, 'BGN.Menu.Section', 0, y, panel.link and panel:IsHovered() and C.accent or C.text)
+      y = y + Menu.FontHeight('BGN.Menu.Section')
+    end
     if not help_text then return end
-    local y = Menu.FontHeight('BGN.Menu.Section') + math.Round(2 * s)
+    y = y + math.Round(2 * s)
     local lh = Menu.FontHeight('BGN.Menu.Small')
     for i, line in ipairs(Menu.Wrap(help_text, 'BGN.Menu.Small', w)) do
       draw.SimpleText(line, 'BGN.Menu.Small', 0, y + (i - 1) * lh, C.muted)
@@ -256,6 +260,7 @@ local function RowLayout(row, w, h)
   local s = Menu.Scale()
   local pad, vpad = math.Round(16 * s), math.Round(14 * s)
   local control = row.control
+  if IsValid(control) and control.FitWidth then control:FitWidth(w - pad * 2) end
   -- Keep a readable label column when a translated choice or slider is wide.
   local stack = IsValid(control) and (row.stack or (row.can_stack and w - control:GetWide() < 290 * s))
   row.stacked = stack
@@ -574,13 +579,15 @@ function Builder:Slider(cvar, label, min, max, opts)
 
   entry.Think = function(panel)
     if panel:HasFocus() then return end
-    local text = Format(track.dragging and track.drag_value or Get())
+    local value = track.dragging and track.drag_value or Get()
+    local text = opts.percent and tostring(math.Round(value * 100)) or Format(value)
     if panel:GetText() ~= text then panel:SetText(text) end
   end
 
   -- typed values may go past the slider's max (up to opts.limit)
   local function Commit(panel)
     local value = tonumber(panel:GetText())
+    if value and opts.percent then value = value / 100 end
     if value and Set(value) then Menu.Sound('click') end
   end
 
@@ -700,12 +707,10 @@ function Builder:Choice(cvar, label, options, opts)
   ctrl:SetTall(math.Round(32 * s))
   local inset = math.Round(3 * s)
   surface.SetFont('BGN.Menu.Value')
-  local x = inset
   for _, option in ipairs(options) do
     local value, text = tostring(option[1]), Menu.Text(option[2])
     local segment = ctrl:Add('DButton')
     segment:SetText('')
-    segment:SetPos(x, inset)
     segment:SetSize(surface.GetTextSize(text) + math.Round(24 * s), ctrl:GetTall() - inset * 2)
     segment:SetCursor(row.locked and 'no' or 'hand')
     segment.hover = 0
@@ -734,11 +739,23 @@ function Builder:Choice(cvar, label, options, opts)
       Menu.Sound('click')
       if opts.on_change then opts.on_change(value) end
     end
-
-    x = x + segment:GetWide() + math.Round(2 * s)
   end
 
-  ctrl:SetWide(x - math.Round(2 * s) + inset)
+  -- Wrap translated options as whole buttons, including in the wizard.
+  function ctrl:FitWidth(width)
+    local left, top, widest = inset, inset, 0
+    for _, segment in ipairs(self:GetChildren()) do
+      if left > inset and left + segment:GetWide() + inset > width then
+        left = inset
+        top = top + segment:GetTall() + inset
+      end
+      segment:SetPos(left, top)
+      left = left + segment:GetWide() + math.Round(2 * s)
+      widest = math.max(widest, left)
+    end
+    self:SetSize(widest + inset, top + math.Round(32 * s) - inset)
+  end
+  ctrl:FitWidth(math.huge)
   ctrl.Paint = function(panel, w, h)
     local r = math.Round(7 * s)
     draw.RoundedBox(r, 0, 0, w, h, C.border)

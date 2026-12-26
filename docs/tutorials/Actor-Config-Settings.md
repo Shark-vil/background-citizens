@@ -15,6 +15,7 @@ Set `inherit = 'citizen'` to copy fields that are absent. Explicit `false` overr
 | <a id="enabled"></a>`enabled` | boolean | Initial per-type enable switch; absent is off. |
 | <a id="class"></a>`class` | string / list | Engine NPC class or a list of class choices. Required by `SetActor`. The body setting can substitute a NextBot. |
 | <a id="name"></a>`name` | string | Display name of the type in menus. |
+| `menu_names` | table | Optional localized names for the NPC types page. The menu uses them only while `name` matches one of the translations. |
 | <a id="fullness"></a>`fullness` | number | Percent of the population scale `bgn_max_npc`, rounded to an actor count. Use 0–100. Takes priority over `limit` on this definition. |
 | <a id="limit"></a>`limit` | number | Fixed default count when the raw definition has no `fullness`. If both are absent, the default is zero. |
 | <a id="wanted_level"></a>`wanted_level` | number | Level 1–5 for a response type. If wanted mode is off or the level is unreachable with level growth off, the type can spawn normally. |

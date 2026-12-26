@@ -1,14 +1,15 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Thief',
   ['russian'] = 'Воришка'
-})
+}
 
 bgNPC.cfg:SetActor('thief', {
   enabled = true,
   inherit = 'citizen',
   carry_items = false,
   class = 'npc_citizen',
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   fullness = 8,
   team = {'bandits'},
   spawn_danger = 'bandits',

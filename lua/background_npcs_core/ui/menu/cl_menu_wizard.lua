@@ -1,6 +1,6 @@
 ﻿--[[
 	Step by step setup of the most important settings: a title, a short text, a looped clip and the controls.
-	Opens by itself on the first start (every step), console "bgn_wizard", Settings -> Client.
+	Opens by itself on the first start (every step), console "bgn_wizard", Overview or Personal settings.
 
 	Clips are frame atlases (GMod can't play video): materials/background_npcs/wizard/<clip>.jpg, 2048x2048,
 	CLIP_COLS x CLIP_ROWS frames of FRAME_W x FRAME_H, made by tools/make_wizard_clips.py.
@@ -52,14 +52,16 @@ local function SubscribeCard(page, key, ids, required)
     end
 
     local base = '#bgn.wizard.vehicles.' .. key
-    local function Lines(w)
-      return Menu.Wrap(Menu.Text(base .. '.desc'), 'BGN.Menu.Small', w - pad * 3 - button:GetWide())
-    end
-
+    local tag = Menu.Text(required and '#bgn.wizard.vehicles.required' or '#bgn.wizard.vehicles.optional')
+    local title = Menu.Text(base) .. ' (' .. tag .. ')'
+    local description = Menu.Text(base .. '.desc')
+    local gap = math.Round(4 * s)
     panel.PerformLayout = function(self, w)
-      local want = pad * 2 + Menu.FontHeight('BGN.Menu.Body') + math.Round(4 * s) + #Lines(w) * Menu.FontHeight('BGN.Menu.Small')
-      want = math.max(want, button:GetTall() + pad * 2)
-      button:SetPos(w - pad - button:GetWide(), (want - button:GetTall()) / 2)
+      local width = w - pad * 2
+      local y = pad + #Menu.Wrap(title, 'BGN.Menu.Body', width) * Menu.FontHeight('BGN.Menu.Body') + gap
+      y = y + #Menu.Wrap(description, 'BGN.Menu.Small', width) * Menu.FontHeight('BGN.Menu.Small') + pad
+      button:SetPos(pad, y)
+      local want = y + button:GetTall() + pad
       if self:GetTall() ~= want then
         self:SetTall(want)
         Menu.ContentChanged()
@@ -70,10 +72,13 @@ local function SubscribeCard(page, key, ids, required)
       local r = math.Round(8 * s)
       draw.RoundedBox(r, 0, 0, w, h, required and not AllSubscribed() and C.warn or C.border)
       draw.RoundedBox(r, 1, 1, w - 2, h - 2, C.surface)
-      local tag = Menu.Text(required and '#bgn.wizard.vehicles.required' or '#bgn.wizard.vehicles.optional')
-      draw.SimpleText(Menu.Text(base) .. ' (' .. tag .. ')', 'BGN.Menu.Body', pad, pad, C.text)
-      local y = pad + Menu.FontHeight('BGN.Menu.Body') + math.Round(4 * s)
-      for _, line in ipairs(Lines(w)) do
+      local y = pad
+      for _, line in ipairs(Menu.Wrap(title, 'BGN.Menu.Body', w - pad * 2)) do
+        draw.SimpleText(line, 'BGN.Menu.Body', pad, y, C.text)
+        y = y + Menu.FontHeight('BGN.Menu.Body')
+      end
+      y = y + gap
+      for _, line in ipairs(Menu.Wrap(description, 'BGN.Menu.Small', w - pad * 2)) do
         draw.SimpleText(line, 'BGN.Menu.Small', pad, y, C.muted)
         y = y + Menu.FontHeight('BGN.Menu.Small')
       end
@@ -120,9 +125,12 @@ local STEPS = {
     build = function(page)
       if not Menu.IsAdmin() and GetConVar('bgn_ghost_crowd'):GetBool() then return end
       page:Toggle('bgn_ghost_crowd', '#bgn.wizard.ghosts.c1')
+      local locked = GetConVar('bgn_ghost_crowd'):GetBool()
       page:Toggle('bgn_cl_ghost_crowd', '#bgn.wizard.ghosts.c2', {
-        server = false
+        server = false,
+        locked = locked
       })
+      if locked then page:Note('#bgn.menu.ghost_crowd.by_server', 'warn') end
     end,
   },
   {
@@ -252,7 +260,7 @@ function Menu.OpenWizard(all)
   local R = math.Round
   local W = math.min(R(1100 * s), ScrW() - 32)
   local pad, gap = R(28 * s), R(24 * s)
-  local left_w = R(460 * s)
+  local left_w = math.min(R(460 * s), R(W * 0.45))
   local clip_h = R(left_w * FRAME_H / FRAME_W)
   local lh = Menu.FontHeight('BGN.Menu.Body')
   local radius = R(10 * s)
@@ -274,10 +282,23 @@ function Menu.OpenWizard(all)
   frame:AlphaTo(255, 0.15)
   Menu.Sound('open')
   frame.OnRemove = function() if Menu.wizard == frame then Menu.wizard = nil end end
-  local desc_lines = {}
   local title_text = ''
+  local ghosts = GetConVar('bgn_ghost_crowd')
+  local server_ghosts = ghosts:GetBool()
   frame.Think = function(self)
     Menu.UpdateTheme()
+    if server_ghosts ~= ghosts:GetBool() then
+      server_ghosts = ghosts:GetBool()
+      if steps[index].id == 'ghosts' or steps[index].id == 'density' then
+        if Menu.IsAdmin() then
+          self.Show(index)
+        else
+          -- A server takeover can remove this step entirely.
+          Menu.OpenWizard(all)
+        end
+        return
+      end
+    end
     if self.relayout and IsValid(self.content) then
       self.relayout = false
       self.content:InvalidateLayout()
@@ -302,31 +323,32 @@ function Menu.OpenWizard(all)
     end
 
     draw.SimpleText(string.format(Menu.Text('#bgn.wizard.step'), index, #steps), 'BGN.Menu.Small', dx + R(8 * s), pad + Menu.FontHeight('BGN.Menu.PageTitle') + R(8 * s), C.muted)
-    for i, line in ipairs(desc_lines) do
-      draw.SimpleText(line, 'BGN.Menu.Body', pad, top + clip_h + R(16 * s) + (i - 1) * lh, C.text)
-    end
   end
 
-  local clip
+  -- Both columns scroll independently so zoom cannot push text into the footer.
+  local column_h = H - top - pad - R(54 * s)
+  local info = frame:Add('DScrollPanel')
+  info:SetPos(pad, top)
+  info:SetSize(left_w, column_h)
+  Menu.StyleScrollBar(info, s)
   local content = frame:Add('DScrollPanel')
   frame.content = content
   content:SetPos(pad + left_w + gap, top)
-  content:SetSize(W - pad * 2 - left_w - gap, H - top - pad - R(54 * s))
-  local bar = content:GetVBar()
-  bar:SetWide(R(10 * s))
-  bar:SetHideButtons(true)
-  bar.Paint = nil
-  bar.btnGrip.Paint = function(self, w, h) draw.RoundedBox(w / 2, 0, 0, w, h, (self:IsHovered() or self.Depressed) and C.muted or C.border) end
+  content:SetSize(W - pad * 2 - left_w - gap, column_h)
+  Menu.StyleScrollBar(content, s)
   local back, next_btn
   local function Show(i)
     index = i
     local step = steps[i]
     title_text = Menu.Text('#bgn.wizard.' .. step.id)
-    desc_lines = Menu.Wrap(Menu.Text('#bgn.wizard.' .. step.id .. '.desc'), 'BGN.Menu.Body', left_w)
-    if IsValid(clip) then clip:Remove() end
-    clip = Menu.Clip(frame, step)
-    clip:SetPos(pad, top)
-    clip:SetSize(left_w, clip_h)
+    info:Clear()
+    info:GetVBar():SetScroll(0)
+    local clip = Menu.Clip(info, step)
+    clip:Dock(TOP)
+    clip:SetTall(clip_h)
+    clip:DockMargin(0, 0, 0, R(16 * s))
+    Menu.Paragraph(info, Menu.Text('#bgn.wizard.' .. step.id .. '.desc'), 'BGN.Menu.Body')
+    content:GetVBar():SetScroll(0)
     content:Clear()
     local canvas = content:GetCanvas()
     canvas:SetAlpha(0)

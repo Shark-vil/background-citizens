@@ -1,14 +1,15 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Special Forces',
   ['russian'] = 'Спецназ'
-})
+}
 
 bgNPC.cfg:SetActor('special_forces', {
   enabled = true,
   inherit = 'civil_defense',
   class = 'npc_combine_s',
   persistent_weapon = 'weapon_ar2',
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   respawn_delay = 15,
   fullness = 5,
   wanted_level = 3,

@@ -1,14 +1,15 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Gangster',
   ['russian'] = 'Бандит'
-})
+}
 
 bgNPC.cfg:SetActor('gangster', {
   enabled = false, -- the street gangs (sh_gangs.lua) are the gangsters now; the type stays as their base
   inherit = 'citizen',
   carry_items = false,
   class = 'npc_citizen',
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   fullness = 10,
   respawn_delay = 30, -- the gangs inherit it
   team = {'bandits'},

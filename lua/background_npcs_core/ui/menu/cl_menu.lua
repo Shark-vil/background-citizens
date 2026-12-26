@@ -92,6 +92,20 @@ function Menu.Wrap(text, font, width)
   for paragraph in (text .. '\n'):gmatch('(.-)\n') do
     local line = ''
     for word in paragraph:gmatch('%S+') do
+      -- Identifiers and compound words may have no natural break in a narrow column.
+      if width > 0 and surface.GetTextSize(word) > width then
+        if line ~= '' then lines[#lines + 1] = line end
+        line = ''
+        for _, code in utf8.codes(word) do
+          local letter = utf8.char(code)
+          if line ~= '' and surface.GetTextSize(line .. letter) > width then
+            lines[#lines + 1] = line
+            line = ''
+          end
+          line = line .. letter
+        end
+        continue
+      end
       local try = line == '' and word or line .. ' ' .. word
       if line ~= '' and surface.GetTextSize(try) > width then
         lines[#lines + 1] = line
@@ -124,11 +138,11 @@ local LIGHT = {
   hover = Color(243, 244, 247),
   border = Color(222, 225, 230),
   text = Color(31, 35, 41),
-  muted = Color(107, 114, 128),
+  muted = Color(85, 93, 108),
   accent = Color(37, 99, 235),
   accent_hover = Color(29, 78, 216),
   on_accent = Color(255, 255, 255),
-  track = Color(209, 213, 219),
+  track = Color(128, 139, 157),
   knob = Color(255, 255, 255),
   danger = Color(220, 38, 38),
   warn = Color(180, 83, 9),
@@ -147,8 +161,8 @@ local DARK = {
   muted = Color(154, 161, 172),
   accent = Color(76, 141, 255),
   accent_hover = Color(108, 162, 255),
-  on_accent = Color(255, 255, 255),
-  track = Color(58, 64, 75),
+  on_accent = Color(17, 19, 23),
+  track = Color(115, 127, 147),
   knob = Color(245, 246, 248),
   danger = Color(240, 82, 82),
   warn = Color(251, 191, 36),
@@ -205,8 +219,9 @@ end
 local cvar_ui_scale = CreateClientConVar('bgn_cl_ui_scale', '1', true, false, 'Background NPCs: size of the menu text and controls (1 - by the screen height)', 0.75, 2)
 function Menu.Scale()
   -- Keep room for the sidebar and the widest choice even at maximum UI zoom.
-  local requested = math.min(ScrH() / 960, ScrW() / 1150) * cvar_ui_scale:GetFloat()
-  return math.Clamp(requested, 0.75, math.max(0.75, math.min(3, (ScrW() - 32) / 850)))
+  local base = math.max(0.9, math.min(ScrH() / 960, ScrW() / 1150))
+  local requested = base * cvar_ui_scale:GetFloat()
+  return math.Clamp(requested, 0.75, math.max(0.75, math.min(3, (ScrW() - 32) / 900)))
 end
 
 local font_scale
@@ -227,11 +242,11 @@ local function CreateFonts()
 
   Font('BGN.Menu.Brand', 19, 700)
   Font('BGN.Menu.PageTitle', 24, 700)
-  Font('BGN.Menu.Section', 15, 700)
-  Font('BGN.Menu.Nav', 15, 500)
-  Font('BGN.Menu.Body', 16, 500)
-  Font('BGN.Menu.Small', 14, 400)
-  Font('BGN.Menu.Value', 15, 500)
+  Font('BGN.Menu.Section', 17, 700)
+  Font('BGN.Menu.Nav', 16, 500)
+  Font('BGN.Menu.Body', 18, 500)
+  Font('BGN.Menu.Small', 16, 400)
+  Font('BGN.Menu.Value', 16, 500)
 end
 
 Menu.CreateFonts = CreateFonts
@@ -444,14 +459,14 @@ function Menu.Close()
   frame:AlphaTo(0, 0.1, 0, function() if IsValid(frame) then frame:Remove() end end)
 end
 
-local function StyleScrollBar(scroll, s)
+function Menu.StyleScrollBar(scroll, s)
   local bar = scroll:GetVBar()
-  bar:SetWide(math.Round(10 * s))
+  bar:SetWide(math.Round(14 * s))
   bar:SetHideButtons(true)
   bar.Paint = nil
   bar.btnGrip.Paint = function(self, w, h)
-    local inset = math.Round(3 * s)
-    draw.RoundedBox((w - inset * 2) / 2, inset, 0, w - inset * 2, h, (self:IsHovered() or self.Depressed) and C.muted or C.border)
+    local inset = math.Round(2 * s)
+    draw.RoundedBox((w - inset * 2) / 2, inset, 0, w - inset * 2, h, (self:IsHovered() or self.Depressed) and C.muted or C.track)
   end
 end
 
@@ -678,7 +693,7 @@ function Menu.Open(page_id)
   -- sidebar -----------------------------------------------------------------
   local sidebar = frame:Add('DPanel')
   sidebar:Dock(LEFT)
-  sidebar:SetWide(math.Round(232 * s))
+  sidebar:SetWide(math.Round(252 * s))
   local side_pad = math.Round(12 * s)
   sidebar:DockPadding(side_pad, math.Round(72 * s), side_pad, side_pad)
   sidebar.Paint = function(self, w, h)
@@ -729,9 +744,23 @@ function Menu.Open(page_id)
     end)
   end
 
+  -- Enter follows the first breadcrumb without activating its control.
+  search.OnEnter = function(self)
+    local query = Menu.Normalize(string.Trim(self:GetText()))
+    if query == '' then return end
+    if query ~= frame.query then BuildSearch(frame, query) end
+    for _, child in ipairs(frame.content:GetCanvas():GetChildren()) do
+      if child.link then
+        self:KillFocus()
+        child:OnMousePressed(MOUSE_LEFT)
+        return
+      end
+    end
+  end
+
   local nav = sidebar:Add('DScrollPanel')
   nav:Dock(FILL)
-  StyleScrollBar(nav, s)
+  Menu.StyleScrollBar(nav, s)
   local last_group
   for _, def in ipairs(pages) do
     local group = def.group
@@ -858,7 +887,7 @@ function Menu.Open(page_id)
   local content = main:Add('DScrollPanel')
   content:Dock(FILL)
   content:DockMargin(pad, math.Round(4 * s), math.Round(16 * s), math.Round(16 * s))
-  StyleScrollBar(content, s)
+  Menu.StyleScrollBar(content, s)
   frame.content = content
   -- the column is capped and centred on wide (maximized) windows; the scroll bar stays on the right
   local max_width = math.Round(1100 * s)

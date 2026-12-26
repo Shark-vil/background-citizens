@@ -1,12 +1,13 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Assault Helicopter',
   ['russian'] = 'Штурмовой вертолет'
-})
+}
 
 bgNPC.cfg:SetActor('police_helicopter', {
   enabled = true,
   class = 'npc_apache_scp_sb',
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   disable_states = true,
   respawn_delay = 15,
   limit = 1,

@@ -1,12 +1,13 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Zombie',
   ['russian'] = 'Зомби'
-})
+}
 
 bgNPC.cfg:SetActor('zombie', {
   enabled = false,
   class = {'npc_zombie', 'npc_zombie_torso', 'npc_fastzombie', 'npc_poisonzombie',},
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   zombie_mode = true,
   respawn_delay = 10,
   limit = 10,

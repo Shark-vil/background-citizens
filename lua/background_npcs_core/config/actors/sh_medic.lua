@@ -1,7 +1,7 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Medic',
   ['russian'] = 'Врач'
-})
+}
 
 -- Actors using the old group name share the same controls.
 bgNPC.cfg.spawn_danger_groups.medics = {
@@ -17,7 +17,8 @@ bgNPC.cfg:SetActor('medic', {
   inherit = 'citizen',
   carry_items = false,
   class = 'npc_citizen',
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   limit = 4, -- two pairs (systems/sv_medics.lua)
   team = {'residents', 'medics'},
   spawn_danger = 'medics',

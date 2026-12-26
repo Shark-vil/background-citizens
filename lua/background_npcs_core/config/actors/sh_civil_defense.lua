@@ -1,13 +1,14 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Сivil Defense',
   ['russian'] = 'Гражданская оборона'
-})
+}
 
 bgNPC.cfg:SetActor('civil_defense', {
   enabled = true,
   inherit = 'police',
   class = 'npc_metropolice',
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   respawn_delay = 5,
   fullness = 5,
   wanted_level = 2,

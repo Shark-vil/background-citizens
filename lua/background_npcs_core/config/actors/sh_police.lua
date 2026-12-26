@@ -1,14 +1,15 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Police',
   ['russian'] = 'Полиция'
-})
+}
 
 bgNPC.cfg:SetActor('police', {
   enabled = true,
   inherit = 'citizen',
   carry_items = false,
   class = 'npc_metropolice',
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   fullness = 6,
   gender = 'male',
   team = {'residents', 'police'},
