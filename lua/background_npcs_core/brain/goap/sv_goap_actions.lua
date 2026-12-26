@@ -62,7 +62,7 @@ GOAP.sensors = {
     if actor.enemies_count < 2 or not actor:HasTeam('police') then return false end
     local pos, enemies, officers = npc:GetPos(), 0, 0
     for _, enemy in ipairs(actor.enemies) do
-      if IsValid(enemy) and enemy:Health() > 0 and enemy:GetPos():DistToSqr(pos) < OUTNUMBERED_DIST_SQR then enemies = enemies + 1 end
+      if bgNPC.Util.IsLivingEntity(enemy) and enemy:GetPos():DistToSqr(pos) < OUTNUMBERED_DIST_SQR then enemies = enemies + 1 end
     end
 
     if enemies < 2 then return false end
@@ -368,15 +368,16 @@ end
 function GOAP.ActionsFor(actor)
   local data = actor.data
   local share = {} -- state -> best weight / table total
-  for _, reactions in ipairs({data.at_damage, data.at_protect}) do
+  for _, field in ipairs({'at_damage', 'at_protect'}) do
+    local reactions = data[field]
     if istable(reactions) then
       local total = 0
       for _, weight in pairs(reactions) do
-        total = total + math.max(0, weight)
+        if isnumber(weight) and weight > 0 then total = total + weight end
       end
 
       for state, weight in pairs(reactions) do
-        if weight > 0 then share[state] = math.max(share[state] or 0, weight / total) end
+        if isnumber(weight) and weight > 0 then share[state] = math.max(share[state] or 0, weight / total) end
       end
     end
   end

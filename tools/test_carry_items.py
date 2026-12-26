@@ -134,14 +134,15 @@ print('PASS: briefcase calm/combat/death lifetime and admin carry Tool validatio
 
 # The real server handoff suppresses carry even if an old ghost payload contains an item.
 ghost_source=(root / 'systems/sv_ghost_crowd.lua').read_text(encoding='utf-8')
-handoff=ghost_source[ghost_source.index('local function Handoff('):ghost_source.index('-- Nav points near pos')]
+handoff=ghost_source[ghost_source.index('local function ResumeSegment('):ghost_source.index('-- Nav points near pos')]
 lua.execute("""
     ghosts={}; function GroundPos(p) return p end; function Queue() end
     bgNPC.Config.GetTypeLimit=function() return 10 end
     bgNPC.Config.IsTypeActive=function() return true end
     bgNPC.Actors={GetNPCsByType=function() return {} end}
     local npc={SetModel=function() end,SetSkin=function() end,SetBodyGroups=function() end,EntIndex=function() return 1 end}
-    handoff_actor={GetNPC=function() return npc end,carry_item='newspaper'}
+    handoff_actor={GetNPC=function() return npc end,carry_item='newspaper',
+                   data={start_state='custom'},IsAlive=function() return true end}
     bgNPC.SpawnActor=function() return handoff_actor end
     bgNPC.CarryItems.Remove=function(a,drop) assert(not drop); a.carry_item=nil; a.carry_visual=nil end
 """)

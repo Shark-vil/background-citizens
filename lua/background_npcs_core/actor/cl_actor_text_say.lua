@@ -81,6 +81,7 @@ local function DrawActorText(actor_uid, say_text, say_time)
   speaking_actors[#speaking_actors + 1] = {
     uid = actor_uid,
     actor = actor,
+    npc = actor:GetNPC(),
     lines = lines,
     name = name,
     accent = Accent(actor),
@@ -98,7 +99,7 @@ bgNPC.Net.Receive('bgn_actor_text_say_replic', function(_, actor_uid, replic_id,
   if not bgNPC.cfg.replics[replic_id] or not bgNPC.cfg.replics[replic_id][replic_index] then return end
   DrawActorText(actor_uid, bgNPC.cfg.replics[replic_id][replic_index], say_time)
   local actor = bgNPC.Actors.GetByUid(actor_uid)
-  if actor then bgNPC.VoicePlay(actor, replic_id, replic_index) end
+  if actor then bgNPC.VoicePlay(actor, replic_id, replic_index, say_time) end
 end)
 
 local arrow = {{}, {}, {}}
@@ -147,14 +148,21 @@ hook.Add('PostDrawTranslucentRenderables', 'BGN_Actor_SayText_Drawing', function
     end
 
     local actor = item.actor
-    local npc = actor:GetNPC()
-    if not IsValid(npc) or npc:GetNoDraw() or not actor:IsAlive() then continue end
+    local npc = item.npc
+    if not IsValid(npc) or actor:GetNPC() ~= npc or not actor:IsAlive() then
+      table.remove(speaking_actors, i)
+      continue
+    end
+    if npc:IsDormant() or npc:GetNoDraw() then continue end
     local dist = npc:GetPos():Distance(eye)
     local shown = math.min((now - item.start) / FADE_IN, 1)
     local alpha = math.min(shown, (item.finish - now) / FADE_OUT, (DIST - dist) / DIST_FADE)
     if alpha <= 0 then continue end
     local bone = npc:LookupBone(HEAD_BONE)
     local pos = bone and npc:GetBonePosition(bone) or npc:GetPos() + Vector(0, 0, npc:OBBMaxs().z)
+    -- The plate can clear a wall even when the speaker is behind it.
+    local trace = util.TraceLine({start = eye, endpos = npc:EyePos(), mask = MASK_VISIBLE, filter = LocalPlayer()})
+    if trace.Hit and trace.Entity ~= npc then continue end
     pos = pos + HEAD_OFFSET
     pos.z = pos.z - (1 - shown) * RISE
     cam.Start3D2D(pos, angle, SCALE)

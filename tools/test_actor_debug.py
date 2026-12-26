@@ -270,6 +270,7 @@ function tobool(v) return v==true or v=='1' end
 local vec=getmetatable(Vector())
 function vec:DistToSqr() return 1000000 end
 function ply:GetPos() return Vector() end
+function ply:InVehicle() return false end
 npc={valid=true,hidden=false}
 function npc:GetPos() return Vector(1000) end
 function npc:GetActiveWeapon() return nil end

@@ -152,14 +152,20 @@ local function PostInitialize(actor, not_sync_actor_on_client, not_auto_added_to
   if not IsValid(npc) or actor.is_removed then return end
   local data = actor.data
   if SERVER then
-    actor:DropToFloor()
+    if not npc.BGNPoliceHelicopter then actor:DropToFloor() end
     actor:CreateFakePlayerMethodsForNPC()
+    if actor.persistent_weapon then
+      actor:PrepareWeapon()
+      -- Equipment hooks may remove the actor or replace its body.
+      if actor.is_removed or not IsValid(npc) or actor.npc ~= npc then return end
+    end
     local start_random_state = data.start_random_state
     if start_random_state == nil then start_random_state = data.at_random ~= nil end
     if start_random_state or data.start_state then
       timer.Simple(1, function()
-        -- A spawn order can arrive after the officer has already engaged a suspect.
-        if actor.npc ~= npc or not actor:IsAlive() or actor.enemies_count > 0 or actor.state_data.state == 'arrest' then return end
+        -- Witnesses can already be cowering without a combat enemy during an arrest.
+        if actor.npc ~= npc or not actor:IsAlive() or actor.enemies_count > 0 then return end
+        if actor:HasState('arrest') or actor:EqualStateGroup('danger') then return end
         if start_random_state then
           actor:RandomState()
         else
@@ -195,6 +201,10 @@ function Actor:Init(npc, npc_type, custom_uid, not_sync_actor_on_client, not_aut
   self.mechanics = BuildMechanics(data)
   self.relationship = data.relationship or {}
   self.weapon = PickWeapon(npc_type, data)
+  local fallback = data.persistent_weapon
+  if isstring(fallback) and fallback ~= '' and not bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, fallback) then
+    self.persistent_weapon = fallback
+  end
   self.reaction = ''
   self.eternal = false
   self.vehicle = nil
@@ -364,6 +374,9 @@ end
 -- ! The client has a simpler check (no body).
 function Actor:IsAlive()
   if self.is_removed then return false end
+  -- A witness scan can run between the lethal hit and the synthetic OnNPCKilled.
+  -- TakeVehicleDamage owns teardown until all death listeners have run.
+  if self.vehicle_body and self.vehicle_body.dying then return false end
   local is_dead
   if self.vehicle_body then
     is_dead = self:Health() <= 0 or not self.vehicle or not self.vehicle:IsValid()
@@ -400,6 +413,7 @@ end
 
 -- Unregisters the actor and removes the entity.
 function Actor:Remove()
+  self.removing_entity = true
   self:RemoveActor()
   if IsValid(self.npc) then self.npc:Remove() end
 end

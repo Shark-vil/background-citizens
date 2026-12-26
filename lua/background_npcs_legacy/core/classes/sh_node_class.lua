@@ -599,17 +599,19 @@ function BGN_NODE:MapToJson(map, prettyPrint, version)
   }, prettyPrint)
 end
 
-function BGN_NODE:JsonToMap(json_string)
+-- Published routes can exceed the engine's JSON key limit. Keep the
+-- default limit for other sources such as duplications.
+function BGN_NODE:JsonToMap(json_string, map_route)
   local mapData
   if isstring(json_string) then
-    mapData = util_JSONToTable(json_string)
+    mapData = util_JSONToTable(json_string, map_route == true)
   elseif istable(json_string) then
     mapData = json_string
   else
     return {}
   end
 
-  if not mapData.version then return {} end
+  if not istable(mapData) or not mapData.version or not istable(mapData.nodes) then return {} end
   local map = {}
   for index, nodeData in ipairs(mapData.nodes) do
     local node = self:Instance(nodeData.position)

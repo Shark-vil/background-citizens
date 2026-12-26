@@ -86,6 +86,8 @@ local function Report(driver)
   if bgNPC.Modes.IsPeaceful() or not IsValid(driver) then return end
   if driver:IsPlayer() and bgNPC.Modes.IsFriend() then return end
   for _, provider in ipairs(bgNPC.DVCars) do
+    -- Rhino uses its enemy list for cannon fire. A red light alone is no combat threat.
+    if provider.actor_type == 'tank_driver' then continue end
     local officer = provider:GetDriver()
     if not officer or not officer:HasTeam('police') or officer:GetNPC() == driver then continue end
     if officer:HasEnemy(driver) or not bgNPC.Combat.CanWitness(officer, driver, true) then continue end

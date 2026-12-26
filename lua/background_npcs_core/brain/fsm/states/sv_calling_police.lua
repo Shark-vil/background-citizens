@@ -14,6 +14,13 @@ function bgNPC.PoliceKnows(enemy)
   return false
 end
 
+-- Once connected, the witness can finish describing a player who has fled.
+local function CanReport(actor, enemy)
+  if not enemy:IsPlayer() then return true end
+  if actor.last_attacker == enemy and CurTime() - (actor.last_attacked_at or -math.huge) <= 5 then return true end
+  return bgNPC.Vision.SeesPlayer(actor:GetNPC(), enemy, 'call')
+end
+
 local function IsValidWantedMode()
   return cvar_bgn_enable_wanted_mode:GetBool()
 end
@@ -37,10 +44,12 @@ local function TooManyCallers(actor)
 end
 
 bgNPC.States.Register('calling_police', 'danger', {
-  pre_start = function(actor)
+  pre_start = function(actor, _, data)
     if not IsValidWantedMode() or TooManyCallers(actor) then return 'fear' end
     local enemy = actor:GetEnemy()
     if not IsValid(enemy) or bgNPC.PoliceKnows(enemy) or (enemy.bgn_traffic_hit and Combat.IsOrdinaryDriver(enemy)) then return 'fear' end
+    if not CanReport(actor, enemy) then return 'fear' end
+    if enemy:IsPlayer() then data.witnessed = enemy end
   end,
   stop = function(actor) actor:StopStaticSequence() end,
   update = function(actor)
@@ -60,7 +69,7 @@ bgNPC.States.Register('calling_police', 'danger', {
     local npc = actor:GetNPC()
     local npc_index = npc:EntIndex()
     -- 90000 = 300 ^ 2
-    if npc:GetPos():DistToSqr(currentEnemy:GetPos()) < 90000 then
+    if npc:GetPos():DistToSqr(currentEnemy:GetPos()) < 90000 and CanReport(actor, currentEnemy) then
       local rnd = math.random(0, 100)
       if rnd > 80 then actor:CallForHelp(currentEnemy) end
       actor:SetState('fear')
@@ -74,6 +83,7 @@ bgNPC.States.Register('calling_police', 'danger', {
       if data.calling_time < CurTime() then
         for _, enemy in pairs(actor.enemies) do
           if IsValid(enemy) and not actor:HasTeam(enemy) and not bgNPC.PoliceKnows(enemy)
+            and (data.witnessed == enemy or CanReport(actor, enemy))
             and not (enemy.bgn_traffic_hit and Combat.IsOrdinaryDriver(enemy)) and not hook.Run('BGN_PreCallingPolice', actor, enemy) then
             asset:AddWanted(enemy)
             local operator = table_RandomBySeq(phone_911_sounnds)

@@ -22,7 +22,8 @@ function ASSET:Instance(ent)
   public.level = 1
   public.escalated_at = CurTime()
   public.level_max = 5
-  public.next_kill_update = bgNPC.cfg.wanted.levels[1]
+  -- Reports and arrest escalation can start a pursuit with earlier kills in the statistics.
+  public.next_kill_update = bgNPC.Statistics.GetSum(ent) + bgNPC.cfg.wanted.levels[1]
   function public:Rebind(target)
     ent, self.target = target, target
   end
@@ -91,7 +92,7 @@ end
 function ASSET:AddWanted(ent, time)
   if self:HasWanted(ent) then return end
   -- every source (kills, police calls, damage) ends here: ignored players are never wanted
-  if SERVER and (ent.bgn_arrested or bgNPC.Combat.IsIgnored(ent)) then return end
+  if SERVER and (not IsValid(ent) or ent.bgn_arrested or bgNPC.Combat.IsIgnored(ent) or (ent:IsPlayer() and not ent:Alive())) then return end
   if SERVER and not ent:IsPlayer() then bgNPC.Modules.Get('player_arrest'):RemoveTarget(ent) end
   local WantedClass = self:Instance(ent)
   if isnumber(time) then

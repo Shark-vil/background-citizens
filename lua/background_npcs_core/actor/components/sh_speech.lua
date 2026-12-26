@@ -13,7 +13,11 @@ end
 function Actor:Say(say_text, say_time, voice_sound, animation_sequence)
   Assert.Arg(1, say_text, 'string|nil', 'ACTOR:Say')
   Assert.Arg(2, say_time, 'number|nil', 'ACTOR:Say')
-  if say_text then bgNPC.Net.Send('bgn_actor_text_say', nil, self.uid, say_text, say_time or 5) end
+  if say_text then
+    say_time = say_time or 5
+    self.speech_until = CurTime() + say_time
+    bgNPC.Net.Send('bgn_actor_text_say', nil, self.uid, say_text, say_time)
+  end
   self:VoiceSay(voice_sound)
   if animation_sequence then self:PlayStaticSequence(animation_sequence) end
 end
@@ -23,7 +27,13 @@ function Actor:SayReplic(replic_id, replic_index, say_time, voice_sound, animati
   Assert.Arg(2, replic_index, 'number', 'ACTOR:SayReplic')
   local replics = bgNPC.cfg.replics[replic_id]
   if not replics or not replics[replic_index] then return end
-  bgNPC.Net.Send('bgn_actor_text_say_replic', nil, self.uid, replic_id, replic_index, say_time or 5)
+  -- Ambient lines need enough time for both reading and playback.
+  if SERVER and not say_time then
+    say_time = math.max(5, bgNPC.VoiceDuration(self, replic_id, replic_index))
+  end
+  say_time = say_time or 5
+  self.speech_until = CurTime() + say_time
+  bgNPC.Net.Send('bgn_actor_text_say_replic', nil, self.uid, replic_id, replic_index, say_time)
   self:VoiceSay(voice_sound)
   if animation_sequence then self:PlayStaticSequence(animation_sequence) end
 end

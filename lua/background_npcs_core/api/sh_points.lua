@@ -202,11 +202,17 @@ function Points.FindPath(start_pos, end_pos, iteration_limit, link_type, actor)
   local nav = Nav()
   if not nav then return {end_pos} end
   if actor then
+    -- Re-evaluate the roaming rules on provider changes and after a zone edit.
+    local accept
+    if link_type == 'walk' and actor:GetState() == 'walk' and not actor:InVehicle() then
+      accept = bgNPC.GetWalkFilter(actor)
+      if accept and not accept(end_pos) then return {}, false end
+    end
     local provider, filter, fallback = nav.GetActorRoute(actor, link_type)
     if nav.BodyPathsItself(actor.body, provider) then return {end_pos}, true end
     if provider:Count() > 0 then
-      local path = provider:FindPath(start_pos, end_pos, filter, true)
-      if not path and fallback then path = fallback:FindPath(start_pos, end_pos, nil, true) end
+      local path = provider:FindPath(start_pos, end_pos, filter, true, accept)
+      if not path and fallback then path = fallback:FindPath(start_pos, end_pos, nil, true, accept) end
       return path or {}, false
     end
     return GetPrimitivePath(start_pos, end_pos), false

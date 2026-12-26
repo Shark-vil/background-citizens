@@ -56,6 +56,12 @@ end
 -- A witnessed traffic offense can make the driver hostile to this officer alone.
 function Combat.PursueTrafficOffender(officer, driver, reaction)
   if officer:HasEnemy(driver) then return end
+  -- Both collisions and red lights reach this point before the patrol overrides team protection.
+  if not driver:IsPlayer() then
+    local actor = Actors.Get(driver)
+    if actor and actor:HasTeam('medics') then return end
+  end
+
   officer.traffic_offenders = officer.traffic_offenders or {}
   officer.traffic_offenders[driver] = true
   officer:AddEnemy(driver, reaction)
@@ -76,6 +82,9 @@ end
 
 hook.Add('OnNPCKilled', 'BGN_PoliceLethalThreat', RecordKill)
 hook.Add('BGN_OnKilledActor', 'BGN_PoliceLethalThreat', function(actor, attacker) RecordKill(actor:GetNPC(), attacker) end)
+hook.Add('BGN_ConfirmedDamage', 'BGN_FallenLethalThreat', function(attacker, target, _, fallen)
+  if fallen and fallen.fatal then RecordKill(target, attacker) end
+end)
 hook.Add('PlayerDeath', 'BGN_PoliceLethalThreat', function(victim, inflictor, attacker)
   victim.bgn_last_kill = nil
   victim.bgn_has_killed = nil
@@ -99,7 +108,7 @@ function Combat.IsInCombatRadius(actor)
   if not actor or not actor:IsAlive() or not Combat.IsFighting(actor:GetNPC()) then return false end
   local origin = actor:GetPos()
   for _, enemy in ipairs(actor.enemies) do
-    if IsValid(enemy) and enemy:Health() > 0 and origin:DistToSqr(enemy:GetPos()) <= COMBAT_RADIUS ^ 2 then return true end
+    if Util.IsLivingEntity(enemy) and origin:DistToSqr(enemy:GetPos()) <= COMBAT_RADIUS ^ 2 then return true end
   end
   return false
 end
@@ -139,12 +148,11 @@ local function GetVJBaseWeapon(npc)
   if vj_data and istable(vj_data.Weapons) and #vj_data.Weapons ~= 0 then return bgNPC.Table.Random(vj_data.Weapons) end
 end
 
--- Gives the weapon if the NPC doesn't have it and makes it active.
--- @return boolean true if the weapon is in the NPC's hands
+-- Returns true on success, false on engine failure and nil on an addon veto.
 local function EquipWeapon(actor, npc, weapon_class)
   local weapon = npc:GetWeapon(weapon_class)
   if not IsValid(weapon) then
-    if hook.Run('BGN_PreGiveWeapon', actor, npc, weapon_class) then return false end
+    if hook.Run('BGN_PreGiveWeapon', actor, npc, weapon_class) then return nil end
     weapon = npc:Give(weapon_class)
     hook.Run('BGN_PostGiveWeapon', actor, npc, weapon_class)
     if not IsValid(weapon) then return false end
@@ -152,17 +160,18 @@ local function EquipWeapon(actor, npc, weapon_class)
 
   -- Give can already have selected the first gun. Both paths need the post-selection hook.
   if npc:GetActiveWeapon() ~= weapon then
-    if hook.Run('BGN_PreSelectWeapon', actor, npc, weapon_class) then return false end
+    if hook.Run('BGN_PreSelectWeapon', actor, npc, weapon_class) then return nil end
     npc:SelectWeapon(weapon_class)
   end
   hook.Run('BGN_PostSelectWeapon', actor, npc, weapon_class)
+  local selected = npc:GetActiveWeapon()
+  -- A failed selection must leave the previous weapon in place.
+  if not IsValid(selected) or (selected ~= weapon and selected.bgn_replaces ~= weapon_class) then return false end
   -- A police actor with the stunstick (idle state) and the pistol shows both in its hands: keep only the selected one.
   -- By team, not by NPC class: the config may give the police another class.
   if actor:HasTeam('police') and npc.GetWeapons then
-    local selected = npc:GetActiveWeapon()
-    if IsValid(selected) and selected.bgn_replaces == weapon_class then weapon = selected end
     for _, other in ipairs(npc:GetWeapons()) do
-      if other ~= weapon then other:Remove() end
+      if other ~= selected then other:Remove() end
     end
   end
   return true
@@ -178,11 +187,19 @@ function Combat.EquipActor(actor, weapon_class, switching)
   Assert.Arg(2, weapon_class, 'string|nil', 'bgNPC.Combat.EquipActor')
   Assert.Arg(3, switching, 'boolean|nil', 'bgNPC.Combat.EquipActor')
   if not actor:IsAlive() or not (actor:IsNPC() or actor:IsNextBot()) then return end
+  local fallback = actor.persistent_weapon
+  if fallback and actor:InVehicle() then return end
   if actor.carry_item and bgNPC.CarryItems and (weapon_class or actor.weapon) then bgNPC.CarryItems.Suspend(actor) end
   local cvar_disable_weapon = Util.GetCVar('bgn_disable_weapon_' .. actor:GetType())
   if cvar_disable_weapon and cvar_disable_weapon:GetBool() then return end
   local npc = actor:GetNPC()
   local active_weapon = npc:GetActiveWeapon()
+  if fallback then
+    local primary = actor:GetActorWeapon()
+    if not primary or primary == '' or bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, primary) then
+      actor:GiveWeapon(fallback)
+    end
+  end
   if actor:HasTeam('police') then
     local suspect = actor:GetEnemy()
     if actor.GetFirstTarget and (not IsValid(suspect) or actor:HasState('arrest')) then suspect = actor:GetFirstTarget() end
@@ -196,7 +213,9 @@ function Combat.EquipActor(actor, weapon_class, switching)
       if firearm then
         local selected = weapon_class or (IsValid(active_weapon) and active_weapon:GetClass()) or actor:GetActorWeapon()
         if not selected or bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, selected) then
-          weapon_class, switching = 'weapon_pistol', true
+          local primary = actor:GetActorWeapon()
+          if not primary or bgNPC.Table.HasValue(bgNPC.cfg.melee_weapons, primary) then primary = 'weapon_pistol' end
+          weapon_class, switching = primary, true
         end
       end
     end
@@ -214,7 +233,14 @@ function Combat.EquipActor(actor, weapon_class, switching)
     weapon_class = GetVJBaseWeapon(npc) or weapon_class
   end
 
-  if not EquipWeapon(actor, npc, weapon_class) then return end
+  local equipped = EquipWeapon(actor, npc, weapon_class)
+  -- Try once for an unarmed soldier. Respect hook vetoes and keep any working weapon.
+  if equipped == false and fallback and weapon_class ~= fallback then
+    if not IsValid(npc) or actor:GetNPC() ~= npc or IsValid(npc:GetActiveWeapon()) then return end
+    equipped = EquipWeapon(actor, npc, fallback)
+    if equipped then actor:GiveWeapon(fallback) end
+  end
+  if not equipped then return end
   Combat.ApplyWeaponSkill(actor)
   hook.Run('BGN_OnSetActorWeapon', actor)
 end
@@ -257,7 +283,7 @@ end
 -- Is the attacker an enemy of the target actor or of any of its teammates.
 function Combat.IsEnemyOfTeam(target_actor, attacker)
   Assert.Arg(1, target_actor, 'actor', 'bgNPC.Combat.IsEnemyOfTeam')
-  if not IsValid(attacker) or attacker:Health() <= 0 then return false end
+  if not bgNPC.Util.IsLivingEntity(attacker) then return false end
   if target_actor:HasTeam(attacker) then return false end
   if target_actor:HasEnemy(attacker) then return true end
   local first_attacker = GetFirstAttackerModule()
@@ -273,6 +299,26 @@ function Combat.IsEnemyOfTeam(target_actor, attacker)
     end
   end
   return false
+end
+
+function Combat.HasPlayerEnemy(actor)
+  for _, enemy in ipairs(actor.enemies) do
+    if IsValid(enemy) and enemy:IsPlayer() and enemy:Alive() and not actor:HasTeam(enemy) then return true end
+  end
+  return false
+end
+
+-- Used when civilians learn of a police suspect without seeing the suspect attack.
+-- Vehicles and zombies can threaten bystanders without a weapon entity.
+function Combat.IsUnarmedPedestrian(ent)
+  local actor = bgNPC.Actors.Get(ent)
+  return actor ~= nil and not actor:InVehicle() and not actor:HasTeam('zombies') and not actor:HasActiveWeapon()
+end
+
+-- Incidental hits still hurt. Leave team damage, deliberate attacks and ordinary NPC fights alone.
+function Combat.IsCrossfire(shooter, victim)
+  if not shooter or not victim or shooter:HasTeam(victim) or shooter:HasEnemy(victim:GetNPC()) then return false end
+  return Combat.HasPlayerEnemy(shooter)
 end
 
 -- A shared target excuses this hit only; it never clears hostility between its observers.
@@ -315,7 +361,7 @@ function Combat.CanWitness(actor, attacker, check_view)
     local forward = npc.GetAimVector and npc:GetAimVector() or npc:GetForward()
     if forward:Dot(attacker:WorldSpaceCenter() - eye) <= 0 then return false end
   end
-  return bgNPC.Vision.HasLineOfSight(npc, attacker, 'witness')
+  return bgNPC.Vision.HasLineOfSight(npc, attacker, 'witness', true)
 end
 
 -- Decides which side of a fight (target or attacker) the actor should treat as an enemy.
@@ -330,6 +376,8 @@ function Combat.ResolveEnemy(actor, target, attacker)
   local is_attacker_team = actor:HasTeam(attacker)
   local is_target_team = actor:HasTeam(target)
   if is_attacker_team and is_target_team then return end
+  -- A hostile gang can help against a common player without erasing its own crimes.
+  if target:IsPlayer() and attacker_actor and actor:HasEnemy(target) and attacker_actor:HasEnemy(target) then return end
   -- Whoever hit a teammate is always the enemy, regardless of who started the conflict.
   if is_attacker_team then return target end
   if is_target_team then return attacker end

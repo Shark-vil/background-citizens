@@ -86,10 +86,12 @@ local function Relations(a, list, limit)
   local result = {}
   for _, ent in ipairs(list) do
     if IsValid(ent) and #result < limit then
+      local observations = a.enemy_last_seen
+      if ent:IsPlayer() then observations = a.player_last_sighted end
       result[#result + 1] = {
         name = I.Name(ent),
         pos = ent:WorldSpaceCenter(),
-        last_seen = a.enemy_last_seen and a.enemy_last_seen[ent] or nil
+        last_seen = observations and observations[ent] or nil
       }
     end
   end

@@ -84,6 +84,10 @@ bgNPC.Test.Add('traffic.signal_clearance_and_witness', function(check)
   color = 3
   observe()
   check(not patrol.enemy, 'a legal crossing does not turn into a violation')
+  provider.actor_type = 'tank_driver'
+  Cross()
+  check(not patrol.enemy, 'a red light alone does not give Rhino a combat target')
+  provider.actor_type = 'police'
   Cross()
   check(patrol.enemy == driver, 'the witnessing patrol targets the driver')
 end)

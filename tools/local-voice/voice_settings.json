@@ -1,5 +1,18 @@
 {
-  "folders": {},
+  "folders": {
+    "english/theft_call_police": {
+      "delivery": "an urgent street shout to get an officer's attention, stressed clearly on the first word"
+    },
+    "english/theft_shout": {
+      "delivery": "a sharp, indignant shout after someone running away"
+    },
+    "russian/theft_call_police": {
+      "delivery": "an urgent street shout to get an officer's attention, stressed clearly on the first word"
+    },
+    "russian/theft_shout": {
+      "delivery": "a sharp, indignant shout after someone running away"
+    }
+  },
   "groups": {},
   "clips": {
     "english/brawl_lose/1.ogg": {

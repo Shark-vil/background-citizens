@@ -141,6 +141,42 @@
   check(named.coughs == 1 and grouped.coughs == 1, 'cough cooldown still applies')
 end)
 
+bgNPC.Test.Add('conversations.start_chance', function(check)
+  local disabled, percent, searches = false, 0, 0
+  local settings = {
+    bgn_disable_dialogues = {GetBool = function() return disabled end},
+    bgn_dialogue_chance = {GetInt = function() return percent end},
+  }
+  local env = setmetatable({
+    bgNPC = {
+      Util = bgNPC.Util,
+      States = {Register = function() end},
+      Actors = {
+        GetInRadius = function()
+          searches = searches + 1
+          return {}
+        end,
+      },
+    },
+    GetConVar = function(name) return settings[name] end,
+    hook = {Add = function() end},
+    timer = {Create = function() end},
+  }, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/systems/dialogue/sv_conversation.lua')), env)()
+  local npc = {GetPos = function() return vector_origin end}
+  local actor = {GetNPC = function() return npc end}
+  local tryStart = env.bgNPC.Conversation.TryStart
+
+  check(not tryStart(actor) and searches == 0, 'zero chance skips the partner search')
+  percent = 100
+  check(not tryStart(actor) and searches == 1, 'full chance still requires a partner')
+  disabled = true
+  check(not tryStart(actor) and searches == 1, 'disabling conversations takes priority')
+  disabled = false
+  actor.conversation = {}
+  check(not tryStart(actor) and searches == 1, 'busy actors cannot start another conversation')
+end)
+
 bgNPC.Test.Add('conversations.clip_timing', function(check)
   local tick, callback, delay
   local env = setmetatable({
@@ -217,4 +253,23 @@ bgNPC.Test.Add('conversations.clip_timing', function(check)
     'the interruption uses the length of its own clip')
   callback()
   check(male.left and female.left and #system.list == 0, 'the scene ends after the interruption')
+end)
+
+bgNPC.Test.Add('conversations.speech_deadline', function(check)
+  local actor = {uid = 1}
+  local api = {
+    Actor = actor,
+    Assert = bgNPC.Assert,
+    cfg = {replics = {calm = {'hello'}}},
+    VoiceDuration = function() return 7 end,
+    Net = {Send = function() end}
+  }
+  local env = setmetatable({bgNPC = api, SERVER = true, CurTime = function() return 100 end}, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/actor/components/sh_speech.lua')), env)()
+  actor:SayReplic('calm', 1)
+  check(actor.speech_until == 107, 'long clips protect the speaker through playback')
+  actor:SayReplic('calm', 1, 3)
+  check(actor.speech_until == 103, 'explicit timing replaces the previous line')
+  actor:Say('hello')
+  check(actor.speech_until == 105, 'plain text also protects the speaker')
 end)

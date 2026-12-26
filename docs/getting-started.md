@@ -1,36 +1,43 @@
 # Quick start
 
-1. Subscribe to [Background NPCs on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2341497926), or put this repository in `garrysmod/addons/background-citizens`. Avoid installing two copies.
-2. Start a map, for example `gm_construct`. Version 2.0 does not require SLibrary.
-3. Open the developer console and run `bgn_menu`. You can also use the Background NPCs icon in the C menu.
-4. On first launch follow the setup wizard. Its *body* step chooses engine NPCs with FSM like the old versions (NPC replacers and mods for standard NPCs keep working) or NextBots with GOAP and the ghost crowd. You can change everything later in the settings.
-5. Walk around and allow time for spawning. Actors generally appear outside your view; the limit is not an immediate spawn command.
+Start in Sandbox on `gm_construct`. Background NPCs ships a pedestrian route for this map, so you can check your installation before trying a community map.
 
-Server settings require admin rights. Voice and interface choices are local to each player.
+## Install and open settings
 
-## Reopen setup
+1. Subscribe to [Background NPCs on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2341497926) and enable it in the main menu's **Addons** list. For a manual install, put the addon folder in `garrysmod/addons/`. The folder should contain `addon.json` and `lua/` directly. Use one installation.
+2. Launch **Start New Game**, select Sandbox and load `gm_construct`. The current Core requires no separate SLibrary addon.
+3. Hold the context-menu key (default **C**) and click **Background NPCs**. Or run `bgn_menu` in the [in-game console](#use-the-console). In Sandbox you can also open the settings via **Q → Options → Background NPCs → New settings menu → Open the new settings menu**.
+4. On their first map, a single-player or listen-server host gets the setup wizard. Choose **Quick Setup** to start. **Advanced Setup** includes movement and decision settings. A **body** is the entity you see and interact with. A **brain** controls its decisions. See [body and brain options](systems/brains.md#bodies) before switching.
+5. Walk around and look behind you or around corners. Automatic actors usually appear away from you and out of sight. Each population type has a quota. It takes time for actors to appear.
 
-```text
-bgn_wizard
-```
-
-`bgn_wizard all` includes advanced steps. Changes in the wizard apply immediately; closing it does not undo them.
-
-## Back to the old behavior
-
-An admin can force the old-version setup (NPC body, FSM brain, no ghost crowd, no scenic NPCs) at any time:
-
-```text
-bgn_classic
-!bgn_classic
-```
-
-The first is a console command, the second is typed in chat (`!bgnclassic` and the `/` prefix work too). Admins only. The server part applies to the server, the client part only to the caller; NPCs already on the map keep their body, reload the map for a clean start. Admins also get this tip in chat when they join.
+On a multiplayer server an admin controls the population and gameplay settings. Each player can adjust their own voices and interface.
 
 ## Vehicles are optional
 
-Install [Decent Vehicle](https://steamcommunity.com/sharedfiles/filedetails/?id=1587455087), vehicle models referenced by your actor configuration, and suitable DV waypoints for the map. Pedestrian routes and DV waypoints are separate.
+Vehicles are optional and need [Decent Vehicle, models and their own waypoints](systems/vehicles.md).
+
+## Spawn one actor yourself
+
+1. In Sandbox, aim at clear ground a few steps away.
+2. Hold **Q** and open **NPCs → Background NPCs**. Click a civilian icon to spawn it at your aim point.
+3. Press **Z** (default Undo) to remove it. The gamemode's NPC spawn rules still apply.
+
+If the manual spawn works and the streets stay empty, follow [automatic spawn checks](troubleshooting.md#no-actors-spawn).
+
+## Use the console
+
+In Garry's Mod, open **Options → Keyboard → Advanced**, enable the developer console and use the bound console key (usually **~**). Type one command per line and press Enter. The console opened inside the game is the **client console**. Dedicated-server operators also have a separate **server console** in their terminal or hosting panel. Commands that open a window, such as `bgn_menu`, belong in the client console.
+
+## Reopen setup
+
+Run `bgn_wizard` in the client console, or `bgn_wizard all` to include the advanced steps. Changes apply as you select them. To undo one, return to its setting and restore the earlier value. [Configure the game](tutorials/Change%20basic%20configuration.md)
+
+## Back to the old behavior
+
+Admins can apply the [Classic preset](systems/menu.md#classic-spawn-menu-pages) through `bgn_classic` in the console or `!bgn_classic` in chat. It sets NPC/FSM, turns off server ghosts and scenic scenes, and switches off local ghosts for the in-game caller. Existing bodies keep their type. Reload the map for a fresh population.
+
+To run version 1.13.7, a superadmin can type `!bgnclassic` and confirm. In Legacy, `!bgnv2` returns immediately. Both switches [restart the map for everyone](migration.md#running-the-113-classic-core).
 
 ## Check navigation
 
-Run `bgn_nav_info` in the server console (or as an admin). The addon can use custom routes, a NavMesh or an HL2 nodegraph. See [navigation](systems/navigation.md) before generating new routes; engine `nav_generate` is not required by the addon.
+Run `bgn_nav_info` as an in-game admin or in the server console. It identifies the route source and point count. See [navigation](systems/navigation.md) before generating a route for another map.

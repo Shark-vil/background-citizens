@@ -14,9 +14,17 @@ hook.Add('EntityTakeDamage', 'BGN_ActorTakeDamageEvent', function(target, dmginf
   local attacker = bgNPC.Combat.ResolveVehicleAttacker(dmginfo:GetAttacker(), dmginfo:GetInflictor())
   if not bgNPC.Combat.IsAttacker(attacker) then return end
   if bgNPC.Combat.IsIgnored(attacker) or attacker.bgNPCIgnore or attacker == target then return end
-  local hit_actor = bgNPC.Actors.Get(target)
+  local hit_actor = occupant
+  if hit_actor and bgNPC.Combat.IsCrossfire(bgNPC.Actors.Get(attacker), hit_actor) then return end
   -- the arrest state lets go only of an attacked officer
-  if hit_actor and not hit_actor:HasTeam(attacker) then hit_actor.last_attacked_at, hit_actor.last_attacker = CurTime(), attacker end
+  if hit_actor and not hit_actor:HasTeam(attacker) then
+    hit_actor.last_attacked_at, hit_actor.last_attacker = CurTime(), attacker
+    if attacker:IsPlayer() and dmginfo:GetDamage() > 0 then
+      -- A reaction hook may decline AddEnemy, so do not retain disconnected players.
+      hit_actor.enemy_damage_at = hit_actor.enemy_damage_at or setmetatable({}, {__mode = 'k'})
+      hit_actor.enemy_damage_at[attacker] = hit_actor.last_attacked_at
+    end
+  end
   local result
   if target:IsNPC() or target:IsNextBot() then
     result = hook.Run('BGN_TakeDamageFromNPC', attacker, target, dmginfo)
@@ -30,6 +38,7 @@ end)
 hook.Add('BGN_TakeDamageFromNPC', 'BGN_NPCDamageReaction', function(attacker, target, dmginfo)
   local ActorTarget = bgNPC.Actors.Get(target)
   local ActorAttacker = bgNPC.Actors.Get(attacker)
+  if ActorTarget and ActorTarget.vehicle_body and bgNPC.Combat.IsCrossfire(ActorAttacker, ActorTarget) then return end
   TeamParentModule = TeamParentModule or bgNPC.Modules.Get('team_parent')
   -- a fist fight with this player (sv_conversation.lua): the hit lands, nobody calls the police for it
   if ActorTarget and ActorTarget:HasState('brawl') and ActorTarget:GetStateData().enemy == attacker then return end

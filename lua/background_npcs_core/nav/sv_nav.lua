@@ -162,10 +162,11 @@ function Nav.Count()
   return active:Count()
 end
 
--- limit: the most points to return (navmesh caps the result, 64 by default)
-function Nav.GetPointsInRadius(center, radius, link_type, limit, actor)
+-- Navmesh defaults to 64 points and 256 units above and below the centre.
+-- The optional height expands vertical coverage independently of the sample limit.
+function Nav.GetPointsInRadius(center, radius, link_type, limit, actor, height)
   local provider = actor and Nav.GetActorRoute(actor) or active
-  return provider:GetPointsInRadius(center, radius, link_type, limit)
+  return provider:GetPointsInRadius(center, radius, link_type, limit, height)
 end
 
 function Nav.GetAllPoints(link_type, actor)
@@ -221,6 +222,20 @@ end
 function Nav.HasNavMesh()
   return navmesh.IsLoaded()
 end
+
+-- Publish a small map snapshot for setup, without loading alternate graphs or sending routes.
+local function PublishRouteStatus()
+  SetGlobalString('bgn_route_status', util.TableToJSON({
+    provider = active.name,
+    points = active:Count(),
+    runtime = active.name == 'custom' and active.source == 'empty',
+    navmesh = providers.navmesh and providers.navmesh.IsAvailable(),
+    nodegraph = providers.nodegraph and providers.nodegraph.IsAvailable(),
+  }))
+end
+
+hook.Add('BGN_NavProviderChanged', 'BGN_RouteStatus', PublishRouteStatus)
+hook.Add('BGN_NavGeneratorFinished', 'BGN_RouteStatus', PublishRouteStatus)
 
 hook.Add('InitPostEntity', 'BGN_Nav_Load', function()
   -- NavMesh is loaded a moment after the map entities

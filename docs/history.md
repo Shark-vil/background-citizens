@@ -1,8 +1,45 @@
 # Version history and documentation baseline
 
+Current Core identifies itself as **2.8.0**. The earlier tag `2.7.1-pre.2` points to `bae852b5`. This documentation also covers later source changes through `662918de`. The entries below describe their respective points in development. Workshop publication is unverified.
+
+Deaths in vehicles count once. Removing a living actor during arrest no longer credits a previous attacker. Spawn danger follows the killer through vehicle changes, and [stolen items](systems/brains.md) remain recoverable.
+
+[Medics](systems/medics.md) check hostility before cleanup. Ambulances give other crews a chance after 40 seconds, and server script reloads preserve active calls.
+
+Witnesses now react to attacks on fallen [Artagdoll actors](systems/medics.md), including finishing blows.
+
+Police no longer pursue [medics](systems/vehicles.md) for collisions or running red lights.
+
+[Medics](systems/medics.md) can discover fallen Artagdoll NPCs after the initial injury. Unrescued patients die when the rescue window ends and become eligible for configured corpse cleanup.
+
+[Map packs](systems/navigation.md) restore deleted files independently. The compiler exports both the Core graph and a Legacy 1.2 route. Legacy reads large routes exceeding 15,000 JSON keys.
+
+The victim's config sets [spawn danger radius and duration](tutorials/Actor-Config-Settings.md#spawn_danger). The [Actors menu](systems/menu.md) shows restrictions and controls for medics and bandits. Both street gangs join the `bandits` group.
+
+Boarding during a teleport no longer leaves the actor hidden after dismounting.
+
+A deployed [Rhino](systems/wanted.md) pursues threats its crew recognizes, including attackers without wanted status.
+
+Entering a vehicle during a [second arrest attempt](systems/arrest.md#second-chance) resumes pursuit. Combine soldiers keep their weapons when a ceasefire clears their enemies.
+
+Actors maintain [sight of a player](systems/brains.md#actor-fov) when turning away. New settings control facing, attention time and the wanted exception.
+
+The [police Apache](systems/wanted.md#police-helicopter) gets a dedicated livery and spawn distance. With the updated Apache addon, it finishes crash descents and flies out of the scene when its targets are gone.
+
+[Conversation voices](systems/conversations.md) fade behind doors, solid props, walls and floors for each listener.
+
+Armed NextBots can drop their weapons and become ragdolls when killed by blasts triggered during a physics callback, including Glide vehicle explosions.
+
+The [server ghost crowd](systems/ghost-crowd.md) now uses the vehicle camera to keep visible pedestrians from disappearing on approach.
+
 [Spawn Area](systems/menu.md#spawn-area) saves selected corners with **Create zone** and assigns an available name if the field is empty. The tool also adds tag filters, colored zones, type exceptions, population targets and combat controls. [Map duplications and Workshop packs](systems/navigation.md#console) now include saved zones alongside BGN nodes, seat positions and DV waypoints.
 
 The local prerelease is **2.7.1-pre.2**.
+
+Local V2 fixes beyond the tag cover [GOAP retries, police reactions, seating and theft](systems/brains.md),
+[door permissions and relocking](systems/navigation.md#doors) and [Scenic placement and interruptions](systems/scenic.md).
+Combat, pursuit and threat checks use the engine's player life state, including when a living player has zero HP.
+The default body and brain remain `npc` and `fsm`.
 
 Medics and bandits use the same spawn danger system. Custom actor types can join or define a group with `spawn_danger`. [Actor config](tutorials/Actor-Config-Settings.md#spawn_danger)
 

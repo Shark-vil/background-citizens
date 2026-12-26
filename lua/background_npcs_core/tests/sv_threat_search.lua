@@ -75,6 +75,10 @@ local function World()
       return self.player == true
     end
 
+    function ent:Alive()
+      return not self.dead
+    end
+
     function ent:InVehicle()
       return false
     end
@@ -164,6 +168,7 @@ local function World()
     }
   }
 
+  setfenv(assert(CompileFile('background_npcs_core/core/sh_util.lua')), w)()
   setfenv(assert(CompileFile('background_npcs_core/brain/fsm/states/sv_threat_search.lua')), w)()
   w.Kill = function(victim, killer)
     victim.alive = false
@@ -212,6 +217,11 @@ bgNPC.Test.Add('threat_search.weapon_identity', function(check)
 
   check(incident.weapon == 'weapon_357', 'the weapon in hand is stored')
   check(TS.IsSuspect(actor, incident, stranger), 'anyone with the same weapon is a suspect')
+  stranger.hp = 0
+  check(TS.IsSuspect(actor, incident, stranger), 'a living player with zero health can still be recognized')
+  stranger.hp, stranger.dead = 100, true
+  check(not TS.IsSuspect(actor, incident, stranger), 'a dead player with residual health cannot be recognized')
+  stranger.dead = false
   stranger.class = 'weapon_pistol'
   check(not TS.IsSuspect(actor, incident, stranger), 'another weapon is not')
   local ally = w.Actor(Vector(100, 0, 0), {

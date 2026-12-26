@@ -1,5 +1,13 @@
 ﻿-- Actors (NPC) data table
 bgNPC.cfg.actors = bgNPC.cfg.actors or {}
+-- Compatibility for actor packs that relied on team membership without an explicit group.
+bgNPC.cfg.spawn_danger_teams = {bandits = 'bandits'}
+-- Shared group settings are registered by actor configs, which can reload separately.
+bgNPC.cfg.spawn_danger_groups = bgNPC.cfg.spawn_danger_groups or {}
+bgNPC.cfg.spawn_danger_groups.bandits = {
+  duration = 'bgn_bandit_danger_time',
+  radius = 'bgn_bandit_danger_radius',
+}
 -- Actors (NPC) data table (Outdated)
 bgNPC.cfg.npcs_template = bgNPC.cfg.npcs_template or {}
 -- Optional parameter to synchronize animation timing with clients.

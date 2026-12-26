@@ -4,6 +4,8 @@
 
 Loaded in both realms. Client reads reflect received data, not an authoritative simulation. Check for a missing actor and validate its entity.
 
+`bgNPC.SpawnDanger.GetSettings(data)` takes a resolved actor config and returns the shared read-only settings table and group name, or no values. `bgNPC.SpawnDanger.GetLimit(settings, key)` returns a number or registered ConVar name for `radius` or `duration`. See [spawn danger](../tutorials/Actor-Config-Settings.md#spawn_danger).
+
 ## Actor
 
 ### EnemiesCount
@@ -14,8 +16,6 @@ Returns the tracked enemy count.
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Method page](../classes/actor/functions/EnemiesCount.md).
-
 ### EqualStateGroup
 
 `actor:EqualStateGroup(group_name)`
@@ -23,8 +23,6 @@ Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 Checks the current state against a group name or list.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/EqualStateGroup.md).
 
 ### GetActiveWeapon
 
@@ -34,8 +32,6 @@ Returns a weapon entity or NULL; a seated visual may have no active weapon.
 Carried parcels, suitcases/briefcases and newspapers return NULL through this actor API; the native entity can still expose them.
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
-
-[Method page](../classes/actor/functions/GetActiveWeapon.md).
 
 ### GetAngles
 
@@ -53,8 +49,6 @@ Returns the original character class, not necessarily the current visual entity 
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Method page](../classes/actor/functions/GetClass.md).
-
 ### GetData
 
 `actor:GetData()`
@@ -63,17 +57,13 @@ Returns this actor’s mutable configuration copy; changing it affects this acto
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Method page](../classes/actor/functions/GetData.md).
-
 ### GetEnemy
 
 `actor:GetEnemy()`
 
-Returns the selected living enemy or NULL: a direct attacker from the last 5 seconds, then the siege/squad target, then the previous valid combat target, then the nearest living enemy. GetNearEnemy remains the distance-only query. CLIENT uses only its received local data; SERVER owns combat selection.
+Returns a living enemy or NULL. A hostile player takes priority over NPCs except for officers covering sustained fire. Within the same category the actor prefers a recent attacker (5 seconds), then a siege or squad target, its previous enemy and finally the nearest enemy. `GetNearEnemy()` still uses distance alone. SERVER selects combat targets. CLIENT only has its local snapshot.
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
-
-[Method page](../classes/actor/functions/GetEnemy.md).
 
 ### GetFirstEnemy
 
@@ -83,8 +73,6 @@ Returns the first valid enemy or NULL.
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Method page](../classes/actor/functions/GetFirstEnemy.md).
-
 ### GetFirstTarget
 
 `actor:GetFirstTarget()`
@@ -92,8 +80,6 @@ Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 Returns the first target entry or NULL.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Method page](../classes/actor/functions/GetFirstTarget.md).
 
 ### GetGender
 
@@ -103,8 +89,6 @@ Returns the stored gender or unknown.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Method page](../classes/actor/functions/GetGender.md).
-
 ### GetGenderByModel
 
 `actor:GetGenderByModel()`
@@ -112,8 +96,6 @@ Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 Infers gender from the character model (saved model while seated); no argument. Returns female, male or unknown.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Method page](../classes/actor/functions/GetGenderByModel.md).
 
 ### GetHealth
 
@@ -123,8 +105,6 @@ Alias in behavior for Health(); use instead of assuming GetNPC():Health exists.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Method page](../classes/actor/functions/GetHealth.md).
-
 ### GetLastEnemy
 
 `actor:GetLastEnemy()`
@@ -132,8 +112,6 @@ Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 Returns the last valid enemy or NULL.
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
-
-[Method page](../classes/actor/functions/GetLastEnemy.md).
 
 ### GetLastReaction
 
@@ -143,8 +121,6 @@ Returns the last stored reaction.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/GetLastReaction.md).
-
 ### GetLastTarget
 
 `actor:GetLastTarget()`
@@ -152,8 +128,6 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 Returns the last target entry or NULL.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Method page](../classes/actor/functions/GetLastTarget.md).
 
 ### GetMaxHealth
 
@@ -163,8 +137,6 @@ Returns the body/entity maximum or saved occupant maximum; 0 when unavailable.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Method page](../classes/actor/functions/GetMaxHealth.md).
-
 ### GetNPC
 
 `actor:GetNPC()`
@@ -172,8 +144,6 @@ Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 Returns the current entity, possibly NULL during replacement. In a car it is a DV visual entity. Fetch it again after BGN_ActorEntityChanged and validate with IsValid.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Method page](../classes/actor/functions/GetNPC.md).
 
 ### GetName
 
@@ -183,8 +153,6 @@ Returns the stored display name.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Method page](../classes/actor/functions/GetName.md).
-
 ### GetNearEnemy
 
 `actor:GetNearEnemy()`
@@ -192,8 +160,6 @@ Source: `lua/background_npcs_core/actor/sh_actor.lua`.
 Returns the nearest valid enemy or NULL.
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
-
-[Method page](../classes/actor/functions/GetNearEnemy.md).
 
 ### GetNearTarget
 
@@ -203,8 +169,6 @@ Returns the nearest valid target entity or NULL.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
 
-[Method page](../classes/actor/functions/GetNearTarget.md).
-
 ### GetOldState
 
 `actor:GetOldState()`
@@ -213,8 +177,6 @@ Returns the previous state name.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/GetOldState.md).
-
 ### GetOldStateData
 
 `actor:GetOldStateData()`
@@ -222,8 +184,6 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 Returns the previous state data table; client snapshots do not carry full server state data.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/GetOldStateData.md).
 
 ### GetPos
 
@@ -249,8 +209,6 @@ Returns the current state name.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/GetState.md).
-
 ### GetStateData
 
 `actor:GetStateData()`
@@ -258,8 +216,6 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 Returns the current mutable state data table; client snapshots contain only the state name.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/GetStateData.md).
 
 ### GetStateGroupName
 
@@ -269,17 +225,13 @@ Returns the registered group of the current state.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/GetStateGroupName.md).
-
 ### GetTarget
 
 `actor:GetTarget(index)`
 
-Returns the target at index (default 1), or NULL.
+With no index, calls `GetFirstTarget()` for the first valid target. With an integer index, returns the stored entry or `NULL` if that slot is absent.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Method page](../classes/actor/functions/GetTarget.md).
 
 ### GetType
 
@@ -288,8 +240,6 @@ Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
 Returns the actor configuration ID, for example citizen.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Method page](../classes/actor/functions/GetType.md).
 
 ### HasActiveWeapon
 
@@ -306,8 +256,6 @@ Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
 Returns whether ent is in the enemy list. SERVER returns false for a current teammate even if an old list entry remains; CLIENT reads its received list snapshot.
 
 Source: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
-
-[Method page](../classes/actor/functions/HasEnemy.md).
 
 ### HasNoEnemies
 
@@ -333,8 +281,6 @@ Case-insensitive check of the stored sequence name.
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Method page](../classes/actor/functions/HasSequence.md).
-
 ### HasState
 
 `actor:HasState(state)`
@@ -342,8 +288,6 @@ Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 Accepts a state name or list of names; returns boolean.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Method page](../classes/actor/functions/HasState.md).
 
 ### HasStateGroup
 
@@ -353,8 +297,6 @@ Checks a specified state against a group name or list.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/HasStateGroup.md).
-
 ### HasTarget
 
 `actor:HasTarget(ent)`
@@ -362,8 +304,6 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 Returns whether ent occurs in the target list.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Method page](../classes/actor/functions/HasTarget.md).
 
 ### HasTeam
 
@@ -373,8 +313,6 @@ Accepts a team name/list/entity/actor. Gang membership has special rules; do not
 
 Source: `lua/background_npcs_core/actor/components/sh_team.lua`.
 
-[Method page](../classes/actor/functions/HasTeam.md).
-
 ### Health
 
 `actor:Health()`
@@ -382,8 +320,6 @@ Source: `lua/background_npcs_core/actor/components/sh_team.lua`.
 Returns character health, including stored occupant health. Returns 0 when unavailable; safe in both realms.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Method page](../classes/actor/functions/Health.md).
 
 ### InVehicle
 
@@ -393,8 +329,6 @@ Server checks the provider; client reads bgn_vehicle_entered on the current enti
 
 Source: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
 
-[Method page](../classes/actor/functions/InVehicle.md).
-
 ### IsAlive
 
 `actor:IsAlive()`
@@ -402,8 +336,6 @@ Source: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
 Returns whether the character is alive; on the server a dead actor is also unregistered.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Method page](../classes/actor/functions/IsAlive.md).
 
 ### IsAnimationPlayed
 
@@ -413,8 +345,6 @@ Checks the actor animation flag and Animator state.
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Method page](../classes/actor/functions/IsAnimationPlayed.md).
-
 ### IsLoopSequence
 
 `actor:IsLoopSequence()`
@@ -423,8 +353,6 @@ Returns the stored animation-loop flag.
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Method page](../classes/actor/functions/IsLoopSequence.md).
-
 ### IsMeleeWeapon
 
 `actor:IsMeleeWeapon()`
@@ -432,8 +360,6 @@ Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 Checks the active/assigned class against configured melee weapons; no class returns false.
 
 Source: `lua/background_npcs_core/actor/components/sh_combat.lua`.
-
-[Method page](../classes/actor/functions/IsMeleeWeapon.md).
 
 ### IsNPC
 
@@ -459,8 +385,6 @@ Returns the stored lock flag.
 
 Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Method page](../classes/actor/functions/IsStateLock.md).
-
 ### IsValid
 
 `actor:IsValid()`
@@ -468,8 +392,6 @@ Source: `lua/background_npcs_core/actor/components/sh_state.lua`.
 Checks the current entity only; not equivalent to alive.
 
 Source: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Method page](../classes/actor/functions/IsValid.md).
 
 ### IsValidSequence
 
@@ -479,8 +401,6 @@ Checks model sequence availability; false while seated.
 
 Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Method page](../classes/actor/functions/IsValidSequence.md).
-
 ### TargetsCount
 
 `actor:TargetsCount()`
@@ -488,8 +408,6 @@ Source: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 Returns the tracked target count.
 
 Source: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Method page](../classes/actor/functions/TargetsCount.md).
 
 ## actors
 
@@ -560,11 +478,14 @@ Source: `lua/background_npcs_core/api/sh_vision.lua`.
 
 | Signature |
 |---|
-| `bgNPC.Vision.HasLineOfSight(watcher, ent, channel)` |
+| `bgNPC.Vision.HasLineOfSight(watcher, ent, channel, visual)` |
+| `bgNPC.Vision.SeesPlayer(npc, ply, channel)` |
 | `bgNPC.Vision.NPCCanSeePos(ent, pos, fov)` |
 | `bgNPC.Vision.PlayerCanSeePos(ply, pos, radius)` |
 | `bgNPC.Vision.AnyActorSees(ent, exclude)` |
 | `bgNPC.Vision.ActorsThatSee(ent)` |
+
+The optional `visual` flag defaults to a physical trace to the target center (`MASK_SOLID`). With `true`, the trace uses `MASK_VISIBLE_AND_NPCS`. If world geometry blocks the center of a player on foot, a second ray checks eye height. `SeesPlayer` applies [actor vision rules](../systems/brains.md#actor-fov) and briefly caches the result for [player detection](../systems/wanted.md).
 
 `channel` is an optional diagnostic label (default `los`). It does not change the LOS predicate or its boolean/hit-entity returns. SERVER records the existing result only for subscribed actors with the vision layer enabled; CLIENT does not send sight telemetry.
 

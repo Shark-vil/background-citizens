@@ -16,14 +16,17 @@ for role, classes in pairs(defaults) do
 end
 
 if not file.Exists('entities/gtav_rhino.lua', 'LUA') then return end
+local names = {
+  default = 'Tank Crew',
+  russian = 'Экипаж танка'
+}
 bgNPC.cfg:SetActor('tank_driver', {
   enabled = true,
   inherit = 'police',
   class = 'npc_combine_s',
-  name = bgNPC.Util.Lang({
-    default = 'Tank Crew',
-    russian = 'Экипаж танка'
-  }),
+  persistent_weapon = 'weapon_ar2',
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   limit = 1,
   wanted_level = 5,
   respawn_delay = 30,

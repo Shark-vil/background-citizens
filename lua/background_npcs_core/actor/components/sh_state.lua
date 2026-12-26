@@ -95,6 +95,8 @@ end
 -- or (unless police_only) enough other civilians do. Self-defence (GetReactionForDamage) is not limited.
 local function ShouldStayOut(actor, enemy, police_only)
   if CLIENT or not IsValid(enemy) or not actor:IsCivilian() then return false end
+  -- The player can provoke armed civilians even when police have joined the fight.
+  if enemy:IsPlayer() and bgNPC.Combat.IsEnemyOfTeam(actor, enemy) then return false end
   local npc = actor:GetNPC()
   if not IsValid(npc) then return false end
   local pos = npc:GetPos()

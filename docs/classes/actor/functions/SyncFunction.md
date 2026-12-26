@@ -1,29 +1,7 @@
 # SyncFunction
 
-Realm: **SERVER** (supported usage).
+See the current [`SyncFunction` contract](../../../reference/server.md#syncfunction).
 
-```lua
-actor:SyncFunction(name, ply, data)
-```
+<a id="example-shared-postload-module"></a>
 
-Server-only compatibility sender: bgNPC.Net.Send(name, ply, self.uid, data). Receive with bgNPC.Net.Receive; SNet is no longer required.
-
-Source: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Realm reference](../../../reference/server.md).
-
-## Example (shared postload module)
-
-```lua
-if SERVER then
-    hook.Add('BGN_SetState', 'MyTownStateTime', function(actor, state)
-        actor:SyncFunction('mytown_state_time', nil, {state = state, time = CurTime()})
-    end)
-else
-    bgNPC.Net.Receive('mytown_state_time', function(_, uid, data)
-        local actor = bgNPC.Actors.GetByUid(uid)
-        if not actor then return end
-        print(actor:GetName(), data.state, data.time)
-    end)
-end
-```
+[State message example](../../../reference/server.md#syncfunction-example).

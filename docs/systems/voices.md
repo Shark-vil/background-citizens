@@ -1,8 +1,10 @@
 # Voices
 
-NPC phrases are voiced (XTTS-v2, generated): citizens (calm, fear, the 911 call after the operator answers; a
+NPC phrases are voiced: citizens (calm, fear, the 911 call after the operator answers; a
 male and a female take), the police (combat shouts, arrest orders, detention, squad formation calls, siege and hostage-negotiation radio calls, a downed or lost target, wounded
 falling back, officer down, luggage warnings, reporting and writing down a body, confiscating a car), gangsters (carjacking) and every conversation line. English and Russian; the police speak through a radio filter.
+
+One nearby witness can thank a player for [help in a fight](wanted.md), at most once per player every ten seconds. The `*_thanks` lines use Qwen voices for police, civilians, medics, thieves, gang members and lone bandits.
 
 ## Who plays what
 
@@ -40,6 +42,8 @@ Phrases live in `lua/background_npcs_core/config/replics/language/sh_<language>.
 sound/background_npcs/vo/<language>/<id>/<index>[_f].ogg
 ```
 
+Lines 7 and 8 of `fear` use the built-in male or female HL2 scream in both languages. They need no OGG files.
+
 `index` is the phrase's place in its table, `_f` the female take (picked by the model's file name: female /
 woman / women first, then male / man / men). So the voice-only tables (`police_*`, `gangster_*`, `stare_*`,
 `brawl_*`, `call_911`) and conversation tables (`conv_*`) must have the same number of lines, in the same order, in every
@@ -56,10 +60,10 @@ actor:Voice(nil, 'npc/metropolice/vo/defender.wav')
 
 ## Generating clips
 
-`tools/make_voices.py` (not shipped) reads the language files and `config/states/sh_conversations.lua`
+`tools/make_voices.py` (optional authoring tool in the source checkout) reads the language files and `config/states/sh_conversations.lua`
 and voices only new or changed lines (`tools/voices_state.json`); clips of removed lines are deleted.
 In a conversation every participant keeps one voice. The script uses XTTS and dxRevive from an external
-MLP G5 authoring environment. See the local editor README for environment paths and dependencies.
+MLP G5 authoring environment. See the [local editor README](https://github.com/Shark-vil/background-citizens/tree/dev/tools/local-voice) for its environment and dependencies.
 
 Mono Ogg Vorbis, 44.1 kHz, about 20 KB a clip.
 

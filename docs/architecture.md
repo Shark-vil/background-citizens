@@ -1,6 +1,6 @@
 # Project architecture
 
-This describes the local changes based on `dev` at `22fce74f` (**2.7.1-pre.2**). The tag of the same name points to `88ffa48c`. See [history](history.md) for release boundaries and the [previous audit](core-audit.md) for transport and lifecycle contracts. Workshop publication is unverified.
+This describes the current Core checked through source commit `662918de`. The **2.7.1-pre.2** tag at `bae852b5` is an earlier snapshot. See [history](history.md) for release boundaries.
 
 ## Runtime boundaries
 
@@ -14,7 +14,7 @@ A shared filename says where a file loads. It does not guarantee a method can dr
 
 ## Load sequence
 
-`lua/autorun/background_npcs.lua` sends and includes `background_npcs_core/sh_init.lua`. The loader sorts files, loads `sh_`, `sv_`, then `cl_` within each directory, recursively; explicit includes are deduplicated. Replic language files and menu option translations are loaded manually. `tests/` is only sent to clients; `bgn_selftest` / `bgn_selftest_cl` include it when they run.
+`lua/autorun/!background_npcs.lua` sends and includes `background_npcs_core/sh_init.lua`. The loader sorts files, loads `sh_`, `sv_`, then `cl_` within each directory, recursively; explicit includes are deduplicated. Replic language files and menu option translations are loaded manually. `tests/` is only sent to clients; `bgn_selftest` / `bgn_selftest_cl` include it when they run.
 
 1. Core: notices, classes, networking, utilities, scheduler, then remaining helpers.
 2. Built-in config/actors/phrases/states, custom `config`, legacy config adapter.
@@ -30,6 +30,10 @@ The shared UID allocator survives script reload; SERVER snapshot sequences use t
 CLIENT retirement marks the actor removed before pending initialization can register it again. Scheduler ticks
 visit a snapshot of task IDs, so task removal/replacement cannot invalidate the live iteration. Long-lived
 services own their repeat loops; returning from a task finishes it. See [audit contracts and limits](core-audit.md).
+
+On SERVER, `Actor.Create` registers the actor on the next tick. The ordinary spawner and
+[ghost crowd](systems/ghost-crowd.md) both use `bgNPC.GetSpawnPopulation(type)` to count actors
+returned by `SpawnActor` during that gap. Registration or early removal ends the reservation.
 
 ## Files and responsibilities
 
@@ -117,13 +121,15 @@ reuse the cache, and only a newly learned class rewrites the full file. See [hel
 
 Cvar defaults are defined in `cvars/sh_cvars.lua`, `sv_cvars.lua`, `cl_cvars.lua`; registration and permissions are in `core/sh_cvars.lua`. Server settings are admin-controlled; client voice/UI options stay local. Actor definitions resolve `inherit` and `@type` references, cache the result and copy it on creation. After editing definitions, clear the config cache; existing actors retain their copy.
 
+Actor configs define [spawn danger areas](tutorials/Actor-Config-Settings.md#spawn_danger). The menu and server resolve limits through `systems/sh_spawn_danger.lua`. The server owns areas and expiry in `systems/sv_spawn_danger.lua`.
+
 `ui/spawnmenu/sv_spawnmenu.lua` loads `custom.dat` at initialization/reload, rather than on entity creation,
 and clears the resolved config cache after mapping changes. Player spawns from the menu and Actor spawner Tool
 pass an optional owner to the common spawner: `PlayerSpawnNPC` can veto before creation, and
 `PlayerSpawnedNPC` provides gamemode accounting after actor creation. Automatic population passes no owner.
 Network framing and client upload limits are described in the [audit](core-audit.md#transport-contract).
 
-GMod DATA paths are relative to `garrysmod/data/`, not this addon: `background_npcs/nodes`, `graph`, `seats`, `compile` (created by bootstrap), diagnostic `background_npcs/test_report.txt`. DV waypoints are separate from pedestrian routes. Preserve users' route files; legacy import/duplication conversion must not overwrite unrelated points. Compiled routes are Lua distribution artifacts generated from stored data.
+GMod DATA paths are relative to `garrysmod/data/`, not this addon: `background_npcs/nodes`, `graph`, `seats`, `compile` (created by bootstrap), diagnostic `background_npcs/test_report.txt`. DV waypoints are separate from pedestrian routes. Preserve users' route files; legacy import/duplication conversion must not overwrite unrelated points. Compiled routes are Lua distribution artifacts generated from stored data. Server autorun calls `background_npcs_preset/sv_components.lua` to [install and update routes](systems/navigation.md) before the graph loads.
 
 ## Development and verification
 
@@ -135,7 +141,11 @@ Unit/stub checks do not establish real GMod physics, multiplayer permission beha
 
 Combat damage authority: `systems/sv_first_attacker_found.lua` receives confirmed engine/seated damage, records the pair initiator, evaluates existing-arrest harm and emits `BGN_ConfirmedDamage` for arrest initiation and witnesses. `systems/arrest/sv_arrest.lua` checks primary-officer compliance every 0.25 seconds. These records are SERVER-only; see [wanted](systems/wanted.md).
 
+For [Artagdoll](systems/medics.md) bodies, the same module uses `CreateEntityRagdoll` to retain the victim and reads Artagdoll health in `PostEntityTakeDamage`. It skips initiator tracking for the body.
+
 Damage entry points resolve siege payload ownership through `Combat.ResolveVehicleAttacker(attacker, inflictor)` before team/protection/reaction checks, independently of native damage-hook order. Actor search age comes from observed/shared timestamps, not NPC engine pursuit writes. `Actors.Rebind` transfers position/time and combat/recent-attacker references before updating the body's enemy. Siege entry excludes negotiation's `hold_fire` actors. See the [combat continuation tree](systems/wanted.md#combat-continuation).
+
+On SERVER, `actor/events/sv_killed_actor.lua` owns actor death dispatch. `TakeVehicleDamage` emits one synthetic `OnNPCKilled` and completes dispatch directly if the engine listener missed the occupant. [Medic eligibility](systems/medics.md) and assistance use the relationships present at death. See [actor lifetime](systems/brains.md) for removal fallback rules.
 
 ## From spawn to the next snapshot
 

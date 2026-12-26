@@ -1,13 +1,14 @@
-﻿local name = bgNPC.Util.Lang({
+﻿local names = {
   ['default'] = 'Racer driver',
   ['russian'] = 'Уличный гонщик'
-})
+}
 
 bgNPC.cfg:SetActor('racer_driver', {
   enabled = true,
   inherit = 'gangster',
   class = 'npc_citizen',
-  name = name,
+  name = bgNPC.Util.Lang(names),
+  menu_names = names,
   weapons = {'weapon_pistol'},
   getting_weapon_chance = 10,
   limit = 1,

@@ -4,6 +4,8 @@
 
 Загружается в обоих окружениях. На клиенте доступны полученные данные, а не авторитетная симуляция. Проверяйте наличие актора и валидность его сущности.
 
+`bgNPC.SpawnDanger.GetSettings(data)` принимает разрешённый конфиг актёра и возвращает общую таблицу настроек только для чтения и имя группы либо ничего. `bgNPC.SpawnDanger.GetLimit(settings, key)` возвращает число или имя зарегистрированной ConVar для `radius` или `duration`. См. [опасные зоны](../tutorials/Actor-Config-Settings.md#spawn_danger).
+
 ## Actor
 
 ### EnemiesCount
@@ -14,8 +16,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Страница метода](../classes/actor/functions/EnemiesCount.md).
-
 ### EqualStateGroup
 
 `actor:EqualStateGroup(group_name)`
@@ -23,8 +23,6 @@
 Сверяет группу текущего состояния с именем либо списком.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/EqualStateGroup.md).
 
 ### GetActiveWeapon
 
@@ -34,8 +32,6 @@
 Паёк, чемодан/кейс и газета возвращают NULL через API актора; сама движковая сущность может по-прежнему возвращать их.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_combat.lua`.
-
-[Страница метода](../classes/actor/functions/GetActiveWeapon.md).
 
 ### GetAngles
 
@@ -53,8 +49,6 @@
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Страница метода](../classes/actor/functions/GetClass.md).
-
 ### GetData
 
 `actor:GetData()`
@@ -63,17 +57,13 @@
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Страница метода](../classes/actor/functions/GetData.md).
-
 ### GetEnemy
 
 `actor:GetEnemy()`
 
-Возвращает выбранного живого врага либо NULL: прямого нападающего за последние 5 секунд, затем цель осады/группы, затем прежнюю допустимую боевую цель, затем ближайшего живого врага. GetNearEnemy остаётся запросом только по расстоянию. CLIENT использует полученные локальные данные; боевой выбор принадлежит SERVER.
+Возвращает живого врага или NULL. Враждебный игрок имеет приоритет перед NPC, кроме случаев, когда полицейский отвечает на продолжающийся обстрел. В одной категории приоритет получает нападавший за последние 5 секунд, затем цель осады или отряда, прежний враг и ближайший враг. `GetNearEnemy()` по-прежнему учитывает только расстояние. Цель выбирает SERVER. На CLIENT доступны только полученные данные.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
-
-[Страница метода](../classes/actor/functions/GetEnemy.md).
 
 ### GetFirstEnemy
 
@@ -83,8 +73,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
 
-[Страница метода](../classes/actor/functions/GetFirstEnemy.md).
-
 ### GetFirstTarget
 
 `actor:GetFirstTarget()`
@@ -92,8 +80,6 @@
 Возвращает первую цель либо NULL.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Страница метода](../classes/actor/functions/GetFirstTarget.md).
 
 ### GetGender
 
@@ -103,8 +89,6 @@
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Страница метода](../classes/actor/functions/GetGender.md).
-
 ### GetGenderByModel
 
 `actor:GetGenderByModel()`
@@ -112,8 +96,6 @@
 Определяет пол по модели без аргументов; при посадке использует сохранённую модель. Возвращает female, male либо unknown.
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Страница метода](../classes/actor/functions/GetGenderByModel.md).
 
 ### GetHealth
 
@@ -123,8 +105,6 @@
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Страница метода](../classes/actor/functions/GetHealth.md).
-
 ### GetLastEnemy
 
 `actor:GetLastEnemy()`
@@ -132,8 +112,6 @@
 Возвращает последнего валидного врага либо NULL.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
-
-[Страница метода](../classes/actor/functions/GetLastEnemy.md).
 
 ### GetLastReaction
 
@@ -143,8 +121,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/GetLastReaction.md).
-
 ### GetLastTarget
 
 `actor:GetLastTarget()`
@@ -152,8 +128,6 @@
 Возвращает последнюю цель либо NULL.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Страница метода](../classes/actor/functions/GetLastTarget.md).
 
 ### GetMaxHealth
 
@@ -163,8 +137,6 @@
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Страница метода](../classes/actor/functions/GetMaxHealth.md).
-
 ### GetNPC
 
 `actor:GetNPC()`
@@ -172,8 +144,6 @@
 Возвращает текущую сущность, возможен NULL при замене тела. В машине это визуальная сущность DV. После BGN_ActorEntityChanged получайте её заново и проверяйте IsValid.
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Страница метода](../classes/actor/functions/GetNPC.md).
 
 ### GetName
 
@@ -183,8 +153,6 @@
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
 
-[Страница метода](../classes/actor/functions/GetName.md).
-
 ### GetNearEnemy
 
 `actor:GetNearEnemy()`
@@ -192,8 +160,6 @@
 Возвращает ближайшего валидного врага либо NULL.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
-
-[Страница метода](../classes/actor/functions/GetNearEnemy.md).
 
 ### GetNearTarget
 
@@ -203,8 +169,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
 
-[Страница метода](../classes/actor/functions/GetNearTarget.md).
-
 ### GetOldState
 
 `actor:GetOldState()`
@@ -213,8 +177,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/GetOldState.md).
-
 ### GetOldStateData
 
 `actor:GetOldStateData()`
@@ -222,8 +184,6 @@
 Возвращает данные предыдущего состояния; клиент не получает полную серверную таблицу.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/GetOldStateData.md).
 
 ### GetPos
 
@@ -249,8 +209,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/GetState.md).
-
 ### GetStateData
 
 `actor:GetStateData()`
@@ -258,8 +216,6 @@
 Возвращает изменяемую таблицу текущего состояния; клиентский снимок содержит только имя состояния.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/GetStateData.md).
 
 ### GetStateGroupName
 
@@ -269,17 +225,13 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/GetStateGroupName.md).
-
 ### GetTarget
 
 `actor:GetTarget(index)`
 
-Возвращает цель по индексу (по умолчанию 1) либо NULL.
+Без индекса возвращает первую действительную цель. С целым индексом возвращает запись в этой позиции или `NULL`, если позиции нет.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Страница метода](../classes/actor/functions/GetTarget.md).
 
 ### GetType
 
@@ -288,8 +240,6 @@
 Возвращает ID конфигурации актора, например citizen.
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Страница метода](../classes/actor/functions/GetType.md).
 
 ### HasActiveWeapon
 
@@ -306,8 +256,6 @@
 Проверяет наличие ent в списке врагов. SERVER возвращает false для текущего союзника даже при устаревшей записи; CLIENT читает полученный снимок списка.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_enemies.lua`.
-
-[Страница метода](../classes/actor/functions/HasEnemy.md).
 
 ### HasNoEnemies
 
@@ -333,8 +281,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Страница метода](../classes/actor/functions/HasSequence.md).
-
 ### HasState
 
 `actor:HasState(state)`
@@ -342,8 +288,6 @@
 Проверяет имя состояния либо список имён; возвращает boolean.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
-
-[Страница метода](../classes/actor/functions/HasState.md).
 
 ### HasStateGroup
 
@@ -353,8 +297,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/HasStateGroup.md).
-
 ### HasTarget
 
 `actor:HasTarget(ent)`
@@ -362,8 +304,6 @@
 Проверяет наличие ent в списке целей.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Страница метода](../classes/actor/functions/HasTarget.md).
 
 ### HasTeam
 
@@ -373,8 +313,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_team.lua`.
 
-[Страница метода](../classes/actor/functions/HasTeam.md).
-
 ### Health
 
 `actor:Health()`
@@ -382,8 +320,6 @@
 Возвращает здоровье текущей сущности, если её метод Health доступен, иначе сохранённое здоровье пассажира либо 0. Работает в обоих окружениях.
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Страница метода](../classes/actor/functions/Health.md).
 
 ### InVehicle
 
@@ -393,8 +329,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_vehicle.lua`.
 
-[Страница метода](../classes/actor/functions/InVehicle.md).
-
 ### IsAlive
 
 `actor:IsAlive()`
@@ -402,8 +336,6 @@
 Проверяет жизнь персонажа; на сервере мёртвый актор также снимается с регистрации.
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Страница метода](../classes/actor/functions/IsAlive.md).
 
 ### IsAnimationPlayed
 
@@ -413,8 +345,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Страница метода](../classes/actor/functions/IsAnimationPlayed.md).
-
 ### IsLoopSequence
 
 `actor:IsLoopSequence()`
@@ -423,8 +353,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Страница метода](../classes/actor/functions/IsLoopSequence.md).
-
 ### IsMeleeWeapon
 
 `actor:IsMeleeWeapon()`
@@ -432,8 +360,6 @@
 Проверяет активный/назначенный класс по списку ближнего оружия; без класса — false.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_combat.lua`.
-
-[Страница метода](../classes/actor/functions/IsMeleeWeapon.md).
 
 ### IsNPC
 
@@ -459,8 +385,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_state.lua`.
 
-[Страница метода](../classes/actor/functions/IsStateLock.md).
-
 ### IsValid
 
 `actor:IsValid()`
@@ -468,8 +392,6 @@
 Проверяет текущую сущность; не равнозначно проверке жизни.
 
 Исходник: `lua/background_npcs_core/actor/sh_actor.lua`.
-
-[Страница метода](../classes/actor/functions/IsValid.md).
 
 ### IsValidSequence
 
@@ -479,8 +401,6 @@
 
 Исходник: `lua/background_npcs_core/actor/components/sh_animation.lua`.
 
-[Страница метода](../classes/actor/functions/IsValidSequence.md).
-
 ### TargetsCount
 
 `actor:TargetsCount()`
@@ -488,8 +408,6 @@
 Возвращает учтённое количество целей.
 
 Исходник: `lua/background_npcs_core/actor/components/sh_targets.lua`.
-
-[Страница метода](../classes/actor/functions/TargetsCount.md).
 
 ## actors
 
@@ -560,11 +478,14 @@
 
 | Сигнатура |
 |---|
-| `bgNPC.Vision.HasLineOfSight(watcher, ent, channel)` |
+| `bgNPC.Vision.HasLineOfSight(watcher, ent, channel, visual)` |
+| `bgNPC.Vision.SeesPlayer(npc, ply, channel)` |
 | `bgNPC.Vision.NPCCanSeePos(ent, pos, fov)` |
 | `bgNPC.Vision.PlayerCanSeePos(ply, pos, radius)` |
 | `bgNPC.Vision.AnyActorSees(ent, exclude)` |
 | `bgNPC.Vision.ActorsThatSee(ent)` |
+
+Параметр `visual` необязателен. По умолчанию луч к центру цели проверяет физические препятствия (`MASK_SOLID`). При `true` используется `MASK_VISIBLE_AND_NPCS`. Если геометрия карты закрывает центр игрока вне машины, второй луч проверяет высоту глаз. `SeesPlayer` применяет [правила обзора](../systems/brains.md#actor-fov) и кратковременно сохраняет результат для [обнаружения игрока](../systems/wanted.md).
 
 `channel` — необязательная метка отладки (по умолчанию `los`). Она не меняет условие LOS и результаты boolean/попавшая сущность. SERVER записывает существующий результат только для актёра с подпиской и слоем зрения; CLIENT не передаёт телеметрию зрения.
 

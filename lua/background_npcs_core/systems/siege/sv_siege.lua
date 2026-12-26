@@ -52,8 +52,17 @@ local function CanUseDoors(actor, portal)
   return true
 end
 
+-- Check the whole entrance before committing and again after the wait. An
+-- integration can change ownership while the group is taking its positions.
+local function OpeningAllowed(actor, portal)
+  for _, door in ipairs(portal.doors) do
+    if hook.Run('BGN_PreOpenDoor', actor, door, 'siege') then return false end
+  end
+  return true
+end
+
 function Siege.CanStart(actor, enemy)
-  if actor.siege or actor.hold_fire or actor:InVehicle() or not actor.weapon or not IsValid(enemy) or enemy:Health() <= 0 or (cooldown[enemy] or 0) > CurTime() or not Siege.Equipment(actor) or not Sequence(actor, WAIT) then return end
+  if actor.siege or actor.hold_fire or actor:InVehicle() or not actor.weapon or not bgNPC.Util.IsLivingEntity(enemy) or (cooldown[enemy] or 0) > CurTime() or not Siege.Equipment(actor) or not Sequence(actor, WAIT) then return end
   local known = actor.enemy_last_position and actor.enemy_last_position[enemy]
   if not known or CurTime() - (actor.enemy_last_seen and actor.enemy_last_seen[enemy] or 0) > 30 then return end
   local portal = Siege.Find(enemy, known)
@@ -88,6 +97,8 @@ end
 
 local function Join(actor, entry, near)
   if actor.siege or actor.hold_fire or Siege.Inside(actor, entry) or not actor:IsAlive() or actor:InVehicle() or not actor.weapon or actor:IsMeleeWeapon() or not actor:HasEnemy(entry.enemy) or not actor:HasTeam(entry.operator) or not Sequence(actor, WAIT) or not actor:HasState({'defense', 'take_cover'}) then return end
+  local selected = actor:GetEnemy()
+  if not entry.enemy:IsPlayer() and IsValid(selected) and selected:IsPlayer() then return end
   local portal = entry.portal
   for i = 1, 16 do
     local rank = near and i or (entry.rear_count + i)
@@ -137,6 +148,7 @@ function Siege.Start(actor)
   local enemy = actor:GetEnemy()
   local portal = Siege.CanStart(actor, enemy)
   if not portal then return end
+  if Closed(portal) and not OpeningAllowed(actor, portal) then return end
   local kind, sequence = Siege.Equipment(actor)
   local entry = {
     portal = portal,
@@ -193,7 +205,7 @@ end
 function Siege.Finish(entry)
   if entry.finished then return end
   entry.finished = true
-  local dead = not IsValid(entry.enemy) or entry.enemy:Health() <= 0
+  local dead = not bgNPC.Util.IsLivingEntity(entry.enemy)
   Siege.Say(entry.operator, dead and 'police_siege_clear' or entry.cancelled and 'police_siege_abort' or 'police_siege_withdraw')
   entries[entry.portal.key] = nil
   cooldown[entry.enemy] = CurTime() + 60
@@ -214,7 +226,11 @@ function Siege.Detach(actor, data)
   actor.siege = nil
   actor:StopStaticSequence()
   local npc, body = actor:GetNPC(), actor:GetBody()
-  if IsValid(npc) and data.capabilities then npc:CapabilitiesAdd(data.capabilities) end
+  if IsValid(npc) and data.capabilities then
+    npc:CapabilitiesAdd(data.capabilities)
+    bgNPC.Doors.ApplyNative(npc, data.door_capabilities)
+  end
+
   if body then
     body:StopMoving()
     body:SetAlertLevel(actor:HasNoEnemies() and 'idle' or 'combat')
@@ -230,9 +246,9 @@ function Siege.Quiet(actor, data)
   actor:GetBody():StopMoving()
   actor:GetBody():SetAlertLevel('alert')
   if npc:IsNPC() then
-    local remove = CAP_USE_WEAPONS + CAP_AUTO_DOORS + CAP_OPEN_DOORS
-    data.capabilities = bit.band(npc:CapabilitiesGet(), remove)
-    npc:CapabilitiesRemove(remove)
+    data.capabilities = bit.band(npc:CapabilitiesGet(), CAP_USE_WEAPONS)
+    npc:CapabilitiesRemove(CAP_USE_WEAPONS)
+    data.door_capabilities = bgNPC.Doors.SuspendNative(npc)
   end
 end
 
@@ -275,10 +291,9 @@ function Siege.DoorAction(actor, entry)
 end
 
 function Siege.Open(actor, entry)
-  if not CanUseDoors(actor, entry.portal) then return false end
+  if not CanUseDoors(actor, entry.portal) or not OpeningAllowed(actor, entry.portal) then return false end
   entry.door_delays = entry.door_delays or {}
   for _, door in ipairs(entry.portal.doors) do
-    door.bgNPCOpenDoor = false -- do not let the ordinary opener close the launch corridor later
     if not entry.door_delays[door] then
       local field = door:GetClass() == 'prop_door_rotating' and 'm_flAutoReturnDelay' or 'm_flWait'
       local delay = door:GetInternalVariable(field)
@@ -286,13 +301,14 @@ function Siege.Open(actor, entry)
         entry.door_delays[door] = {
           field = field,
           delay = delay,
-          locked = bgNPC.Util.IsDoorLocked(door)
+          locked = bgNPC.Util.IsDoorLocked(door) or bgNPC.Doors.MustRelock(door)
         }
 
         door:SetSaveValue(field, -1)
       end
     end
 
+    door.bgNPCOpenDoor = false -- the siege now owns the delayed close and relock
     if bgNPC.Util.IsDoorLocked(door) then door:Fire('Unlock') end
     local speed = tonumber(door:GetInternalVariable('m_flSpeed')) or tonumber(door:GetKeyValues().speed)
     if entry.kick and speed and speed > 0 then
@@ -300,11 +316,8 @@ function Siege.Open(actor, entry)
       timer.Simple(0.4, function() if IsValid(door) then door:Fire('SetSpeed', tostring(speed)) end end)
     end
 
-    if door:GetClass() == 'prop_door_rotating' then
-      door:Fire('OpenAwayFrom', '!activator', 0, actor:GetNPC(), actor:GetNPC())
-    else
-      door:Fire('Open', '', 0, actor:GetNPC(), actor:GetNPC())
-    end
+    bgNPC.Doors.OpenFor(door, actor:GetNPC())
+    hook.Run('BGN_PostOpenDoor', actor, door, 'siege')
   end
   return true
 end
@@ -405,7 +418,16 @@ local function Update()
   for _, entry in pairs(entries) do
     local enemy, operator = entry.enemy, entry.operator
     local area = IsValid(enemy) and Siege.Area(enemy:GetPos())
-    if entry.cancelled or not IsValid(enemy) or enemy:Health() <= 0 or not operator:IsAlive() or not operator:HasState('siege') or not operator:HasEnemy(enemy) or not area or not entry.portal.pocket[area:GetID()] or CurTime() > entry.expires then
+    if IsValid(enemy) and not enemy:IsPlayer() then
+      for member in pairs(entry.members) do
+        local selected = member:IsAlive() and member:GetEnemy()
+        if IsValid(selected) and selected:IsPlayer() then
+          entry.cancelled = true
+          break
+        end
+      end
+    end
+    if entry.cancelled or not bgNPC.Util.IsLivingEntity(enemy) or not operator:IsAlive() or not operator:HasState('siege') or not operator:HasEnemy(enemy) or not area or not entry.portal.pocket[area:GetID()] or CurTime() > entry.expires then
       Siege.Finish(entry)
     else
       local candidates = {}
@@ -437,7 +459,9 @@ local function Update()
 end
 
 timer.Create('BGN_Siege', 0.25, 0, Update)
-hook.Add('BGN_PreOpenDoor', 'BGN_Siege', function(actor, door)
+-- Suppress ordinary opening during staging, including the operator's look event.
+hook.Add('BGN_PreOpenDoor', 'BGN_Siege', function(actor, door, source)
+  if source == 'siege' then return end
   local entry = actor.siege
   if entry then
     for _, leaf in ipairs(entry.portal.doors) do

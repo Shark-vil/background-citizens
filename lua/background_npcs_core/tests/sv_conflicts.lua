@@ -96,13 +96,10 @@ local function World()
       GetByTeam = function() return {} end
     },
     Vision = {
+      SeesPlayer = function(_, ent) return env.seen and ent.visible ~= false end,
       HasLineOfSight = function(_, ent) return env.seen and ent.visible ~= false end
     },
-    Util = {
-      IsInView = function() return env.in_view end,
-      CanSeeEntity = function() return env.seen end,
-      Log = function() end
-    },
+    Util = {Log = function() end},
     Statistics = {
       GetSum = function(ent) return ent.kills or 0 end,
       Reset = function(ent) ent.kills = nil end
@@ -120,7 +117,6 @@ local function World()
     Register = function(name, _, state) env.states[name] = state end
   }
 
-  env.bgNPC.Util.Chance = function() return false end
   local wanted = {}
   modules.wanted = {
     AddWanted = function(_, ent) wanted[ent] = true end,
@@ -142,6 +138,11 @@ local function World()
     local chunk = assert(CompileFile('background_npcs_core/' .. path))
     setfenv(chunk, env)()
   end
+
+  env.Load('core/sh_util.lua')
+  env.bgNPC.Util.IsInView = function() return env.in_view end
+  env.bgNPC.Util.CanSeeEntity = function() return env.seen end
+  env.bgNPC.Util.Chance = function() return false end
 
   function env.Entity(kind)
     local ent = {
@@ -169,6 +170,10 @@ local function World()
 
     function ent:Health()
       return self.health
+    end
+
+    function ent:Alive()
+      return self.health > 0
     end
 
     function ent:GetMaxHealth()
@@ -298,6 +303,7 @@ local function World()
   function env.Damage(attacker, amount, kind, inflictor)
     return {
       GetAttacker = function() return attacker end,
+      SetAttacker = function(_, value) attacker = value end,
       GetInflictor = function() return inflictor or attacker end,
       IsDamageType = function(_, flag) return kind == flag end,
       GetDamage = function() return amount or 1 end
@@ -346,25 +352,7 @@ bgNPC.Test.Add('conflicts.payload_owner_before_reaction', function(check)
 
       local payload = w.Entity()
       payload.bgn_siege_owner = officer.npc
-      local damage = {
-        attacker = inflictor_only and NULL or payload
-      }
-
-      function damage:GetAttacker()
-        return self.attacker
-      end
-
-      function damage:SetAttacker(ent)
-        self.attacker = ent
-      end
-
-      function damage:GetInflictor()
-        return payload
-      end
-
-      function damage:GetDamage()
-        return 10
-      end
+      local damage = w.Damage(inflictor_only and NULL or payload, 10, DMG_SLASH, payload)
 
       local owner = w.hooks.EntityTakeDamage.BGN_SiegeOwner
       local reaction = w.hooks.EntityTakeDamage.BGN_ActorTakeDamageEvent
@@ -462,7 +450,10 @@ bgNPC.Test.Add('police_call.proximity_only', function(check)
 
   check(state.pre_start(caller) == 'fear', 'an already wanted target cannot start a call')
   wanted[enemy] = nil
-  check(state.pre_start(caller) == nil, 'an unknown target can start a call')
+  check(state.pre_start(caller, nil, caller.state_data) == 'fear', 'a hidden player cannot trigger a fresh call')
+  w.seen = true
+  check(state.pre_start(caller, nil, caller.state_data) == nil, 'a visible unknown target can start a call')
+  w.seen = false
   caller.GetEnemy = function() return nil end
   check(state.pre_start(caller) == 'fear', 'a call cannot start before its target is available')
   caller.GetEnemy = function() return enemy end
@@ -492,6 +483,9 @@ bgNPC.Test.Add('police_call.proximity_only', function(check)
   }
 
   enemy.pos = Vector(299, 0, 0)
+  state.update(caller)
+  check(caller.state == 'calling_police', 'a hidden player behind a wall does not interrupt a call')
+  w.seen = true
   state.update(caller)
   check(caller.state == 'fear', 'a threat closer than 300 still interrupts')
   caller.state = 'calling_police'
@@ -794,6 +788,10 @@ bgNPC.Test.Add('conflicts.common_enemy_hostility', function(check)
   check(C.IsAttackingEnemy(police, player, gangster.npc), 'an unknown neutral attacker may attack the known enemy')
   police:AddEnemy(gangster.npc)
   check(not C.IsAttackingEnemy(police, player, gangster.npc) and C.ResolveEnemy(police, player, gangster.npc) == gangster.npc, 'an existing enemy is not forgiven')
+  gangster:AddEnemy(player)
+  check(C.ResolveEnemy(police, player, gangster.npc) == nil, 'a hit on a common hostile player is assistance even during a rivalry')
+  check(police:HasEnemy(gangster.npc), 'the old rivalry still exists')
+  gangster.enemies[player] = nil
   police.enemies[gangster.npc] = nil
   gangster:AddEnemy(police.npc)
   check(not C.IsAttackingEnemy(police, player, gangster.npc), 'reverse enemy lists prevent the exception')
@@ -974,4 +972,35 @@ bgNPC.Test.Add('wanted.players_actors_and_foreign', function(check)
   w.seen = false
   w.hook.Run('BGN_OnKilledActor', citizen, foreign)
   check(wanted[foreign], 'a foreign killer needs no witness')
+end)
+
+bgNPC.Test.Add('wanted.escalation_counts_only_kills_since_assignment', function(check)
+  local w, _, _, _, values = World()
+  w.bgNPC.cfg = {wanted = {levels = {5, 5, 10, 10, 15}}}
+  w.bgNPC.CVars = {OnChange = function() end}
+  values.bgn_wanted_level = 1
+  w.Load('systems/wanted/sh_wanted_class.lua')
+  w.Load('systems/wanted/sv_wanted_actions.lua')
+
+  local victim = w.Actor({residents = true})
+  local player = w.Entity('player')
+  local wanted = w.bgNPC.Modules.Get('wanted')
+  w.seen = false
+  for count = 1, 7 do
+    player.kills = count
+    w.hook.Run('BGN_OnKilledActor', victim, player)
+  end
+  check(not wanted:HasWanted(player), 'unseen kills do not start wanted status')
+
+  local record = wanted:AddWanted(player)
+  w.hook.Run('BGN_OnKilledActor', victim, player)
+  check(record.level == 1, 'a kill already recorded at assignment cannot raise the level')
+  for count = 8, 11 do
+    player.kills = count
+    w.hook.Run('BGN_OnKilledActor', victim, player)
+    check(record.level == 1, 'kills before assignment do not count towards a second star')
+  end
+  player.kills = 12
+  w.hook.Run('BGN_OnKilledActor', victim, player)
+  check(record.level == 2, 'five kills during active wanted status count even without witnesses')
 end)

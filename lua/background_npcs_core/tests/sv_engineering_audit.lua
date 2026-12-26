@@ -345,11 +345,13 @@ bgNPC.Test.Add('audit.recurring_services', function(check)
   local neighbor = {isBgnActor = true, BGN_ACTOR_OBJECT = blocker, GetPos = function() return Vector(32, 0, 0) end}
   w.bgNPC.Util.IsDoor = function() return false end
   w.ents.FindInSphere = function() return {neighbor} end
-  npc.IsBGNNextBot, npc.group = true, COLLISION_GROUP_PLAYER
+  -- The standalone LuaJIT harness does not define the engine's player group.
+  w.COLLISION_GROUP_PLAYER = COLLISION_GROUP_PLAYER or 5
+  npc.IsBGNNextBot, npc.group = true, w.COLLISION_GROUP_PLAYER
   w.walking = true
   w.Resume(door)
   w.Resume(door)
-  check(npc.group == COLLISION_GROUP_PLAYER, 'normal approach keeps the NextBot group')
+  check(npc.group == w.COLLISION_GROUP_PLAYER, 'normal approach keeps the NextBot group')
   w.now = w.now + 2
   w.Resume(door)
   w.Resume(door)
@@ -357,7 +359,7 @@ bgNPC.Test.Add('audit.recurring_services', function(check)
   w.walking, w.now = false, w.now + 3
   w.Resume(door)
   w.Resume(door)
-  check(npc.group == COLLISION_GROUP_PLAYER, 'temporary crowd pass expires')
+  check(npc.group == w.COLLISION_GROUP_PLAYER, 'temporary crowd pass expires')
   w.Resume(voice)
   w.now = 100
   w.Resume(voice)
@@ -482,6 +484,108 @@ bgNPC.Test.Add('audit.regeneration', function(check)
   w.Resume('BGN_ActorsRegeneration')
   w.Resume('BGN_ActorsRegeneration')
   check(npc.hp == 10, 'regeneration never reduces health above its configured ceiling')
+end)
+
+-- Drive the real planner and brain with a controllable clock, facts and state transitions.
+local function PlanningWorld(set)
+  local w = World()
+  w.bgNPC.States = {
+    Register = function() end,
+    Call = function() end
+  }
+
+  w.Load('nav/sh_astar.lua')
+  w.Load('brain/sv_brain.lua')
+  w.Load('brain/fsm/sv_fsm_brain.lua')
+  w.Load('brain/fsm/states/sv_take_cover.lua')
+  w.Load('brain/goap/sv_goap.lua')
+  w.Load('brain/goap/sv_goap_actions.lua')
+  w.Load('brain/goap/sv_goap_brain.lua')
+
+  local actor = {
+    state = 'defense',
+    state_data = {},
+    data = {
+      goap_set = set,
+      at_damage = {defense = 1, fear = 1}
+    }
+  }
+
+  function actor:HasNoEnemies() return false end
+  function actor:GetState() return self.state end
+  function actor:GetStateData() return self.state_data end
+  function actor:EqualStateGroup() return false end
+  function actor:SetState(state)
+    if state ~= self.refused then self.state = state end
+  end
+
+  w.now = 100
+  w.facts = {has_enemy = true, armed = true, is_police = set == 'police'}
+  local goap = w.bgNPC.GOAP
+  function goap.Sense()
+    local _, value = goap.Condition(w.facts)
+    return value
+  end
+
+  actor.brain = w.bgNPC.GOAPBrain(actor)
+  return w, actor, actor.brain
+end
+
+bgNPC.Test.Add('audit.goap_failed_shelter', function(check)
+  local w, actor, brain = PlanningWorld('citizen')
+  w.facts.desperate, w.facts.can_hold_door = true, true
+  actor.state, actor.refused = 'fear', 'hold_door'
+  brain:Update()
+  check(brain.blocked.hold_door == 105, 'the door became unavailable during entry')
+  actor.refused = nil
+  for i = 1, 4 do
+    w.now = 100 + i
+    brain:Update()
+    check(actor.state == 'fear', 'a failed shelter attempt must not turn a fleeing citizen into an attacker')
+  end
+
+  w.now = 105
+  brain:Update()
+  check(actor.state == 'hold_door', 'the fleeing actor can try shelter again after the block')
+end)
+
+bgNPC.Test.Add('audit.goap_overlapping_blocks', function(check)
+  local w, actor, brain = PlanningWorld('police')
+  local actions = w.bgNPC.GOAP.actions
+  w.facts.enemy_visible, w.facts.enemy_armed, w.facts.can_siege = true, true, true
+  brain:Block(actions.take_cover)
+  w.now = 103
+  brain:Block(actions.siege)
+  brain:Update()
+  check(actor.state == 'defense', 'the officer can still attack while both actions are blocked')
+  w.now = 105
+  brain:Update()
+  check(actor.state == 'take_cover', 'a second failure must not extend the first action block')
+  w.now = 108
+  brain:Update()
+  check(actor.state == 'siege', 'an officer still approaching cover can switch to a newly available assault')
+end)
+
+bgNPC.Test.Add('audit.goap_committed_actions', function(check)
+  local w, actor, brain = PlanningWorld('police')
+  w.facts.enemy_visible, w.facts.enemy_armed = true, true
+  brain:Update()
+  check(actor.state == 'take_cover', 'the officer heads for cover')
+  actor.state_data.hide_until = 103
+  w.now, w.facts.enemy_visible = 101, false
+  brain:Update()
+  check(actor.state == 'take_cover', 'breaking line of sight at cover must not cut the crouch short')
+
+  w.now, actor.state = 103, 'defense'
+  w.facts.in_cover, w.facts.outnumbered = true, true
+  brain:Update()
+  check(actor.state == 'call_backup', 'the officer radios from cover')
+  w.now, w.facts.outnumbered = 104, false
+  brain:Update()
+  check(actor.state == 'call_backup', 'reinforcements arriving must not cut off the radio call')
+  actor.state = 'knocked_down'
+  brain:Update()
+  check(actor.state == 'knocked_down', 'the planner respects a forced interruption')
 end)
 
 bgNPC.Test.Add('audit.goap_multi_effects', function(check)
@@ -899,6 +1003,17 @@ bgNPC.Test.Add('audit.spawn_appearance', function(check)
   owner.Alive = function() return false end
   check(not w.bgNPC:SpawnActor('citizen', Vector(), false, false, owner) and created == before, 'dead non-admin cannot bypass spawn restrictions')
   check(not w.bgNPC:SpawnActor('citizen', Vector(), false, false, {}) and created == before, 'invalid owner is rejected before creation')
+
+  w.util = {IsValidModel = function(model) return model == 'model' end}
+  function npc:SetModel(model) self.model = model end
+  function npc:SetAngles(angles) self.yaw = angles.y end
+  function npc:Spawn() check(self.yaw == 90, 'initial facing precedes entity spawn') end
+  w.bgNPC.Actor.Create = function(ent)
+    check(ent.model == 'model' and ent.skin == 1 and ent.group == 2 and ent.yaw == 90, 'snapshot the supplied appearance')
+    return ent
+  end
+  local look = {model = 'model', skin = 1, bodygroups = '2', yaw = 90}
+  check(w.bgNPC:SpawnActor('citizen', Vector(), false, false, nil, look) == npc, 'materialize with explicit appearance')
 end)
 
 bgNPC.Test.Add('audit.string_uid_lod', function(check)
@@ -1140,6 +1255,9 @@ bgNPC.Test.Add('audit.vehicle_missing_model', function(check)
     end
   }
 
+  w.bgNPC.Actors.FinishVehicleDeath = function(victim)
+    check(victim == actor and deaths == 1, 'missing visual fallback runs after the one synthetic notification')
+  end
   w.hook.Run = function(name) if name == 'OnNPCKilled' then deaths = deaths + 1 end end
   actor:TakeVehicleDamage(100)
   check(actor.is_removed and deaths == 1 and corpse_pos.x == 1000 and corpse_pos.z == 2, 'lethal damage works after visual removal and leaves the corpse beside the car')
@@ -1205,21 +1323,54 @@ bgNPC.Test.Add('audit.wanted_missing_observer', function(check)
     return {
       IsAlive = function() return alive end,
       GetNPC = function() return npc end,
-      HasTeam = function() return false end,
+      HasTeam = function(_, team) return team == 'residents' end,
       EqualStateGroup = function() return true end,
       HasState = function() return false end,
+      IsCivilian = function(actor) return not actor:HasTeam('police') end,
+      HasEnemy = function() return false end,
       AddEnemy = function() detections = detections + 1 end
     }
   end
 
+  enemy.EntIndex = function() return 1 end
+  asset.GetWanted = function() return wanted end
+  w.bgNPC.Tasks.Exists = function() return false end
+  local visible = true
+  w.bgNPC.Vision = {SeesPlayer = function() return visible end}
+  w.bgNPC.Actors.Get = function(npc) return w.IsValid(npc) and npc.actor end
   local observers = {Observer(false, true), Observer(true, false), Observer(true, true)}
+  w.ents = {FindInBox = function()
+    local list = {}
+    for i, observer in ipairs(observers) do
+      list[i] = observer:GetNPC()
+      list[i].actor = observer
+    end
+    return list
+  end}
   w.bgNPC.Actors.GetByTeam = function() return observers end
   w.Load('systems/wanted/sv_wanted_actions.lua')
-  local update = w.timers.BGN_Timer_CheckingTheWantesStatusOfTargets
+  local function update()
+    w.timers.BGN_Timer_CheckingTheWantesStatusOfTargets()
+    if enemy:IsPlayer() then w.Resume('BGN_WantedSight_1') end
+  end
+  local damage = w.hooks['BGN_ConfirmedDamage:BGN_WantedModule_UpdateWantedTimeForAttacker']
+  asset.HasWanted = function(_, target) return target == enemy end
+  local other = {IsPlayer = function() return false end}
+  damage(other, enemy)
+  check(refreshes == 0, 'incoming damage cannot renew a player pursuit')
+  damage(enemy, other)
+  check(refreshes == 1, 'confirmed outgoing damage renews a player pursuit')
+  refreshes = 0
+  visible = false
+  update()
+  check(detections == 0 and refreshes == 0, 'proximity through cover cannot extend a player pursuit')
+  visible = true
   update()
   check(detections == 1 and refreshes == 1, 'only a living observer with a current entity can refresh wanted status')
+  check(wanted.resident_position == enemy:GetPos(), 'a living witness reports the player position')
   observers[3] = nil
   update()
+  check(not wanted.resident_position, 'losing the last witness clears the route report')
   check(detections == 1 and refreshes == 1, 'an actor awaiting a replacement body cannot refresh wanted status alone')
 
   local removed = false

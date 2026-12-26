@@ -45,6 +45,12 @@ function bgNPC.FindCover(actor, enemy)
   end
 end
 
+-- Both the planner and the state must recognize arrival before reacting to lost sight.
+function bgNPC.ReachedCover(actor, data)
+  if data.hide_until then return true end
+  return data.cover and actor:GetPos():DistToSqr(data.cover) <= REACH_DIST_SQR
+end
+
 bgNPC.States.Register('take_cover', 'danger', {
   pre_start = function(actor, _, data)
     local enemy = actor:GetEnemy()
@@ -57,15 +63,9 @@ bgNPC.States.Register('take_cover', 'danger', {
   update = function(actor, _, data)
     local now = CurTime()
     local enemy = actor:GetEnemy()
-    -- hidden behind the cover is the point: only the way there ends when the enemy loses sight of the actor
-    if not data.hide_until and IsValid(enemy) and not bgNPC.Vision.HasLineOfSight(actor:GetNPC(), enemy, 'cover') then
-      actor:SetState('defense')
-      return
-    end
-
-    if not IsValid(enemy) or (not data.hide_until and data.give_up < now) then
+    if not IsValid(enemy) then
       if actor:HasNoEnemies() then
-        actor:RandomState()
+        actor:SetState('none')
       else
         actor:SetState('defense')
       end
@@ -73,14 +73,16 @@ bgNPC.States.Register('take_cover', 'danger', {
     end
 
     if not data.hide_until then
-      if actor:GetPos():DistToSqr(data.cover) > REACH_DIST_SQR then
-        bgNPC.MoveToPoint(actor, data, data.cover, true)
-      else
+      if bgNPC.ReachedCover(actor, data) then
         actor:StopWalk()
         actor:GetBody():StopMoving()
         local npc = actor:GetNPC()
         npc:SetAngles(Angle(0, (enemy:GetPos() - npc:GetPos()):Angle().y, 0))
         data.hide_until = now + HIDE_TIME
+      elseif not data.cover or data.give_up < now or not bgNPC.Vision.HasLineOfSight(actor:GetNPC(), enemy, 'cover') then
+        actor:SetState('defense')
+      else
+        bgNPC.MoveToPoint(actor, data, data.cover, true)
       end
       return
     end

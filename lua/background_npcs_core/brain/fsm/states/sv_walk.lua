@@ -16,7 +16,19 @@ local function GetRandomDelayForUpdateWalkTarget()
   return CurTime() + math.random(15, 60)
 end
 
-local function GetNextMovePosition(actor)
+-- Only roaming uses patrol boundaries and the last failed waypoint.
+function bgNPC.GetWalkFilter(actor)
+  local patrol = bgNPC:GetPatrolFilter(actor:GetType(), actor:GetPos())
+  local data = actor:GetStateData()
+  if not data.failedWaypoint or data.avoidUntil <= CurTime() then return patrol end
+  local failed = data.failedWaypoint
+  return function(pos)
+    if pos:DistToSqr(failed) < 1 then return false end
+    return not patrol or patrol(pos)
+  end
+end
+
+local function GetNextMovePosition(actor, accept)
   local npc_pos = actor:GetPos()
   local dist = GetRandomFoundPointDistance()
   local points = bgNPC.Points.GetInRadius(npc_pos, dist, 'walk', actor)
@@ -30,8 +42,15 @@ local function GetNextMovePosition(actor)
     return Vector(npc_pos.x + dist_x, npc_pos.y + dist_y, npc_pos.z)
   end
 
-  local node = table_RandomBySeq(points)
-  return node.position
+  if not accept then return table_RandomBySeq(points).position end
+  -- Sample without replacement so blocked clusters do not bias the next street node.
+  while #points > 0 do
+    local node, index = table_RandomBySeq(points)
+    local pos = node.position
+    points[index] = points[#points]
+    points[#points] = nil
+    if accept(pos) and npc_pos:DistToSqr(pos) > 30 ^ 2 then return pos end
+  end
 end
 
 local function UpdateActorMovementType(actor, data)
@@ -47,32 +66,83 @@ local function UpdateActorMovementType(actor, data)
 end
 
 local function UpdateActorTargetPointAsync(actor, data)
-  -- if not data.Dick or data.Dick > CurTime() then
-  -- 	local actors = bgNPC.Actors.GetInRadius(actor:GetPos(), 300)
-  -- 	if #actors >= 3 then
-  -- 		data.updateTargetPointDelay = 0
-  -- 		print(1)
-  -- 		data.Dick = CurTime() + 10
-  -- 	else
-  -- 		data.Dick = CurTime() + 1
-  -- 	end
-  -- end
-  if not data.updateTargetPointDelay or data.updateTargetPointDelay > CurTime() then return end
-  local position = GetNextMovePosition(actor)
+  local now = CurTime()
+  local pedestrian = not actor:InVehicle()
+  -- The engine can drop a schedule while the graph still has pending points.
+  -- Release the quota and avoid the failed entry even when the new goal is elsewhere.
+  if pedestrian and actor.walkPath[1] and actor.body and actor.body:IsThinkEnabled()
+    and not actor:IsAnimationPlayed() and not actor.body:IsBusyInCombat() then
+    local pos = actor:GetPos()
+    if not data.progressPos or pos:DistToSqr(data.progressPos) >= 24 ^ 2 then
+      data.progressPos = pos
+      data.progressTime = now
+    elseif now - data.progressTime >= 5 then
+      data.failedWaypoint = actor.walkPath[1]
+      data.avoidUntil = now + 15
+      data.progressPos = nil
+      actor:StopWalk()
+      data.updateTargetPointDelay = now + math.Rand(0.25, 1)
+      return
+    end
+  else
+    data.progressPos = nil
+  end
+
+  if data.updateTargetPointDelay > now then return end
+  local accept = pedestrian and bgNPC.GetWalkFilter(actor)
+  local position = GetNextMovePosition(actor, accept)
+  data.updateTargetPointDelay = now + 1
   if not position then return end
   local delay, schedule
   if bgNPC.GangPack then -- a gang walks as a pack
     position, delay, schedule = bgNPC.GangPack.Destination(actor, position)
   end
 
+  if accept and not accept(position) then return end
   if schedule then data.schedule = schedule end
   actor:WalkToPos(position, data.schedule, 'walk')
-  data.updateTargetPointDelay = delay and CurTime() + delay or GetRandomDelayForUpdateWalkTarget()
+  if pedestrian and #actor.walkPath == 0 then
+    if actor.walkPos then actor:StopWalk() end
+    return
+  end
+  data.updateTargetPointDelay = delay and now + delay or GetRandomDelayForUpdateWalkTarget()
+end
+
+-- Materialized pedestrians already have a destination. Keep it through a quota wait,
+-- but give control back to roaming on a veto or an unreachable route.
+local function StartInitialWalk(actor, data)
+  local now = CurTime()
+  actor:WalkToPos(data.initialGoal, data.schedule, 'walk')
+  if not actor:IsAlive() or actor:GetStateData() ~= data then return end
+  if actor.walk_quota_wait and not actor.walkPos then
+    data.updateTargetPointDelay = now + 1
+    return
+  end
+  data.initialGoal = nil
+  if not actor.walkPath[1] then
+    if actor.walkPos then actor:StopWalk() end
+    return
+  end
+  local until_time = now + math.max(1, data.initialDuration)
+  data.timeToResetRunMovementType = until_time
+  data.updateMovementTypeDelay = until_time
+  data.updateTargetPointDelay = until_time
+  actor:UpdateMovement()
 end
 
 bgNPC.States.Register('walk', 'calm', {
+  start = function(actor, _, data)
+    if data.initialGoal then StartInitialWalk(actor, data) end
+  end,
   update = function(actor)
     local data = actor:GetStateData()
+    if data.initialGoal then
+      if not actor.walkPos and not actor:InVehicle() then
+        if data.updateTargetPointDelay <= CurTime() then StartInitialWalk(actor, data) end
+        return
+      end
+      data.initialGoal = nil
+    end
     data.schedule = data.schedule or 'walk'
     data.timeToResetRunMovementType = data.timeToResetRunMovementType or 0
     data.updateTargetPointDelay = data.updateTargetPointDelay or 0

@@ -77,7 +77,7 @@ end
 -- @return table|nil plan { members = { { def, pos, ang } }, props = { { model, pos, ang, solid } } }
 local function Plan(scene, spot, preview)
   local members = {}
-  for _, item in ipairs(Roster(scene, preview)) do
+  for i, item in ipairs(Roster(scene, preview)) do
     local def = item.def
     local pos, ang = ToWorld(spot, item.offset, item.yaw)
     local stand = pos
@@ -92,6 +92,13 @@ local function Plan(scene, spot, preview)
       -- a body leaning on a wall (a gap under a body width) touches it by design, the finder checked the room
       local tight = (scene.gap or 22) < 18
       if not floor or math.abs(floor.z - spot.pos.z) > 20 or Util.IsVectorInWater(floor) or not (tight or Spots.HasRoom(floor)) then return end
+      -- Only copies of the wall pose need their own support. An authored partner
+      -- such as the frisking officer can deliberately stand away from the wall.
+      if scene.place == 'wall' and i > #scene.members then
+        local wall = Spots.WallInDirection(floor, -spot.ang:Forward(), scene.gap or 22)
+        if not wall or wall.pos:DistToSqr(floor) > 4 ^ 2 then return end
+      end
+
       pos = floor + Vector(0, 0, item.offset.z)
       stand = floor
     end
@@ -144,6 +151,13 @@ end
 -- Sits the NPC on the chair or the custom seat of the spot, the way the sit_to_chair states do.
 -- @return table|nil what the state has to give back when the actor leaves the scene
 local function Sit(actor, spot)
+  -- Another actor may have taken the seat between planning and delayed setup.
+  if spot.seat then
+    if IsValid(spot.seat:GetSitting()) then return end
+  elseif not IsValid(spot.chair) or spot.chair.occupied then
+    return
+  end
+
   local npc = actor:GetNPC()
   local back = {
     old_collision = npc:GetCollisionGroup()
@@ -165,23 +179,10 @@ local function Sit(actor, spot)
     return back
   end
 
-  local chair, data = spot.chair, spot.chair_data
-  if not IsValid(chair) then return end
-  local pos = chair:GetPos() + chair:GetForward() * 35
-  local ang = chair:GetAngles()
-  if data.offsetPosition then pos = data.offsetPosition(npc, chair, pos) end
-  if data.offsetAngle then ang = data.offsetAngle(npc, chair, ang) end
+  local chair = spot.chair
   chair.occupied = true
-  npc:SetCollisionGroup(COLLISION_GROUP_WORLD)
-  npc:SetPos(pos)
-  npc:SetAngles(ang)
-  if not npc.loco then -- NextBot locomotion must remain unparented.
-    npc:SetParent(chair)
-  end
-
-  local phys = chair:GetPhysicsObject()
-  if IsValid(phys) then phys:EnableMotion(false) end
   back.chair = chair
+  back.detach = bgNPC.Seating.PlaceOnChair(npc, chair, spot.chair_data)
   return back
 end
 
@@ -203,15 +204,23 @@ end
 -- ---------------------------------------------------------------------------
 -- Scene
 -- ---------------------------------------------------------------------------
+-- Actors can acquire enemies, enter a reaction or be locked by another system
+-- during the spawn delay. From then on the scene may neither move nor remove them.
+local function CanStage(actor)
+  if actor:IsStateLock() or (actor.enemies_count or 0) > 0 then return false end
+  return actor:HasState('none') or actor:EqualStateGroup('calm')
+end
+
 function Scenic.Remove(item)
   if item.removed then return end
   item.removed = true
   for _, actor in ipairs(item.actors) do
+    actor.pending_scenic_door = nil
     -- only those still on the stage: the ones that left are usual residents now and the remover's business
     if actor:HasState('scenic_npc') then
       if actor:IsAlive() then actor:SetState('none', nil, true) end
       actor:Remove()
-    elseif not item.started then
+    elseif not item.started and CanStage(actor) then
       actor:Remove()
     end
   end
@@ -230,6 +239,11 @@ local function Start(item, plan, spot)
     return
   end
 
+  if spot.door and not Util.IsDoorClosed(spot.door) then
+    Scenic.Remove(item)
+    return
+  end
+
   -- The delayed setup moves actors to their final scene positions: validate again now.
   for _, member in ipairs(plan.members) do
     if not item.debug_owner and not bgNPC:IsHiddenSpawnPosition(member.pos) then
@@ -238,46 +252,56 @@ local function Start(item, plan, spot)
     end
   end
 
-  item.started = true
-  if not item.actors[1] then return end
   local sequences = {}
   for i, actor in ipairs(item.actors) do
     local member = plan.members[i]
-    if actor:IsAlive() then sequences[i] = PickSequence(actor, member.def.seq) end
-    if item.scene.atomic and not sequences[i] then
-      local npc = actor:GetNPC()
-      item.failures[#item.failures + 1] = {
-        type = member.def.type,
-        model = IsValid(npc) and npc:GetModel() or 'removed',
-        sequences = member.def.seq,
-        reason = 'sequence'
-      }
+    actor.pending_scenic_door = nil
+    if actor:IsAlive() and CanStage(actor) then
+      -- Release an ordinary seat acquired during setup. State hooks can redirect even a forced transition.
+      actor:SetState('none', nil, true)
+      sequences[i] = PickSequence(actor, member.def.seq)
+    end
 
-      for _, other in ipairs(item.actors) do
-        other:Remove()
+    if item.scene.atomic then
+      if not CanStage(actor) or not actor:HasState('none') then
+        Scenic.Remove(item)
+        return
       end
 
-      Scenic.Remove(item)
-      return
+      if not sequences[i] then
+        local npc = actor:GetNPC()
+        item.failures[#item.failures + 1] = {
+          type = member.def.type,
+          model = IsValid(npc) and npc:GetModel() or 'removed',
+          sequences = member.def.seq,
+          reason = 'sequence'
+        }
+
+        Scenic.Remove(item)
+        return
+      end
     end
   end
 
+  item.started = true
   local playing = 0
   for i, actor in ipairs(item.actors) do
     local npc = actor:GetNPC()
     local member = plan.members[i]
-    if actor:IsAlive() and IsValid(npc) then
+    if actor:IsAlive() and IsValid(npc) and actor:HasState('none') and CanStage(actor) then
       local seq = sequences[i]
-      -- A brain may start sitting during the setup delay; release its old seat before placing the scene.
-      actor:SetState('none', nil, true)
       local back
+      local seated = member.def.seat or spot.ledge
       if seq and member.def.seat then
         back = Sit(actor, spot)
       else
-        npc:SetPos(member.pos)
-        npc:SetAngles(member.ang)
+        local pos = member.pos
         local offset = seq and member.def.seq_offsets and member.def.seq_offsets[seq:lower()]
-        if offset then npc:SetPos(member.pos + member.ang:Forward() * offset.x + member.ang:Right() * offset.y + Vector(0, 0, offset.z)) end
+        if offset then pos = pos + member.ang:Forward() * offset.x + member.ang:Right() * offset.y + Vector(0, 0, offset.z) end
+        -- NextBot locomotion otherwise pushes lowered ground and couch poses back above the floor.
+        if member.stand and pos.z < member.stand.z then seated = true end
+        npc:SetPos(pos)
+        npc:SetAngles(member.ang)
       end
 
       local state
@@ -291,7 +315,7 @@ local function Start(item, plan, spot)
           back = back,
           door = spot.door,
           exit_pos = not back and member.stand or nil,
-          seated = spot.ledge or member.def.seat
+          seated = seated
         }, true)
       end
 
@@ -314,7 +338,7 @@ local function Start(item, plan, spot)
           })
         end
 
-        actor:Remove() -- no sequence for this model, or the chair is gone
+        if CanStage(actor) then actor:Remove() end
       end
     end
   end
@@ -371,6 +395,7 @@ function Scenic.Create(id, scene, spot, plan, debug_owner)
     npc:SetAngles(member.ang)
     actor.mechanics.ignore_limit = true
     actor.skip_auto_carry = true
+    actor.pending_scenic_door = spot.door
     actor.data.start_random_state, actor.data.start_state = false, nil
     item.actors[#item.actors + 1] = actor
   end

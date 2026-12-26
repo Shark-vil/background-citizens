@@ -13,17 +13,55 @@ ENT.Type = 'nextbot'
 ENT.PrintName = 'Background NPCs actor'
 ENT.Spawnable = false
 ENT.IsBGNNextBot = true
+
+-- Clients need the cause of death in the same entity update that creates the ragdoll.
+function ENT:SetupDataTables()
+  self:NetworkVar('Bool', 0, 'RunoverDeath')
+end
+
 -- Shared, so client code that asks NPCs for their weapon works with the bot too.
 function ENT:GetActiveWeapon()
   return self:GetNW2Entity('bgn_weapon')
 end
 
-if CLIENT then return end
+local MIN_BODY_IMPACT_SPEED = 60
+local BODY_IMPACT_WINDOW = 2
+
+-- Listen in the realm that simulates this ragdoll, and only during its initial fall.
+local function PlayRunoverImpact(ragdoll)
+  if not IsValid(ragdoll) then return end
+  local callback
+  callback = ragdoll:AddCallback('PhysicsCollide', function(ent, collision)
+    if collision.HitEntity == ent then return end
+    local approach = collision.OurOldVelocity - collision.TheirOldVelocity
+    if approach:Dot(collision.HitNormal) < MIN_BODY_IMPACT_SPEED then return end
+
+    ent:RemoveCallback('PhysicsCollide', callback)
+    callback = nil
+    sound.Play('physics/body/body_medium_impact_hard' .. math.random(1, 6) .. '.wav', collision.HitPos, 75)
+  end)
+
+  timer.Simple(BODY_IMPACT_WINDOW, function()
+    if callback and IsValid(ragdoll) then ragdoll:RemoveCallback('PhysicsCollide', callback) end
+  end)
+end
+
+if CLIENT then
+  hook.Add('CreateClientsideRagdoll', 'BGN_NextBotRunoverImpact', function(owner, ragdoll)
+    if IsValid(owner) and owner.IsBGNNextBot and owner.GetRunoverDeath and owner:GetRunoverDeath() then
+      PlayRunoverImpact(ragdoll)
+    end
+  end)
+  return
+end
+
 local WALK_SPEED = 75
 local RUN_SPEED = 210
 local MIN_MOVE_SPEED = 30 -- units per second; slower than that stands in the idle pose
 local GOAL_TOLERANCE = 30
+local GOAL_CHANGE_SQR = 10 ^ 2
 local REPATH_PERIOD = 1
+local PARTIAL_RETRY_PERIOD = 3
 local PATH_UPDATE_PERIOD = 0.2
 local PATH_UPDATE_NEAR_SQR = 64 ^ 2 -- close to a segment end the follower must pick the next one
 local DOOR_CHECK_PERIOD = 0.5
@@ -285,9 +323,13 @@ end
 
 function ENT:BGN_MoveTo(pos, run, use_navmesh)
   self.move_run = run or false
-  if self.move_navmesh == use_navmesh and self.move_goal and self.move_goal:DistToSqr(pos) < 100 then return end
+  if self.move_navmesh == use_navmesh and self.move_goal and self.move_goal:DistToSqr(pos) < GOAL_CHANGE_SQR then return end
+  -- The movement service repeats orders even if the last partial path ended.
+  local retry = self.path_retry
+  if use_navmesh and retry and CurTime() < retry.at and retry.goal:DistToSqr(pos) < GOAL_CHANGE_SQR then return end
   self.move_goal = pos
   self.move_navmesh = use_navmesh
+  self.path_retry = nil
   self.path_dirty = true
   self.progress_pos = nil -- standing before a new goal is not a lack of progress
   self.stuck_since, self.sidestep_until = nil, nil
@@ -296,6 +338,7 @@ end
 
 function ENT:BGN_Stop()
   self.move_goal = nil
+  self.path_retry = nil
   self.loco:SetDesiredSpeed(0)
   self.loco:SetVelocity(vector_origin)
   if self.path then self.path:Invalidate() end
@@ -306,7 +349,12 @@ function ENT:BGN_IsMoving()
 end
 
 function ENT:BGN_SetEnemy(ent)
-  self.enemy = ent or NULL
+  ent = ent or NULL
+  if self.enemy ~= ent and self.path_retry then
+    self.path_retry = nil
+    self.path_dirty = true
+  end
+  self.enemy = ent
 end
 
 function ENT:BGN_GetEnemy()
@@ -376,18 +424,23 @@ function ENT:BGN_DropWeapon()
   self:SetNW2Entity('bgn_weapon', NULL)
   self.burst_left = nil
   self.weapon_stats = nil
-  weapon.bgn_nextbot_weapon = nil
   weapon:SetParent(NULL)
   weapon:RemoveEffects(EF_BONEMERGE)
   weapon:SetOwner(NULL)
   weapon:SetPos(hand and hand.Pos or self:WorldSpaceCenter())
   weapon:SetAngles(hand and hand.Ang or self:GetAngles())
-  weapon:PhysicsInit(SOLID_VPHYSICS)
-  weapon:SetMoveType(MOVETYPE_VPHYSICS)
-  weapon:SetSolid(SOLID_VPHYSICS)
-  weapon:SetCollisionGroup(COLLISION_GROUP_WEAPON)
-  local phys = weapon:GetPhysicsObject()
-  if IsValid(phys) then phys:Wake() end
+
+  -- Death can run inside a physics callback. The detached weapon can finish the drop after the bot is gone.
+  timer.Simple(0, function()
+    if not IsValid(weapon) then return end
+    weapon:PhysicsInit(SOLID_VPHYSICS)
+    weapon:SetMoveType(MOVETYPE_VPHYSICS)
+    weapon:SetSolid(SOLID_VPHYSICS)
+    weapon:SetCollisionGroup(COLLISION_GROUP_WEAPON)
+    local phys = weapon:GetPhysicsObject()
+    if IsValid(phys) then phys:Wake() end
+    weapon.bgn_nextbot_weapon = nil
+  end)
 end
 
 function ENT:BGN_RemoveWeapon()
@@ -635,11 +688,12 @@ function ENT:UpdateCombat()
   if actor and (actor.siege or actor.hold_fire) then return end
   if self.alert ~= 'combat' or not stats or stats.carry or not IsValid(enemy) or not IsValid(self.weapon) then return end
   -- a player in a car: the enemy is the car (RedirectEnemyToVehicle), which mostly has no health of its own
-  if (enemy:Health() <= 0 and not enemy:IsVehicle() and not enemy.IsSimfphyscar) or self.sequence_lock then return end
+  if self.sequence_lock then return end
+  if not bgNPC.Util.IsLivingEntity(enemy) and not enemy:IsVehicle() and not enemy.IsSimfphyscar then return end
   local dist_sqr = self:GetPos():DistToSqr(enemy:GetPos())
   if dist_sqr > stats.range * stats.range then return end
   self.enemy_visible = self:CanSeeEnemy(enemy)
-  if not self:BGN_IsMoving() then self.loco:FaceTowards(enemy:GetPos()) end
+  if self.enemy_visible and not self:BGN_IsMoving() then self.loco:FaceTowards(enemy:GetPos()) end
   if self.enemy_visible then
     local now = CurTime()
     if self.aim_target ~= enemy or now - (self.enemy_seen_at or 0) > REACQUIRE_TIME then
@@ -686,7 +740,8 @@ end
 -- Movement
 -- ---------------------------------------------------------------------------
 function ENT:OpenDoorsAhead()
-  if self.BGN_ACTOR_OBJECT and self.BGN_ACTOR_OBJECT.siege then return end
+  local actor = self.BGN_ACTOR_OBJECT
+  if not actor or actor.siege or actor:HasState('scenic_npc') then return end
   local start = self:BGN_EyePos()
   local tr = util.TraceLine({
     start = start,
@@ -696,20 +751,13 @@ function ENT:OpenDoorsAhead()
 
   local door = tr.Entity
   if not bgNPC.Util.CanActorOpenDoor(door) then return end
-  -- Leave enough clearance for the leaf even when it can only swing towards us.
   local open = bgNPC.Util.IsDoorOpen(door)
+  if not open and not bgNPC.Doors.OpenPair(actor, door, false) then return end
+  -- Leave enough clearance for the leaf even when it can only swing towards us.
   if door:GetClass() == 'prop_door_rotating' and (not open or door:GetInternalVariable('m_eDoorState') == 1) then
     self.sidestep_pos = self:GetPos() - self:GetForward() * (60 * (1 - tr.Fraction))
     self.sidestep_until = CurTime() + DOOR_CHECK_PERIOD
     self.loco:ClearStuck()
-  end
-  if open then return end
-  local partner = bgNPC.Doors.FindPartner(door, ents.FindInSphere(door:GetPos(), 150))
-  for _, leaf in ipairs({door, partner}) do
-    if bgNPC.Util.CanActorOpenDoor(leaf) and not bgNPC.Util.IsDoorOpen(leaf) then
-      if bgNPC.Util.IsDoorLocked(leaf) then leaf:Fire('Unlock') end
-      bgNPC.Doors.OpenFor(leaf, self)
-    end
   end
 end
 
@@ -802,7 +850,9 @@ function ENT:CheckProgress()
     if self.move_navmesh and self.stalls >= PULL_OUT_STALLS and goal and pos:DistToSqr(goal) > PULL_OUT_GOAL_SQR and self:PullOut() then return end
     self.sidestep_pos = pos + self:GetRight() * (math.random(2) == 1 and SIDESTEP_DIST or -SIDESTEP_DIST)
     self.sidestep_until = now + SIDESTEP_TIME
-    self.path_dirty = true
+    -- Replan on the first stall. Repeated sidesteps at the same unreachable
+    -- destination must not defeat the partial-path retry interval.
+    if self.stalls == 1 or not self.path_retry then self.path_dirty = true end
   else
     self.stalls = 0
   end
@@ -821,6 +871,29 @@ function ENT:OnContact(ent)
   self.loco:SetVelocity(self.loco:GetVelocity() + away * CONTACT_PUSH)
 end
 
+-- Compute can return false with a usable path to the closest reachable spot.
+-- Keep following it. Even when exhausted, wait before searching for the same
+-- goal again. Explicit recovery and new orders still take effect immediately.
+local function UpdateNavMeshPath(bot, path, goal)
+  if not bot.path_dirty then
+    if bot.path_retry then
+      if CurTime() < bot.path_retry.at then return end
+    elseif path:IsValid() and path:GetAge() <= REPATH_PERIOD then
+      return
+    end
+  end
+
+  bot.path_dirty = false
+  bot.next_path_update = 0
+  if path:Compute(bot, goal) then
+    bot.path_retry = nil
+  else
+    -- Spread retries of officers who started pursuing on the same tick.
+    local offset = (bot:EntIndex() % 10) * 0.1
+    bot.path_retry = {goal = goal, at = CurTime() + PARTIAL_RETRY_PERIOD + offset}
+  end
+end
+
 function ENT:RunBehaviour()
   local path = Path('Follow')
   path:SetMinLookAheadDistance(300)
@@ -831,12 +904,7 @@ function ENT:RunBehaviour()
     local goal = self.move_goal
     if goal and not IsValid(self:GetParent()) and not self:GetNW2Bool('bgn_vehicle_entered') and not self.sequence_lock then
       self.loco:SetDesiredSpeed(self.move_run and RUN_SPEED or WALK_SPEED)
-      if self.move_navmesh and (self.path_dirty or not path:IsValid() or path:GetAge() > REPATH_PERIOD) then
-        self.path_dirty = false
-        path:Compute(self, goal)
-        self.next_path_update = 0
-        if not path:IsValid() then self.move_goal = nil end
-      end
+      if self.move_navmesh then UpdateNavMeshPath(self, path, goal) end
 
       if (self.sidestep_until or 0) > CurTime() then
         self.loco:Approach(self.sidestep_pos, 1)
@@ -876,7 +944,13 @@ function ENT:RunBehaviour()
         next_door_check = CurTime() + DOOR_CHECK_PERIOD
         self:OpenDoorsAhead()
       end
-      if self:GetPos():DistToSqr(goal) <= GOAL_TOLERANCE ^ 2 then self.move_goal = nil end
+      if self:GetPos():DistToSqr(goal) <= GOAL_TOLERANCE ^ 2 then
+        self.move_goal = nil
+        self.path_retry = nil
+      elseif self.path_retry and not path:IsValid() and not self.path_dirty then
+        -- An exhausted path must not restart a cancelled one-shot order by itself.
+        self.move_goal = nil
+      end
     end
 
     coroutine.yield()
@@ -886,10 +960,34 @@ end
 -- ---------------------------------------------------------------------------
 -- Damage
 -- ---------------------------------------------------------------------------
+local RUNOVER_CRY = {
+  npc_metropolice = 'npc/metropolice/die%d.wav',
+  npc_combine_s = 'npc/combine_soldier/die%d.wav'
+}
+
+local function PlayRunoverCry(bot)
+  local clip = RUNOVER_CRY[bot.bgn_npc_class]
+  if not clip then
+    local gender = bgNPC.Actor.Helpers.GenderByModel(bot:GetModel())
+    clip = gender == 'female' and 'vo/npc/female01/pain0%d.wav' or 'vo/npc/male01/pain0%d.wav'
+  end
+
+  -- A positional sound survives the immediate removal of the voice's source entity.
+  sound.Play(string.format(clip, math.random(1, 3)), bot:WorldSpaceCenter(), 80)
+end
+
 function ENT:OnKilled(dmginfo)
+  local runover = bgNPC.Combat.IsTrafficHit(self, dmginfo)
+  if runover then
+    -- Bots spawned before a script reload may still lack the new datatable accessors.
+    if self.SetRunoverDeath then self:SetRunoverDeath(true) end
+    PlayRunoverCry(self)
+  end
+
   hook.Run('OnNPCKilled', self, dmginfo:GetAttacker(), dmginfo:GetInflictor())
   self:BGN_DropWeapon()
-  self:BecomeRagdoll(dmginfo)
+  local ragdoll = self:BecomeRagdoll(dmginfo)
+  if runover then PlayRunoverImpact(ragdoll) end
 end
 
 function ENT:OnRemove()

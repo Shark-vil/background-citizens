@@ -13,7 +13,7 @@
 		indoors require a nearby solid ceiling, walls in four directions and room for decor
 		atomic  cancel the whole scene if any member cannot start its pose
 		gap     distance to the wall or to the door (default 22 / 40)
-		ttl     seconds before the unseen scene is cleaned up (default 600)
+		ttl     seconds before the unseen scene is cleaned up (default 60)
 		group   the first member is repeated min..max times: step = Vector shift of every next copy
 		        (forward, right, up), ring = radius of a loose cluster
 		members one actor each:
@@ -106,6 +106,7 @@ bgNPC.cfg.scenic = {
     place = 'floor',
     weight = 5,
     ttl = 420,
+    atomic = true,
     members = {
       {
         type = 'citizen',
@@ -114,7 +115,8 @@ bgNPC.cfg.scenic = {
       {
         type = 'medic',
         seq = 'd1_town05_Jacobs_Heal',
-        pos = V(0, -28),
+        -- Kneel on the patient's right, facing the torso behind the wounded pose's origin.
+        pos = V(-10, 23),
         yaw = 90
       },
     },
@@ -225,7 +227,7 @@ bgNPC.cfg.scenic = {
     group = {
       min = 1,
       max = 2,
-      step = V(70, 0)
+      step = V(0, 70)
     },
     members = {
       {
@@ -263,10 +265,11 @@ bgNPC.cfg.scenic = {
     place = 'floor',
     weight = 6,
     ttl = 420,
+    atomic = true,
     members = {
       {
         type = 'citizen',
-        seq = 'arrestidle'
+        seq = {'arrestidle', 'arrestcurious'}
       },
       {
         type = 'police',
@@ -280,10 +283,11 @@ bgNPC.cfg.scenic = {
     place = 'floor',
     weight = 6,
     ttl = 420,
+    atomic = true,
     members = {
       {
         type = 'citizen',
-        seq = {'arrestcurious', 'scaredidle', 'idle_subtle'},
+        seq = {'scaredidle', 'idle_subtle'},
         yaw = 180
       },
       {

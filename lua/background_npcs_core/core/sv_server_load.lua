@@ -1,6 +1,5 @@
 ﻿--[[
-	Server load. Overload stops ghost handoffs from exceeding type limits. Existing actors still obey
-	the unseen timeout and protection flags in the remover:
+	Server load. Overload reduces the ghost handoff and early recycling budgets:
 	- lagging: in a second of real time fewer than LAG_RATIO of the ticks the tickrate promises ran (the server
 	  can't keep up); counts LAG_HOLD seconds after the last slow second, so one hitch doesn't flicker it;
 	- critical mass: more actors than CRITICAL_FACTOR times the sum of the active types' limits.

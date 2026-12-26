@@ -18,11 +18,11 @@ local ALERT_STATES = {
 
 local ROUTE_RETRY_DELAY = 3
 local CAPABILITIES = CAP_DUCK + CAP_MOVE_SHOOT + CAP_USE + CAP_TURN_HEAD + CAP_SQUAD + CAP_AIM_GUN
-local DOOR_CAPABILITIES = CAP_AUTO_DOORS + CAP_OPEN_DOORS -- "bgn_npc_open_doors" (actor/events/sv_open_door.lua)
+
 function NPCBody:Init(actor, ent)
   bgNPC.Body.Init(self, actor, ent)
   ent:CapabilitiesAdd(CAPABILITIES)
-  if GetConVar('bgn_npc_open_doors'):GetBool() then ent:CapabilitiesAdd(DOOR_CAPABILITIES) end
+  bgNPC.Doors.ApplyNative(ent)
 end
 
 function NPCBody:IsNPC()
@@ -124,6 +124,16 @@ end
 
 function NPCBody:GetEnemy()
   return IsValid(self.ent) and self.ent:GetEnemy() or NULL
+end
+
+-- The engine keeps a target and sight memory independently of its current enemy.
+function NPCBody:ForgetEnemy(enemy)
+  local npc = self.ent
+  if not IsValid(npc) then return end
+  if npc:GetEnemy() == enemy then npc:SetEnemy(NULL) end
+  -- SetTarget rejects NULL. The world entity releases the old target without an entity to pursue.
+  if npc:GetTarget() == enemy then npc:SetTarget(game.GetWorld()) end
+  npc:ClearEnemyMemory(enemy)
 end
 
 function NPCBody:GetEnemyLastTimeSeen(ent)

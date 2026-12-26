@@ -8,7 +8,9 @@ hooks={}; now=0; counts={}; wanted={}; observers={}; seen=true
 function IsValid(e) return type(e)=='table' and e.valid==true end
 function CurTime() return now end
 hook={Add=function(n,id,f) hooks[n]=f end}
-bgNPC={Combat={},Actors={},Statistics={},Modules={},Vision={}}
+bgNPC={Combat={},Actors={},Statistics={},Modules={},Vision={},Util={}}
+function bgNPC.Util.IsLivingEntity(e) return IsValid(e) and e:Health()>0 end
+function bgNPC.Combat.IsCrossfire() return false end
 bgNPC.Modes={IsAggressive=function() return aggressive == true end}
 function bgNPC.Statistics.GetSum(e) return counts[e] or 0 end
 function bgNPC.Statistics.Reset(e) counts[e]=nil end

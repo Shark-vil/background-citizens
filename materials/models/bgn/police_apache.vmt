@@ -1,0 +1,11 @@
+"VertexLitGeneric"
+{
+  "$basetexture" "models/bgn/police_apache"
+  "$surfaceprop" "metal"
+  "$bumpmap" "models/blackapache/hunter_normal"
+  "$envmap" "env_cubemap"
+  "$normalmapalphaenvmapmask" "1"
+  "$envmapcontrast" "1"
+  "$envmapsaturation" "1"
+  "$envmaptint" "[ .36 .46 .57 ]"
+}

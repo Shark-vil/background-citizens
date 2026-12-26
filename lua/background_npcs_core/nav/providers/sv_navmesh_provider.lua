@@ -30,8 +30,10 @@ function NavMeshProvider:Count()
   return self.areas and #self.areas or 0
 end
 
-function NavMeshProvider:GetPointsInRadius(center, radius, _, limit)
-  local areas = navmesh.Find(center, radius, STEP_HEIGHT * 4, STEP_HEIGHT * 4)
+function NavMeshProvider:GetPointsInRadius(center, radius, _, limit, height)
+  -- A view from a roof or bridge needs streets beyond the usual walking height.
+  height = height or STEP_HEIGHT * 4
+  local areas = navmesh.Find(center, radius, height, height)
   local points = {}
   local radius_sqr = radius * radius
   for i = 1, #areas do

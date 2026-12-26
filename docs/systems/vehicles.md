@@ -6,9 +6,9 @@ On a fresh installation, `gm_bigcity_improved` starts with 1,215 DV waypoints, 1
 
 With `bgn_enable_dv_support` enabled, the server module `lua/background_npcs_core/modules/dv/sv_signal_poles.lua` mounts these 19 signals on non-solid poles. DV still controls timing and removes each pole with its signal. To opt in another map, add its exact map name and DV approach IDs to `mounts`, with a ground position for each pole. Only signal centers within two units of the original height (19 units above the anchor) or mounted height (120 units) at that location qualify. Other maps and relocated signals keep their DV placement.
 
-BGN drivers estimate whether they can reach the next waypoint and clear it before yellow ends. They brake before the approach if time is short. Drivers beyond the stop point or nearer their next waypoint keep going unless traffic blocks them. A red-light violation requires a forward crossing of the DV approach while red. Only a police driver who sees the crossing responds. The violation alone adds no kills or citywide wanted level.
+BGN drivers estimate whether they can reach the next waypoint and clear it before yellow ends. They brake before the approach if time is short. Drivers beyond the stop point or nearer their next waypoint keep going unless traffic blocks them. A red-light violation requires a forward crossing of the DV approach while red. Only a police driver who sees the crossing responds. Rhino crews ignore red-light violations. The violation alone adds no kills or citywide wanted level.
 
-Use a DV taxi sign or board a free taxi to choose a destination. Cycle with the arrows, then confirm with Enter or cancel with Escape. The preview renders a separate view without moving the player or changing server visibility. Distant dynamic objects may be absent. DV handles dispatch and fares. The caller sees the pickup route, then the passenger sees the destination and direction of travel. Disable **Taxi route hologram** under **Modules → Decent Vehicle → Client** or set `bgn_cl_taxi_route 0` (default `1`).
+Use a DV taxi sign or board a free taxi to choose a destination. Cycle with the arrows, then confirm with Enter or cancel with Escape. The preview renders a separate view without moving the player or changing server visibility. Distant dynamic objects may be absent. DV handles dispatch and fares. The caller sees the pickup route, then the passenger sees the destination and direction of travel. Disable **Taxi route hologram** under **Modules & integrations → Decent Vehicle → Client** or set `bgn_cl_taxi_route 0` (default `1`).
 
 The BGN destination menu requires a registered DV taxi with a valid vehicle. If a straight link is too short to cross and merge back, a Glide taxi can stop on its own side within 420 units of the destination when the crossing is clear and level.
 
@@ -36,7 +36,7 @@ For player-driven and DV vehicles, the server checks NextBot impacts against the
 
 When a player runs over an NPC or NextBot who never attacked them, witnesses react as they would to weapon damage, including a fatal hit. The ordinary self-defense rules still apply.
 
-When an NPC driver hits an NPC or NextBot and neither is wanted, only nearby police who have a clear line of sight to the driver respond as witnesses. They can pursue the driver locally even when team protection prevents damage. An NPC driver who is clear of wanted status and hits a wanted NPC does not start a new traffic pursuit. Wanted NPC drivers use the standard witness reactions. Victims keep their own damage reactions.
+When an NPC driver hits an NPC or NextBot and neither is wanted, only nearby police who have a clear line of sight to the driver respond as witnesses. They can pursue the driver locally even when team protection prevents damage. Police never start a pursuit for a collision or a red light if the driver belongs to the `medics` team. An NPC driver who is clear of wanted status and hits a wanted NPC does not start a new traffic pursuit. Wanted NPC drivers use the standard witness reactions. Victims keep their own damage reactions.
 
 Actors inside a Rhino take no damage while its chassis has health. Damage to the tank itself still applies.
 
@@ -59,6 +59,8 @@ On SERVER, a living seated Actor may temporarily outlive its DV visual entity. R
 Shooters remember the occupant as their enemy and aim at the vehicle body while a player or actor is seated.
 
 Police keep pursuing driving suspects, use ranged weapons against enemies in cars and avoid boarding loops. An officer steps out when a live enemy is within 800 horizontal units of the car and is not driving away (its car moved within the last 6 s), or the car is at 20% health or less. A seated officer has no NPC senses: once a second the server makes a hostile NPC (hostile to players) or a NextBot hunting a player/actor within 1000 units and in sight of the car its enemy, unless `bgn_ignore_another_npc` is on. Siren control has one owner and tolerates brief target loss. Native DV sensor timing is preserved; bounded local recovery handles blocked vehicles without replacing DV globally. Vehicle spawn distance and hidden cleanup have separate settings from pedestrians.
+
+On SERVER, an officer who dismounts from patrol with a known enemy enters combat and prepares a weapon. Officers returning to a car still receive reports and react to attacks. A live enemy within 800 horizontal units of the officer interrupts boarding unless the enemy is driving away. Former crew can rejoin a driver only while a passenger seat is free and the car moves at most 25 units/s. The server checks again after the actor turns toward the car.
 
 Steep ramps and unusual axle layouts require separate live calibration. Stub regressions do not prove every vehicle model or map.
 

@@ -10,6 +10,10 @@ bgNPC.cvar.bgn_disable_logic_radius = 500
 bgNPC.cvar.bgn_spawn_radius_visibility = 2000
 bgNPC.cvar.bgn_vehicle_spawn_visibility_radius = 2000
 bgNPC.cvar.bgn_actor_unseen_time = 30
+bgNPC.cvar.bgn_actor_fov = 1
+bgNPC.cvar.bgn_actor_fov_memory = 5
+bgNPC.cvar.bgn_wanted_share_position = 1
+bgNPC.cvar.bgn_wanted_ignore_fov = 0
 bgNPC.cvar.bgn_wanted_detection_radius = 1500
 bgNPC.cvar.bgn_spawn_block_radius = 600
 bgNPC.cvar.bgn_spawn_period = 0
@@ -44,6 +48,9 @@ bgNPC.cvar.bgn_npc_open_doors = 1
 bgNPC.cvar.bgn_npc_open_locked_doors = 0
 bgNPC.cvar.bgn_corpse_cleanup = 0
 bgNPC.cvar.bgn_corpse_cleanup_time = 60
+bgNPC.cvar.bgn_spawn_danger = 1
+bgNPC.cvar.bgn_bandit_danger_time = 60
+bgNPC.cvar.bgn_bandit_danger_radius = 1500
 bgNPC.cvar.bgn_medic_danger_time = 60
 bgNPC.cvar.bgn_medic_danger_radius = 1500
 bgNPC.cvar.bgn_medic_hopeless_chance = 25
@@ -61,6 +68,7 @@ bgNPC.cvar.bgn_vehicle_cleanup_time = 120
 bgNPC.cvar.bgn_vehicle_takeover_delay = 15
 bgNPC.cvar.bgn_enable_police_system_support = 1
 bgNPC.cvar.bgn_disable_dialogues = 0
+bgNPC.cvar.bgn_dialogue_chance = 50
 bgNPC.cvar.bgn_tool_draw_distance = 1000
 bgNPC.cvar.bgn_tool_point_editor_show_parents = 1
 bgNPC.cvar.bgn_actors_teleporter = 1
@@ -155,6 +163,10 @@ bgNPC.CVars.Register('bgn_disable_logic_radius', bgNPC.cvar.bgn_disable_logic_ra
 bgNPC.CVars.Register('bgn_spawn_radius_visibility', bgNPC.cvar.bgn_spawn_radius_visibility, 'Twice the wanted NPC tracking distance. NPCs leave the wanted list after 15 seconds outside every player view zone without police detection or pursuit. Obstacles are ignored.')
 bgNPC.CVars.Register('bgn_vehicle_spawn_visibility_radius', bgNPC.cvar.bgn_vehicle_spawn_visibility_radius, 'Within this distance in front of a player DV vehicles spawn only when the whole car body is hidden behind cover. Affects vehicles only.')
 bgNPC.CVars.Register('bgn_actor_unseen_time', bgNPC.cvar.bgn_actor_unseen_time, 'Seconds unseen before removal or teleportation. Capped at 2 seconds outside all player spawn radii while driving above 200 units/s. 0 allows immediate recycling out of sight.')
+bgNPC.CVars.Register('bgn_actor_fov', bgNPC.cvar.bgn_actor_fov, 'Require actors to face players for initial detection.')
+bgNPC.CVars.Register('bgn_actor_fov_memory', bgNPC.cvar.bgn_actor_fov_memory, 'Seconds of all-round sight after threat contact.', 0, 60)
+bgNPC.CVars.Register('bgn_wanted_share_position', bgNPC.cvar.bgn_wanted_share_position, 'Let police approach a wanted player spotted by residents.')
+bgNPC.CVars.Register('bgn_wanted_ignore_fov', bgNPC.cvar.bgn_wanted_ignore_fov, 'Detect wanted players in any direction with clear sight.')
 bgNPC.CVars.Register('bgn_wanted_detection_radius', bgNPC.cvar.bgn_wanted_detection_radius, 'Distance at which residents can see a wanted target and keep the wanted timer active.')
 bgNPC.CVars.Register('bgn_spawn_block_radius', bgNPC.cvar.bgn_spawn_block_radius, 'Prohibits spawning NPCs within a given radius. Must not be more than the parameter - bgn_spawn_radius_ray_tracing. 0 - Disable checker')
 bgNPC.CVars.Register('bgn_spawn_no_visibility_trace', bgNPC.cvar.bgn_spawn_no_visibility_trace, 'Skip the cover trace for pedestrian spawn points: a point in any player\'s field of view is rejected even when it is hidden behind an obstacle. 1 - enabled, 0 - disabled (default).')
@@ -173,6 +185,9 @@ bgNPC.CVars.Register('bgn_ghost_crowd', bgNPC.cvar.bgn_ghost_crowd, 'EXPERIMENTA
 bgNPC.CVars.Register('bgn_ghost_crowd_max', bgNPC.cvar.bgn_ghost_crowd_max, 'The most server ghosts at once, shared between the players.')
 bgNPC.CVars.Register('bgn_corpse_cleanup', bgNPC.cvar.bgn_corpse_cleanup, 'Bodies of dead actors fade out after bgn_corpse_cleanup_time seconds (a medic or an officer busy with a body gets their time first). npc_battle_cleanup leaves these bodies to this setting. 1 - enabled, 0 - disabled.')
 bgNPC.CVars.Register('bgn_corpse_cleanup_time', bgNPC.cvar.bgn_corpse_cleanup_time, 'Seconds the body of a dead actor stays (bgn_corpse_cleanup).')
+bgNPC.CVars.Register('bgn_spawn_danger', bgNPC.cvar.bgn_spawn_danger, 'Enable danger zones for spawning and medic dispatch.')
+bgNPC.CVars.Register('bgn_bandit_danger_time', bgNPC.cvar.bgn_bandit_danger_time, 'Seconds to block bandit spawns after a death. 0 disables the restriction.')
+bgNPC.CVars.Register('bgn_bandit_danger_radius', bgNPC.cvar.bgn_bandit_danger_radius, 'Spawn restriction radius around a killed bandit.')
 bgNPC.CVars.Register('bgn_medic_danger_time', bgNPC.cvar.bgn_medic_danger_time, 'Seconds medics avoid an area where a medic was killed, or until the killer dies. 0 disables the restriction.')
 bgNPC.CVars.Register('bgn_medic_danger_radius', bgNPC.cvar.bgn_medic_danger_radius, 'Radius around a killed medic where medics cannot spawn or answer calls.')
 bgNPC.CVars.Register('bgn_gang_help_chance', bgNPC.cvar.bgn_gang_help_chance, 'Obsolete compatibility setting. Visible gang members always help; this value is ignored.')
@@ -190,6 +205,7 @@ bgNPC.CVars.Register('bgn_vehicle_takeover_delay', bgNPC.cvar.bgn_vehicle_takeov
 bgNPC.CVars.Register('bgn_vehicle_cleanup_time', bgNPC.cvar.bgn_vehicle_cleanup_time, 'Seconds without a driver or without moving beyond 128 units before an unseen BGN vehicle can be removed. 0 disables this cleanup.')
 bgNPC.CVars.Register('bgn_enable_police_system_support', bgNPC.cvar.bgn_enable_police_system_support, 'Enables compatibility with the "Police System" addon and overrides the default arrest method.')
 bgNPC.CVars.Register('bgn_disable_dialogues', bgNPC.cvar.bgn_disable_dialogues, 'Activate this if you want to disable dialogues between NPCs.')
+bgNPC.CVars.Register('bgn_dialogue_chance', bgNPC.cvar.bgn_dialogue_chance, 'Percent chance to look for partners after choosing dialogue. 100 preserves the original behavior.', 0, 100)
 bgNPC.CVars.Register('bgn_actors_teleporter', bgNPC.cvar.bgn_actors_teleporter, 'Instead of removing the NPC after losing it from the players field of view, it will teleport to the nearest point. This will create the effect of a more populated city. Disable this option if you notice dropped frames.')
 bgNPC.CVars.Register('bgn_actors_max_teleports', bgNPC.cvar.bgn_actors_max_teleports, 'How many NPCs can be teleported in one second. The larger the number, the more calculations will be performed. The teleport is calculated for each actor individually, without waiting for the teleport of another actor from his group.')
 bgNPC.CVars.Register('bgn_module_replics_language', bgNPC.cvar.bgn_module_replics_language, 'Language of the NPC phrases: auto (game language), english, russian.')

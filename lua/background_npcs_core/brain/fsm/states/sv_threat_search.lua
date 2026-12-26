@@ -43,7 +43,7 @@ function ThreatSearch.WeaponClass(ent)
 end
 
 function ThreatSearch.IsSuspect(actor, incident, ent)
-  if not Combat.IsAttacker(ent) or ent:Health() <= 0 or ent == actor:GetNPC() then return false end
+  if not Combat.IsAttacker(ent) or not bgNPC.Util.IsLivingEntity(ent) or ent == actor:GetNPC() then return false end
   if actor:HasTeam(ent) or Combat.IsIgnored(ent) or (ent:IsPlayer() and bgNPC.Modes.IsFriend()) then return false end
   if incident.weapon then return ThreatSearch.WeaponClass(ent) == incident.weapon end
   return ent == incident.killer
@@ -74,7 +74,7 @@ local function FindSuspect(actor, incident)
   local pos = npc:GetPos()
   -- the trace is the last check: only for a suspect close and in view
   for _, ent in ipairs(incident.weapon and ents.FindInSphere(pos, FIND_DIST) or {incident.killer}) do
-    if IsValid(ent) and ThreatSearch.IsSuspect(actor, incident, ent) and pos:DistToSqr(ent:GetPos()) <= FIND_DIST ^ 2 and InView(npc, ent:WorldSpaceCenter()) and bgNPC.Vision.HasLineOfSight(npc, ent, 'threat_search') then return ent end
+    if IsValid(ent) and ThreatSearch.IsSuspect(actor, incident, ent) and pos:DistToSqr(ent:GetPos()) <= FIND_DIST ^ 2 and InView(npc, ent:WorldSpaceCenter()) and bgNPC.Vision.HasLineOfSight(npc, ent, 'threat_search', true) then return ent end
   end
 end
 
@@ -200,7 +200,7 @@ bgNPC.States.Register('search_threat', 'danger', {
     if ReactToEnemy(actor, 'defense') then return end
     local incident = data.incident
     local killer = incident.killer
-    if incident.expires < CurTime() or not IsValid(killer) or killer:Health() <= 0 then
+    if incident.expires < CurTime() or not bgNPC.Util.IsLivingEntity(killer) then
       actor:RandomState()
       return
     end

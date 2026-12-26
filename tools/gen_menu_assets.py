@@ -369,6 +369,49 @@ def icon_weapon():
     return img
 
 
+def icon_overview():
+    img, d = canvas()
+    for y in (64, 128, 192):
+        d.line([(30, y), (49, y + 17), (79, y - 17)], fill=W, width=LINE)
+        d.line([(105, y), (222, y)], fill=W, width=LINE)
+    return img
+
+
+def icon_actor_types():
+    img, d = canvas()
+    d.rounded_rectangle((24, 47, 232, 209), radius=24, outline=W, width=LINE)
+    d.ellipse((60, 78, 101, 119), fill=W)
+    d.rounded_rectangle((51, 129, 110, 174), radius=18, fill=W)
+    for y in (106, 151):
+        d.line([(131, y), (201, y)], fill=W, width=LINE)
+    return img
+
+
+def icon_sound():
+    img, d = canvas()
+    d.polygon([(24, 99), (63, 99), (115, 57), (115, 199), (63, 157), (24, 157)], fill=W)
+    d.arc((87, 79, 182, 177), -65, 65, fill=W, width=LINE)
+    d.arc((67, 41, 230, 215), -60, 60, fill=W, width=LINE)
+    return img
+
+
+def icon_behavior():
+    img, d = canvas()
+    d.ellipse((43, 27, 187, 174), fill=W)
+    d.polygon([(155, 73), (207, 130), (181, 143), (178, 183),
+               (137, 183), (137, 224), (66, 224), (67, 154)], fill=W)
+    d.ellipse((145, 90, 164, 109), fill=0)
+    return img
+
+
+def icon_external():
+    img, d = canvas()
+    d.line([(111, 52), (46, 52), (46, 215), (205, 215), (205, 145)], fill=W, width=LINE)
+    d.line([(129, 129), (216, 42)], fill=W, width=LINE)
+    d.line([(154, 42), (216, 42), (216, 104)], fill=W, width=LINE)
+    return img
+
+
 def save_mono(name, img, size=64):
     path = ROOT / 'materials' / 'background_npcs' / 'vgui' / 'menu' / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -392,6 +435,8 @@ def save_app_icon():
 
 
 ICONS = {
+    'overview.png': icon_overview, 'actor_types.png': icon_actor_types, 'sound.png': icon_sound,
+    'npc_behavior.png': icon_behavior, 'external.png': icon_external,
     'general.png': icon_gear, 'actors.png': icon_actors, 'spawn.png': icon_pin, 'wanted.png': icon_star,
     'arrest.png': icon_shield, 'behavior.png': icon_bubble, 'navigation.png': icon_graph,
     'performance.png': icon_gauge, 'addons.png': icon_grid, 'client.png': icon_monitor, 'tools.png': icon_wrench,

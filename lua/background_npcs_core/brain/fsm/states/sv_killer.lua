@@ -14,7 +14,7 @@ bgNPC.States.Register('killer', 'danger', {
   end,
   update = function(actor)
     local enemy = actor:GetEnemy()
-    if not IsValid(enemy) or enemy:Health() <= 0 then
+    if not IsValid(enemy) then
       actor:SetState('retreat')
       return
     end

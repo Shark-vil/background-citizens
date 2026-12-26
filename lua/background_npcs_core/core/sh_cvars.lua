@@ -6,7 +6,7 @@
 	panels bind to it by name), the change is sent to the server. Changes by
 	non-admins are reverted.
 
-		bgNPC.CVars.Register(name, default, help)
+		bgNPC.CVars.Register(name, default, help[, minimum, maximum])
 		bgNPC.CVars.OnChange(name, function(name, old, new) end, id)  -- both realms
 
 	Notices of the changes live in core/sh_notice.lua (loaded first): a server cvar is announced to all players
@@ -38,10 +38,10 @@ function CVars.IsRegistered(name)
 end
 
 if SERVER then
-  function CVars.Register(name, default, help)
+  function CVars.Register(name, default, help, minimum, maximum)
     if registered[name] then return end
     registered[name] = true
-    CreateConVar(name, tostring(default), FCVAR_ARCHIVE, help or '')
+    CreateConVar(name, tostring(default), FCVAR_ARCHIVE, help or '', minimum, maximum)
     bgNPC.Notice.Watch(name)
     cvars.AddChangeCallback(name, function(_, old_value, new_value)
       if old_value == new_value then return end
@@ -90,10 +90,10 @@ else
     if old_value ~= value then Notify(name, old_value, value) end
   end
 
-  function CVars.Register(name, default, help)
+  function CVars.Register(name, default, help, minimum, maximum)
     if registered[name] then return end
     registered[name] = true
-    CreateConVar(name, tostring(default), FCVAR_NONE, help or '')
+    CreateConVar(name, tostring(default), FCVAR_NONE, help or '', minimum, maximum)
     confirmed[name] = GetConVar(name):GetString()
     cvars.AddChangeCallback(name, function(_, old_value, new_value)
       if old_value == new_value then return end

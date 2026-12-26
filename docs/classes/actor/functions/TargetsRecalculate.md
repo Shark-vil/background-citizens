@@ -1,3 +1,3 @@
 # TargetsRecalculate
 
-This name is not defined in the current Actor API. [Current reference](../index.md).
+This name is absent from the current API. See the [Actor API](../index.md).

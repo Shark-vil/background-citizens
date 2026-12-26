@@ -53,9 +53,10 @@ function GraphProvider:GetRandomPoint(center, radius, link_type)
 end
 
 -- The nearest few nodes that can be reached in a straight line from pos.
-local function FindEntryNode(graph, pos, link_type, constrained)
+local function FindEntryNode(graph, pos, link_type, constrained, accept)
   local candidates = {}
-  graph:ForEachInRadius(pos, START_SEARCH_RADIUS, function(id, _, dist_sqr)
+  graph:ForEachInRadius(pos, START_SEARCH_RADIUS, function(id, point, dist_sqr)
+    if accept and not accept(point) then return end
     if link_type == nil or graph:HasLinks(id, link_type) then
       candidates[#candidates + 1] = {
         id = id,
@@ -73,17 +74,17 @@ local function FindEntryNode(graph, pos, link_type, constrained)
 end
 
 -- Actor routes keep every graph waypoint and require visible entry and exit connections.
-function GraphProvider:FindPath(start_pos, goal_pos, link_type, constrained)
+function GraphProvider:FindPath(start_pos, goal_pos, link_type, constrained, accept)
   local graph = self.graph
   if graph:Count() == 0 then return nil end
   if constrained and link_type then
     local exact_goal = graph:FindNearest(goal_pos, 1)
     if exact_goal and not graph:HasLinks(exact_goal, link_type) then return nil end
   end
-  local start_id = FindEntryNode(graph, start_pos, link_type, constrained)
-  local goal_id = FindEntryNode(graph, goal_pos, link_type, constrained)
+  local start_id = FindEntryNode(graph, start_pos, link_type, constrained, accept)
+  local goal_id = FindEntryNode(graph, goal_pos, link_type, constrained, accept)
   if not start_id or not goal_id then return nil end
-  local ids = graph:FindPath(start_id, goal_id, link_type)
+  local ids = graph:FindPath(start_id, goal_id, link_type, nil, accept)
   if not ids then return nil end
   local path = {}
   for i = 1, #ids do

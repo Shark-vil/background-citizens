@@ -1,46 +1,43 @@
-local SpawnDanger = {}
-bgNPC.SpawnDanger = SpawnDanger
+local SpawnDanger = bgNPC.SpawnDanger
 
+local enabled = GetConVar('bgn_spawn_danger')
 local areas = {}
-local DEFAULT_DURATION = 60
-local DEFAULT_RADIUS = 1500
 
-local function GetGroup(data)
-  if not data then return end
-  local group = data.spawn_danger
-  if group ~= nil then
-    if isstring(group) and group ~= '' then return group end
-    return
-  end
-
-  -- Preserve the default for custom actor types already using the bandits team.
-  if istable(data.team) and bgNPC.Table.HasValue(data.team, 'bandits') then return 'bandits' end
+-- Bind once per death so spawn checks never look up ConVars by name.
+local function BindLimit(settings, key)
+  local value = SpawnDanger.GetLimit(settings, key)
+  if isstring(value) then return GetConVar(value) end
+  return value
 end
 
-local function GetDuration(group)
-  if group == 'medics' then return GetConVar('bgn_medic_danger_time'):GetFloat() end
-  return DEFAULT_DURATION
+local function ReadLimit(value)
+  if isnumber(value) then return value end
+  return math.max(0, value:GetFloat())
 end
 
 local function IsExpired(area, now)
-  return area.expires <= now or (area.attacker and (not IsValid(area.attacker) or area.attacker:Health() <= 0))
+  if area.expires <= now then return true end
+  -- The character can outlive both its walking body and its temporary DV visual.
+  -- Health also reads the saved seat when the visual disappears before forced exit.
+  local actor = area.actor
+  if actor then return actor.is_removed or actor:Health() <= 0 end
+  return area.attacker and not bgNPC.Util.IsLivingEntity(area.attacker)
 end
 
 -- Used by the spawn veto and medic dispatch with the actor's resolved config.
 function SpawnDanger.IsBlocked(data, pos)
-  if #areas == 0 then return false end
-  local group = GetGroup(data)
-  if not group or GetDuration(group) <= 0 then return false end
-  local radius = DEFAULT_RADIUS
-  if group == 'medics' then radius = math.max(0, GetConVar('bgn_medic_danger_radius'):GetFloat()) end
-  local radius_sqr = radius ^ 2
+  if #areas == 0 or not enabled:GetBool() then return false end
+  local _, group = SpawnDanger.GetSettings(data)
+  if not group then return false end
   local now = CurTime()
   for i = #areas, 1, -1 do
     local area = areas[i]
     if IsExpired(area, now) then
       table.remove(areas, i)
-    elseif area.group == group and area.pos:DistToSqr(pos) <= radius_sqr then
-      return true
+    elseif area.group == group then
+      -- Radius and the disable switch stay live even for existing areas.
+      local radius = ReadLimit(area.radius)
+      if area.pos:DistToSqr(pos) <= radius ^ 2 and ReadLimit(area.duration) > 0 then return true end
     end
   end
   return false
@@ -51,7 +48,8 @@ local function ClearAttacker(victim)
   for i = #areas, 1, -1 do
     local area = areas[i]
     -- Death also retires expired entries in groups that have no current spawn requests.
-    if (area.attacker and area.attacker == victim) or IsExpired(area, now) then table.remove(areas, i) end
+    local attacker = area.actor and area.actor:GetNPC() or area.attacker
+    if (attacker and attacker == victim) or IsExpired(area, now) then table.remove(areas, i) end
   end
 end
 
@@ -64,6 +62,7 @@ hook.Remove('OnNPCKilled', 'BGN_Medics_ClearDanger')
 hook.Remove('BGN_OnValidSpawnActor', 'BGN_Medics_DangerArea')
 
 hook.Add('PlayerDeath', 'BGN_SpawnDanger', ClearAttacker)
+hook.Add('PlayerSilentDeath', 'BGN_SpawnDanger', ClearAttacker)
 hook.Add('OnNPCKilled', 'BGN_SpawnDanger', ClearAttacker)
 hook.Add('PostCleanupMap', 'BGN_SpawnDanger', function() table.Empty(areas) end)
 
@@ -71,18 +70,26 @@ hook.Add('BGN_OnKilledActor', 'BGN_SpawnDanger', function(actor, attacker)
   local npc = actor:GetNPC()
   -- Actor deaths also cover NextBots, whose deaths can bypass OnNPCKilled.
   ClearAttacker(npc)
-  if not IsValid(npc) then return end
-  local group = GetGroup(actor:GetData())
-  if not group then return end
-  local duration = GetDuration(group)
+  if not enabled:GetBool() or not IsValid(npc) then return end
+  local settings, group = SpawnDanger.GetSettings(actor:GetData())
+  if not settings then return end
+  -- Capture the victim's settings so other members cannot change this area's limits.
+  local duration_setting = BindLimit(settings, 'duration')
+  local duration = ReadLimit(duration_setting)
   if duration <= 0 then return end
 
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker)
+  if attacker == npc or not bgNPC.Util.IsLivingEntity(attacker) then attacker = nil end
+  local killer = bgNPC.Actors.Get(attacker)
+  if killer then attacker = nil end
   areas[#areas + 1] = {
     group = group,
+    duration = duration_setting,
+    radius = BindLimit(settings, 'radius'),
     pos = npc:GetPos(),
     expires = CurTime() + duration,
-    attacker = IsValid(attacker) and attacker ~= npc and attacker:Health() > 0 and attacker or nil,
+    actor = killer,
+    attacker = attacker,
   }
 end)
 

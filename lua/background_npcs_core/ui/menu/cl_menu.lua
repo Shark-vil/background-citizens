@@ -92,6 +92,20 @@ function Menu.Wrap(text, font, width)
   for paragraph in (text .. '\n'):gmatch('(.-)\n') do
     local line = ''
     for word in paragraph:gmatch('%S+') do
+      -- Identifiers and compound words may have no natural break in a narrow column.
+      if width > 0 and surface.GetTextSize(word) > width then
+        if line ~= '' then lines[#lines + 1] = line end
+        line = ''
+        for _, code in utf8.codes(word) do
+          local letter = utf8.char(code)
+          if line ~= '' and surface.GetTextSize(line .. letter) > width then
+            lines[#lines + 1] = line
+            line = ''
+          end
+          line = line .. letter
+        end
+        continue
+      end
       local try = line == '' and word or line .. ' ' .. word
       if line ~= '' and surface.GetTextSize(try) > width then
         lines[#lines + 1] = line
@@ -124,11 +138,11 @@ local LIGHT = {
   hover = Color(243, 244, 247),
   border = Color(222, 225, 230),
   text = Color(31, 35, 41),
-  muted = Color(107, 114, 128),
+  muted = Color(85, 93, 108),
   accent = Color(37, 99, 235),
   accent_hover = Color(29, 78, 216),
   on_accent = Color(255, 255, 255),
-  track = Color(209, 213, 219),
+  track = Color(128, 139, 157),
   knob = Color(255, 255, 255),
   danger = Color(220, 38, 38),
   warn = Color(180, 83, 9),
@@ -147,8 +161,8 @@ local DARK = {
   muted = Color(154, 161, 172),
   accent = Color(76, 141, 255),
   accent_hover = Color(108, 162, 255),
-  on_accent = Color(255, 255, 255),
-  track = Color(58, 64, 75),
+  on_accent = Color(17, 19, 23),
+  track = Color(115, 127, 147),
   knob = Color(245, 246, 248),
   danger = Color(240, 82, 82),
   warn = Color(251, 191, 36),
@@ -205,8 +219,9 @@ end
 local cvar_ui_scale = CreateClientConVar('bgn_cl_ui_scale', '1', true, false, 'Background NPCs: size of the menu text and controls (1 - by the screen height)', 0.75, 2)
 function Menu.Scale()
   -- Keep room for the sidebar and the widest choice even at maximum UI zoom.
-  local requested = math.min(ScrH() / 960, ScrW() / 1150) * cvar_ui_scale:GetFloat()
-  return math.Clamp(requested, 0.75, math.max(0.75, math.min(3, (ScrW() - 32) / 850)))
+  local base = math.max(0.9, math.min(ScrH() / 960, ScrW() / 1150))
+  local requested = base * cvar_ui_scale:GetFloat()
+  return math.Clamp(requested, 0.75, math.max(0.75, math.min(3, (ScrW() - 32) / 900)))
 end
 
 local font_scale
@@ -227,11 +242,11 @@ local function CreateFonts()
 
   Font('BGN.Menu.Brand', 19, 700)
   Font('BGN.Menu.PageTitle', 24, 700)
-  Font('BGN.Menu.Section', 15, 700)
-  Font('BGN.Menu.Nav', 15, 500)
-  Font('BGN.Menu.Body', 16, 500)
-  Font('BGN.Menu.Small', 14, 400)
-  Font('BGN.Menu.Value', 15, 500)
+  Font('BGN.Menu.Section', 17, 700)
+  Font('BGN.Menu.Nav', 16, 500)
+  Font('BGN.Menu.Body', 18, 500)
+  Font('BGN.Menu.Small', 16, 400)
+  Font('BGN.Menu.Value', 16, 500)
 end
 
 Menu.CreateFonts = CreateFonts
@@ -328,21 +343,32 @@ function Menu.Button(parent, text, style, on_click)
   return button
 end
 
--- Modal card over the window. build(card) fills it; returns the card. Esc / a click outside closes it.
-function Menu.Dialog(width, build)
+-- build(card) fills the modal card. Standalone cards own their input and dismissal.
+function Menu.Dialog(width, build, standalone)
   local frame = Menu.frame
-  if not IsValid(frame) then return end
+  if not standalone and not IsValid(frame) then return end
   local s = Menu.Scale()
-  local overlay = frame:Add('DPanel')
-  overlay:SetSize(frame:GetSize())
+  local overlay
+  if standalone then
+    CreateFonts()
+    Menu.ApplyTheme(true)
+    overlay = vgui.Create('EditablePanel')
+    overlay:SetSize(ScrW(), ScrH())
+    overlay:MakePopup()
+    Menu.Sound('open')
+  else
+    overlay = frame:Add('DPanel')
+    overlay:SetSize(frame:GetSize())
+    overlay.OnMousePressed = function(self) self:Remove() end
+    frame.dialog = overlay
+  end
   overlay:SetAlpha(0)
   overlay:AlphaTo(255, 0.12)
   overlay.Paint = function(self, w, h) draw.RoundedBox(math.Round(10 * s), 0, 0, w, h, C.overlay) end
-  overlay.OnMousePressed = function(self) self:Remove() end
-  frame.dialog = overlay
   local pad = math.Round(24 * s)
   local card = overlay:Add('DPanel')
-  card:SetWide(math.Round(width * s))
+  local card_width = math.Round(width * s)
+  card:SetWide(standalone and math.min(card_width, ScrW()) or card_width)
   card:DockPadding(pad, pad, pad, pad)
   card.Paint = function(self, w, h)
     draw.RoundedBox(math.Round(10 * s), 0, 0, w, h, C.border)
@@ -430,23 +456,28 @@ function Menu.Close()
   if not IsValid(frame) or frame.closing then return end
   frame.closing = true
   Menu.Sound('close')
-  frame:AlphaTo(0, 0.1, 0, function() if IsValid(frame) then frame:Remove() end end)
+  frame:AlphaTo(0, 0.1, 0, function()
+    if not IsValid(frame) then return end
+    frame:Remove()
+    if Menu.resumeWizard then Menu.resumeWizard() end
+  end)
 end
 
-local function StyleScrollBar(scroll, s)
+function Menu.StyleScrollBar(scroll, s)
   local bar = scroll:GetVBar()
-  bar:SetWide(math.Round(10 * s))
+  bar:SetWide(math.Round(14 * s))
   bar:SetHideButtons(true)
   bar.Paint = nil
   bar.btnGrip.Paint = function(self, w, h)
-    local inset = math.Round(3 * s)
-    draw.RoundedBox((w - inset * 2) / 2, inset, 0, w - inset * 2, h, (self:IsHovered() or self.Depressed) and C.muted or C.border)
+    local inset = math.Round(2 * s)
+    draw.RoundedBox((w - inset * 2) / 2, inset, 0, w - inset * 2, h, (self:IsHovered() or self.Depressed) and C.muted or C.track)
   end
 end
 
 local function ResetContent(frame, title)
   local content = frame.content
   content:Clear()
+  content:GetVBar():SetScroll(0)
   frame.page_title = title
   local canvas = content:GetCanvas()
   canvas:SetAlpha(0)
@@ -454,6 +485,8 @@ local function ResetContent(frame, title)
 end
 
 local function RunBuild(def, page)
+  -- Extensions may customize even a filtered row. Only opt-in pages skip its controls.
+  page.skip_filtered = def.skip_filtered
   local ok, err = pcall(def.build, page)
   if not ok then
     ErrorNoHalt('[Background NPCs] Menu page "' .. def.id .. '" failed: ' .. tostring(err) .. '\n')
@@ -463,8 +496,40 @@ end
 
 local function BuildPage(frame, def)
   frame.query = nil
+  local item = frame.items[def.parent or def.id]
+  if IsValid(item) then
+    local nav = frame.nav
+    timer.Simple(0.1, function()
+      if not IsValid(item) or Menu.page_id ~= def.id then return end
+      local bar = nav:GetVBar()
+      if item.y + item:GetTall() <= nav:GetTall() then
+        bar:SetScroll(0)
+      elseif item.y < bar:GetScroll() or item.y + item:GetTall() > bar:GetScroll() + nav:GetTall() then
+        bar:SetScroll(item.y - nav:GetTall() / 2)
+      end
+    end)
+  end
   ResetContent(frame, Menu.Text(def.title))
-  RunBuild(def, Menu.NewBuilder(frame.content))
+  local page = Menu.NewBuilder(frame.content)
+  page.target = frame.target
+  frame.target = nil
+  RunBuild(def, page)
+  -- Docked cards settle over several layout passes. Ignore stale targets after navigation.
+  local target = page.anchor
+  if IsValid(target) then
+    timer.Simple(0.1, function()
+      if not IsValid(frame) or not IsValid(target) then return end
+      local content = frame.content
+      local _, y = content:GetCanvas():GetChildPosition(target)
+      local inset = math.Round(8 * Menu.Scale())
+      -- Keep the group name visible when the matching row fits below it.
+      local card = target:GetParent()
+      if card.fold and target.y + target:GetTall() + inset <= content:GetTall() then
+        y = card.y
+      end
+      content:GetVBar():SetScroll(y - inset)
+    end)
+  end
 end
 
 -- Every page built with a filter: only the matching rows, under "Page › Section" headings
@@ -489,12 +554,35 @@ local function BuildSearch(frame, query)
 end
 
 -- Shows a page in the open window (clears the search). Opens the window when it is closed.
-function Menu.ShowPage(page_id)
+function Menu.ShowPage(page_id, target)
   local frame = Menu.frame
   if not IsValid(frame) or not frame.shown[page_id] then return Menu.Open(page_id) end
+  if page_id == 'faq' and Menu.page_id ~= 'faq' then
+    frame.help_return = {id = Menu.page_id, search = frame.search:GetText(), scroll = frame.content:GetVBar():GetScroll()}
+  end
+  frame.target = target
   if IsValid(frame.search) then frame.search:SetText('') end
   Menu.page_id = page_id
   BuildPage(frame, Menu.pages[page_id])
+end
+
+-- Restore the originating page or filtered list without running any setting actions.
+function Menu.BackFromHelp()
+  local frame = Menu.frame
+  local previous = frame.help_return
+  frame.help_return = nil
+  Menu.ShowPage(previous and previous.id or 'general')
+  if not previous or not IsValid(frame) then return end
+  if previous.search ~= '' then
+    frame.search:SetText(previous.search)
+    BuildSearch(frame, Menu.Normalize(string.Trim(previous.search)))
+  end
+  local canvas = frame.content:GetCanvas()
+  timer.Simple(0.1, function()
+    if IsValid(canvas) and Menu.page_id == previous.id then
+      frame.content:GetVBar():SetScroll(previous.scroll)
+    end
+  end)
 end
 
 -- Pages this player sees: for non-admins, pages whose rows are all server settings are left out.
@@ -577,27 +665,24 @@ function Menu.Open(page_id)
   Menu.Sound('open')
   local ghost_crowd = GetConVar('bgn_ghost_crowd')
   local server_ghosts = ghost_crowd:GetBool()
+  local speech = GetConVar('bgn_module_replics_language')
+  local server_language = speech:GetString()
   frame.Think = function(self)
     UpdateTheme()
     -- Read the same value as the rows so both local edits and server updates refresh the locks.
     local ghosts_enabled = ghost_crowd:GetBool()
-    if ghosts_enabled ~= server_ghosts then
+    local language_changed = server_language ~= speech:GetString()
+    local ghosts_changed = ghosts_enabled ~= server_ghosts
+    if ghosts_changed or language_changed then
       server_ghosts = ghosts_enabled
-      if not Menu.IsAdmin() then
-        -- Crowd enters or leaves the sidebar when the server takes over.
-        local search_text = self.search:GetText()
-        Menu.Open(Menu.page_id)
-        if IsValid(Menu.frame) then Menu.frame.search:SetText(search_text) end
-        return
-      end
-
-      if self.query or Menu.page_id == 'crowd' then
+      server_language = speech:GetString()
+      if self.query or (ghosts_changed and Menu.page_id == 'crowd') or (language_changed and Menu.page_id == 'sound') then
         local bar = self.content:GetVBar()
         local scroll = bar:GetScroll()
         if self.query then
           BuildSearch(self, self.query)
         else
-          BuildPage(self, Menu.pages.crowd)
+          BuildPage(self, Menu.pages[Menu.page_id])
         end
         self.content:InvalidateLayout(true)
         bar:SetScroll(scroll)
@@ -639,7 +724,7 @@ function Menu.Open(page_id)
   -- sidebar -----------------------------------------------------------------
   local sidebar = frame:Add('DPanel')
   sidebar:Dock(LEFT)
-  sidebar:SetWide(math.Round(232 * s))
+  sidebar:SetWide(math.Round(252 * s))
   local side_pad = math.Round(12 * s)
   sidebar:DockPadding(side_pad, math.Round(72 * s), side_pad, side_pad)
   sidebar.Paint = function(self, w, h)
@@ -690,9 +775,24 @@ function Menu.Open(page_id)
     end)
   end
 
+  -- Enter follows the first breadcrumb without activating its control.
+  search.OnEnter = function(self)
+    local query = Menu.Normalize(string.Trim(self:GetText()))
+    if query == '' then return end
+    if query ~= frame.query then BuildSearch(frame, query) end
+    for _, child in ipairs(frame.content:GetCanvas():GetChildren()) do
+      if child.link then
+        self:KillFocus()
+        child:OnMousePressed(MOUSE_LEFT)
+        return
+      end
+    end
+  end
+
   local nav = sidebar:Add('DScrollPanel')
   nav:Dock(FILL)
-  StyleScrollBar(nav, s)
+  Menu.StyleScrollBar(nav, s)
+  frame.items, frame.nav = {}, nav
   local last_group
   for _, def in ipairs(pages) do
     local group = def.group
@@ -700,13 +800,14 @@ function Menu.Open(page_id)
     if group and group ~= last_group then
       local head = nav:Add('DPanel')
       head:Dock(TOP)
-      head:DockMargin(math.Round(14 * s), last_group and math.Round(14 * s) or 0, 0, math.Round(4 * s))
+      head:DockMargin(math.Round(14 * s), last_group and math.Round(10 * s) or 0, 0, math.Round(4 * s))
       head:SetTall(Menu.FontHeight('BGN.Menu.Small'))
       head.Paint = function() draw.SimpleText(Menu.Text(group), 'BGN.Menu.Small', 0, 0, C.muted) end
     end
 
     last_group = group or last_group
     local item = nav:Add('DButton')
+    frame.items[def.id] = item
     item:Dock(TOP)
     item:DockMargin(0, 0, 0, math.Round(2 * s))
     item:SetTall(math.Round(38 * s))
@@ -791,6 +892,15 @@ function Menu.Open(page_id)
     RunConsoleCommand('bgn_menu_dark', cvar_dark:GetBool() and '0' or '1')
   end)
 
+  local help = Menu.Button(header, '?', 'secondary', function()
+    if Menu.page_id == 'faq' and not frame.query then
+      Menu.BackFromHelp()
+    else
+      Menu.ShowPage('faq')
+    end
+  end)
+  help:SetSize(button_size, button_size)
+  help:SetTooltip(Menu.Text('#bgn.menu.page.faq'))
   local maximize = IconButton(header, button_size, function() return Menu.maximized and ICONS .. 'restore.png' or ICONS .. 'maximize.png' end, Menu.Text(Menu.maximized and '#bgn.menu.restore' or '#bgn.menu.maximize'), function() frame.ToggleMaximized() end)
   function frame.ToggleMaximized()
     Menu.Sound('click')
@@ -804,12 +914,13 @@ function Menu.Open(page_id)
     close:SetPos(w - math.Round(20 * s) - button_size, y)
     maximize:SetPos(close.x - gap - button_size, y)
     theme:SetPos(maximize.x - gap - button_size, y)
+    help:SetPos(theme.x - gap - button_size, y)
   end
 
   local content = main:Add('DScrollPanel')
   content:Dock(FILL)
   content:DockMargin(pad, math.Round(4 * s), math.Round(16 * s), math.Round(16 * s))
-  StyleScrollBar(content, s)
+  Menu.StyleScrollBar(content, s)
   frame.content = content
   -- the column is capped and centred on wide (maximized) windows; the scroll bar stays on the right
   local max_width = math.Round(1100 * s)
@@ -856,12 +967,15 @@ list.Set('DesktopWindows', 'BGN_Menu', {
 
 -- Esc closes an open dialog, then the window, instead of opening the game menu
 hook.Add('OnPauseMenuShow', 'BGN_Menu', function()
+  if IsValid(Menu.loader_dialog) or IsValid(Menu.wizard) then return end
   local frame = Menu.frame
   if not IsValid(frame) then return end
   if IsValid(frame.dialog) then
     frame.dialog:Remove()
   elseif frame.query then
     Menu.ShowPage(Menu.page_id)
+  elseif Menu.page_id == 'faq' then
+    Menu.BackFromHelp()
   else
     Menu.Close()
   end
@@ -872,6 +986,13 @@ end)
 local function Reopen()
   font_scale = nil
   if Menu.IsOpen() then Menu.Open(Menu.page_id) end
+  if IsValid(Menu.wizard) and not Menu.wizard.closing then Menu.wizard:Rebuild() end
+  if IsValid(Menu.loader_dialog) then
+    Menu.loader_dialog.Close()
+    -- VGUI removes the old card at frame end.
+    Menu.loader_dialog = nil
+    Menu.ConfirmLegacy()
+  end
 end
 
 hook.Add('OnScreenSizeChanged', 'BGN_Menu', Reopen)

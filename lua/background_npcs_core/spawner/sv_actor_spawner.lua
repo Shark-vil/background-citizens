@@ -3,12 +3,14 @@ function bgNPC:ActorSpawnOnPosition(npc_type, position)
   if not bgNPC:IsHiddenSpawnPosition(position) then return end
   local actor = bgNPC:SpawnActor(npc_type, position, false, true)
   if not actor or not actor:IsAlive() then return end
+  if actor:GetNPC().BGNPoliceHelicopter then return end
   if npc_type == 'tank_driver' then
     local _, target = bgNPC:GetWantedSpawnCenter(actor:GetData().wanted_level)
     if not target or not bgNPC:SpawnVehicleWithActor(actor, false, target) then actor:Remove() end
     return
   end
 
+  if bgNPC:IsPatrollingArea(npc_type, actor:GetPos()) then return end
   if not bgNPC:EnterActorInExistVehicle(actor) then bgNPC:SpawnVehicleWithActor(actor) end
   -- actor:RandomState()
 end
@@ -87,7 +89,7 @@ local function InitActorsSpawner(delay)
         if not npc_data then continue end
         if not bgNPC.Config.IsTypeActive(npc_type) or npc_data.hidden then continue end
         local max_limit = bgNPC.Config.GetPopulationLimit(npc_type)
-        if max_limit == 0 or bgNPC.Actors.Count(npc_type) >= max_limit then continue end
+        if max_limit == 0 or bgNPC.GetSpawnPopulation(npc_type) >= max_limit then continue end
         local pos
         local wanted_level = bgNPC.Config.GetWantedLevel(npc_data)
         if wanted_level then

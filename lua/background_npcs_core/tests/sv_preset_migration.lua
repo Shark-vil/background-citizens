@@ -1,22 +1,25 @@
-local function PresetFixture(saved, revision)
-  local nodes = 'background_npcs/nodes/test_map.dat'
-  local graph = 'background_npcs/graph/test_map.dat'
-  local roads = 'decentvehicle/test_map.txt'
-  local marker = 'background_npcs/presets/test_map/revision.txt'
-  local admin, guest = {IsAdmin = function() return true end}, {IsAdmin = function() return false end}
-  local state = {saved = saved, sent = {}}
+local nodes = 'background_npcs/nodes/test_map.dat'
+local graph = 'background_npcs/graph/test_map.dat'
+local roads = 'decentvehicle/test_map.txt'
+local marker = 'background_npcs/presets/test_map/revision.txt'
+local admin = {IsAdmin = function() return true end}
+local guest = {IsAdmin = function() return false end}
+
+local function PresetFixture(saved, loader)
+  local state = {sent = {}}
   local env = setmetatable({
+    BGN_LOADER = loader or 'core',
     game = {GetMap = function() return 'test_map' end},
     file = {
       Read = function(path) return saved[path] end,
       Exists = function(path) return saved[path] ~= nil end,
       Delete = function(path) saved[path] = nil end,
-      CreateDir = function(path) saved[path] = saved[path] or true end,
+      CreateDir = function(path) saved[path] = true end,
       Write = function(path, data)
         if path ~= state.fail then saved[path] = data end
       end,
     },
-    util = {AddNetworkString = function() end},
+    util = setmetatable({AddNetworkString = function() end}, {__index = util}),
     hook = {Add = function(_, _, callback) state.ready = callback end},
     player = {GetHumans = function() return {admin, guest} end},
     IsValid = function(ply) return ply ~= nil end,
@@ -25,75 +28,80 @@ local function PresetFixture(saved, revision)
       Receive = function(_, callback) state.receive = callback end,
       Start = function() state.message = {} end,
       WriteUInt = function(value) table.insert(state.message, value) end,
+      WriteString = function(value) table.insert(state.message, value) end,
       ReadUInt = function() return state.requested end,
       Send = function(ply) state.sent[ply] = state.message end,
     },
   }, {__index = _G})
-  local load = CompileFile('background_npcs_preset/sv_migration.lua')
+  local load = CompileFile('background_npcs_preset/sv_components.lua')
   setfenv(load, env)
-  load()(revision, {[nodes] = 'new nodes', [roads] = 'new roads'})
-  return state, admin, guest, nodes, graph, roads, marker
+  load()({
+    nodes = {path = nodes, revision = 2, data = util.Compress('new nodes'), previous = {[1] = util.SHA256('old nodes')}},
+    dv = {path = roads, revision = 2, data = util.Compress('new roads'), previous = {[1] = util.SHA256('old roads')}}
+  })
+  if state.ready then state.ready(admin) end
+  if state.sent[admin] then state.requested = state.sent[admin][1] end
+  return state
 end
 
-bgNPC.Test.Add('bundled preset seeds a fresh install and never downgrades', function(check)
-  local state, admin, _, nodes, _, roads, marker = PresetFixture({}, 1)
-  check(state.saved[nodes] == 'new nodes' and state.saved[roads] == 'new roads', 'both files seeded')
-  check(state.saved[marker] == '1', 'initial revision persisted')
-  state.ready(admin)
-  check(not state.sent[admin], 'fresh install has no prompt')
-
-  state.saved[marker] = '2'
-  state.saved[roads] = 'future data'
-  local old, old_admin = PresetFixture(state.saved, 1)
-  old.ready(old_admin)
-  check(old.saved[roads] == 'future data' and not old.sent[old_admin], 'older addon keeps newer data')
+bgNPC.Test.Add('bundled files recover independently across loaders', function(check)
+  local saved = {}
+  local state = PresetFixture(saved)
+  check(util.Decompress(saved[nodes]) == 'new nodes' and util.Decompress(saved[roads]) == 'new roads', 'fresh install')
+  check(not saved[marker] and not state.sent[admin], 'no marker or prompt')
+  saved[marker], saved[graph] = '99', 'edited'
+  saved[nodes], saved[roads] = nil, util.Compress('future roads')
+  local legacy = PresetFixture(saved, 'legacy')
+  check(util.Decompress(saved[nodes]) == 'new nodes' and not legacy.receive, 'Legacy recovers with a graph')
+  check(util.Decompress(saved[roads]) == 'future roads' and saved[graph] == 'edited', 'unknown data preserved')
+  saved[nodes], saved[roads] = util.Compress('custom'), ''
+  state = PresetFixture(saved)
+  check(util.Decompress(saved[roads]) == 'new roads' and not state.sent[admin], 'empty file repaired')
+  check(util.Decompress(saved[nodes]) == 'custom', 'custom nodes preserved')
+  saved[nodes], saved[roads] = nil, nil
+  PresetFixture(saved)
+  check(saved[nodes] and saved[roads] and saved[marker] == '99', 'marker cannot block recovery')
+  saved[nodes] = nil
+  saved['background_npcs/nodes/test_map.json'] = '{"version":"1.2","nodes":[]}'
+  PresetFixture(saved)
+  check(util.Decompress(saved[nodes]) == saved['background_npcs/nodes/test_map.json'], 'preserve JSON route')
 end)
 
-bgNPC.Test.Add('bundled preset applies only for admins and retries a failed write', function(check)
-  local saved = {
-    ['background_npcs/nodes/test_map.dat'] = 'old nodes',
-    ['background_npcs/graph/test_map.dat'] = 'edited graph',
-    ['decentvehicle/test_map.txt'] = 'old roads',
-  }
-  local state, admin, guest, nodes, graph, roads, marker = PresetFixture(saved, 1)
+bgNPC.Test.Add('preset approval covers exact files and rolls back failed updates', function(check)
+  local saved = {[nodes] = util.Compress('old nodes'), [roads] = util.Compress('old roads'), [graph] = 'edited'}
+  local state = PresetFixture(saved)
   state.ready(guest)
-  state.requested = 1
   state.receive(32, guest)
-  check(not state.sent[guest] and saved[roads] == 'old roads', 'guest cannot see or apply update')
-  state.ready(admin)
-  check(state.sent[admin][1] == 1, 'admin receives pending revision')
-  state.requested = 2
+  check(not state.sent[guest] and saved[graph] == 'edited', 'guests excluded')
+  saved[graph] = 'changed'
   state.receive(32, admin)
-  check(saved[roads] == 'old roads', 'stale request leaves files unchanged')
-
-  state.requested = 1
-  state.fail = marker
+  check(saved[graph] == 'changed' and state.sent[admin][1] ~= state.requested, 'stale approval rejected')
+  state.requested = state.sent[admin][1]
+  state.fail = nodes
   state.receive(32, admin)
-  check(state.sent[admin][2] == 2 and not saved[marker], 'failed write leaves revision pending')
-  check(saved[nodes] == 'old nodes' and saved[graph] == 'edited graph' and saved[roads] == 'old roads',
-    'failed write restores previous files')
-
+  check(state.sent[admin][2] == 2 and saved[graph] == 'changed', 'failure reported')
+  check(util.Decompress(saved[roads]) == 'old roads' and util.Decompress(saved[nodes]) == 'old nodes', 'rollback')
   state.fail = nil
   state.receive(32, admin)
-  check(saved[nodes] == 'new nodes' and not saved[graph] and saved[roads] == 'new roads', 'new files installed')
-  check(saved[marker] == '1' and state.sent[admin][1] == 0, 'successful update clears pending state')
+  check(not saved[graph] and state.sent[admin][1] == 0, 'retry clears graph and pending status')
+  check(util.Decompress(saved[nodes]) == 'new nodes' and util.Decompress(saved[roads]) == 'new roads', 'retry applied')
   local backup
   for path, data in pairs(saved) do
-    if path:find('/backups/', 1, true) and data == 'edited graph' then backup = path end
+    if path:find('/backups/', 1, true) and data == 'changed' then backup = path end
   end
   check(backup ~= nil, 'edited graph backed up')
 end)
 
-bgNPC.Test.Add('bundled road update preserves an unchanged BGN route', function(check)
-  local saved = {
-    ['background_npcs/nodes/test_map.dat'] = 'new nodes',
-    ['background_npcs/graph/test_map.dat'] = 'edited graph',
-    ['decentvehicle/test_map.txt'] = 'old roads',
-    ['background_npcs/presets/test_map/revision.txt'] = '1',
-  }
-  local state, admin, _, _, graph, roads, marker = PresetFixture(saved, 2)
-  state.requested = 2
+bgNPC.Test.Add('road update preserves custom routes and rechecks edits', function(check)
+  local saved = {[nodes] = util.Compress('custom'), [roads] = util.Compress('old roads'), [graph] = 'edited'}
+  local state = PresetFixture(saved)
+  check(state.sent[admin][3] == 1 and state.sent[admin][4] == 'dv', 'only roads offered')
+  saved[roads] = util.Compress('edited roads')
   state.receive(32, admin)
-  check(saved[graph] == 'edited graph', 'roads-only update preserves custom pedestrian graph')
-  check(saved[roads] == 'new roads' and saved[marker] == '2', 'new road revision installed')
+  check(util.Decompress(saved[roads]) == 'edited roads', 'late edit preserved')
+  saved[roads] = util.Compress('old roads')
+  state = PresetFixture(saved)
+  state.receive(32, admin)
+  check(saved[graph] == 'edited' and util.Decompress(saved[nodes]) == 'custom', 'pedestrian edits preserved')
+  check(util.Decompress(saved[roads]) == 'new roads', 'roads updated')
 end)

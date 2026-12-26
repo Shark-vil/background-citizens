@@ -40,7 +40,13 @@ bgNPC.Commands.Register('bgn_compile', {
     if count == 0 then
       text = 'Nothing to compile. Save BGN nodes, seats, DV waypoints or spawn zones first.'
     else
-      local code = bgNPC.MapSave.WorkshopScript(map, data)
+      local code, err = bgNPC.MapSave.WorkshopScript(map, data)
+      if not code then
+        text = '[Background NPCs] Could not compile map pack: ' .. tostring(err)
+        MsgN(text)
+        if IsValid(ply) then bgNPC.Util.Notify(ply, text, NOTIFY_ERROR) end
+        return
+      end
       local out = 'background_npcs/compile/bgn_compile_' .. map .. '.txt'
       file.CreateDir('background_npcs/compile')
       file.Write(out, code)

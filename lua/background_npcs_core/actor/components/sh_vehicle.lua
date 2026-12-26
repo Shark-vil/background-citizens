@@ -42,6 +42,14 @@ local function CaptureBody(actor)
     bot_clip = npc.IsBGNNextBot and npc.clip or nil,
   }
 
+  -- The teleport timer restores only the original entity. Keep other owners' visibility settings.
+  if npc.bgn_teleport_hidden then
+    local effects = tonumber(saved.keyvalues.effects)
+    if effects then
+      saved.keyvalues.effects = bit.band(effects, bit.bnot(EF_NODRAW))
+    end
+  end
+
   for _, group in ipairs(npc:GetBodyGroups()) do
     saved.bodygroups[group.id] = npc:GetBodygroup(group.id)
   end
@@ -90,12 +98,23 @@ function Actor:EnterVehicle(vehicle, animate)
 
   -- Each actor owns its pending request; simultaneous passenger requests must not replace each other.
   local replacement = provider.replacement == self
+  local approach = animate and self:HasState('go_to_police_car') and self:GetStateData()
   bgNPC.Util.EntityTimer(vehicle, 'bgn_actor_enter_vehicle_' .. self.uid, delay, 1, function(car)
     if not self:IsAlive() or not self.mechanics.use_vehicle or self:InVehicle() or not provider:CanUse(self) then return end
     if not IsValid(body) or self:GetNPC() ~= body then return end
     if animate and body:GetPos():DistToSqr(car:GetPos()) > BOARD_MAX_DIST_SQR then return end
+    -- An arrest or a new threat can interrupt the turn before the next brain update.
+    if approach then
+      if self:GetStateData() ~= approach or approach.timeout < CurTime() then return end
+      if self:HasTeam('police') and Actor.Helpers.HasFootThreat(self, body:GetPos()) then return end
+      if not replacement and not approach.seize and not provider:CanBoard(self) then return end
+    end
     if car.bgnHeadingPending then
-      timer.Simple(.1, function() if IsValid(car) and self:IsAlive() and self:GetNPC() == body then self:EnterVehicle(car) end end)
+      timer.Simple(.1, function()
+        if not IsValid(car) or not self:IsAlive() or self:GetNPC() ~= body then return end
+        if approach and self:GetStateData() ~= approach then return end
+        self:EnterVehicle(car, animate)
+      end)
       return
     end
 
@@ -241,6 +260,18 @@ function Actor:HasProtectedVehicle()
   return true
 end
 
+-- Use the same engagement range while approaching a car and deciding to dismount.
+function Actor.Helpers.HasFootThreat(actor, pos)
+  for _, enemy in ipairs(actor.enemies) do
+    if bgNPC.Util.IsLivingEntity(enemy) then
+      -- A car can reach the street below a rooftop enemy without closing the vertical gap.
+      local offset = enemy:GetPos() - pos
+      if offset:Length2DSqr() <= 800 ^ 2 and not DrivesAway(enemy) then return true end
+    end
+  end
+  return false
+end
+
 function Actor:ShouldExitVehicle()
   if self:HasProtectedVehicle() then return false end
   if not self:HasTeam('police') or not self.vehicle or not self.vehicle:IsValid() then return true end
@@ -248,18 +279,10 @@ function Actor:ShouldExitVehicle()
   local max_health = vehicle:GetMaxHealth()
   local health = vehicle.GetCurHealth and vehicle:GetCurHealth() or vehicle:Health()
   if max_health > 0 and health <= max_health * 0.2 then return true end
-  local vehicle_pos = vehicle:GetPos()
-  for _, enemy in ipairs(self.enemies) do
-    if IsValid(enemy) and enemy:Health() > 0 then
-      -- A car can reach the street below a rooftop enemy without closing the vertical gap.
-      local offset = enemy:GetPos() - vehicle_pos
-      if offset:Length2DSqr() <= 800 ^ 2 and not DrivesAway(enemy) then return true end
-    end
-  end
-
+  if Actor.Helpers.HasFootThreat(self, vehicle:GetPos()) then return true end
   if self:HasState('arrest') then
     for _, target in ipairs(self.targets) do
-      if IsValid(target) and target:Health() > 0 and target:GetPos():DistToSqr(vehicle:GetPos()) <= 800 ^ 2 and not DrivesAway(target) then return true end
+      if bgNPC.Util.IsLivingEntity(target) and target:GetPos():DistToSqr(vehicle:GetPos()) <= 800 ^ 2 and not DrivesAway(target) then return true end
     end
   end
   return false
@@ -268,7 +291,7 @@ end
 -- @param squeeze boolean|nil step out even when actors stand at every door (an arrest pulls the suspect out)
 function Actor:ExitVehicle(forced, squeeze)
   local provider, saved = self.vehicle, self.vehicle_body
-  if not provider or not saved then return false end
+  if not provider or not saved or saved.dying then return false end
   if not provider:IsValid() or provider.removing then
     self:Remove()
     return false
@@ -296,6 +319,11 @@ function Actor:ExitVehicle(forced, squeeze)
   npc:Activate()
   if not IsValid(npc) then return false end
   npc:SetModel(saved.model)
+  -- Both metropolice bodies can start on the model's ragdoll pose until their first AI update.
+  if self.class == 'npc_metropolice' and npc:GetSequenceName(npc:GetSequence()) == 'ragdoll' then
+    local idle = npc:SelectWeightedSequence(ACT_IDLE)
+    if idle and idle > 0 then npc:ResetSequence(idle) end
+  end
   npc:SetSkin(saved.skin)
   npc:SetModelScale(saved.scale, 0)
   npc:SetColor(saved.color)
@@ -349,14 +377,31 @@ function Actor:ExitVehicle(forced, squeeze)
   self.walkUpdatePathDelay, self.waitUpdateMovementDelay, self.next_lod, self.next_brain = 0, 0, 0, 0
   self.__last_player_interaction = CurTime()
   hook.Run('BGN_OnExitVehicle', self, provider)
+  if self.npc ~= npc or self.is_removed or not IsValid(npc) then return true end
+
+  -- The seated body can learn an enemy before its first state or without leaving patrol.
+  if IsValid(enemy) and self:HasEnemy(enemy) and self:HasTeam('police') then
+    if self:HasState('none') or self:EqualStateGroup('calm') then self:SetState('defense') end
+    if self:HasState('defense') and not self:GetStateData().disableWeapon then
+      self:PrepareWeapon()
+      return true
+    end
+  end
+  if self.persistent_weapon and self:IsAlive() and not self:HasActiveWeapon() then self:PrepareWeapon() end
   return true
 end
 
 local POLICE_HIT_GAP = 60 -- a pause in police hits this long ends the attempt to kill the driver
+-- On a lethal hit an addon callback must not prevent the remaining cleanup.
+local function RunDeathHook(event, ...)
+  local ok, err = pcall(hook.Run, event, ...)
+  if not ok then ErrorNoHaltWithStack('[Background NPCs] ' .. event .. ': ' .. tostring(err) .. '\n') end
+end
+
 -- Damage belongs to the stored character, never to the DV controller's health/lifetime.
 function Actor:TakeVehicleDamage(amount, attacker, inflictor)
   local saved = self.vehicle_body
-  if not saved or self.is_removed or amount <= 0 then return end
+  if not saved or saved.dying or self.is_removed or amount <= 0 then return end
   if self:HasProtectedVehicle() then return end
   if IsValid(inflictor) and inflictor:GetClass() == 'glide_projectile' and inflictor:GetOwner() == self:GetVehicle() then return end
   attacker = bgNPC.Combat.ResolveVehicleAttacker(attacker, inflictor) or attacker
@@ -369,7 +414,7 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
     amount = damage:GetDamage()
   end
 
-  if amount <= 0 then return end
+  if amount <= 0 or self.vehicle_body ~= saved or saved.dying then return end
   -- The police fail to kill a driver for bgn_police_car_kill_time seconds: their next hit kills.
   -- The time runs from their first hit in this seat; POLICE_HIT_GAP seconds without one start it over.
   local police = bgNPC.Actors.Get(attacker)
@@ -382,9 +427,16 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
   end
 
   saved.health = math.max(0, self:Health() - amount)
+  saved.dying = saved.health <= 0
   if IsValid(self.npc) then self.npc:SetHealth(saved.health) end
-  hook.Run('BGN_PostVehicleDamage', self, attacker, amount)
-  if saved.health <= 0 then
+  if not saved.dying then
+    -- A listener can deal the lethal hit recursively. Only that hit owns the corpse.
+    hook.Run('BGN_PostVehicleDamage', self, attacker, amount)
+    return
+  end
+
+  RunDeathHook('BGN_PostVehicleDamage', self, attacker, amount)
+  if self.vehicle_body == saved then
     -- The seated DV entity cannot produce the character's death ragdoll.
     local ragdoll = ents.Create('prop_ragdoll')
     if IsValid(ragdoll) then
@@ -405,8 +457,9 @@ function Actor:TakeVehicleDamage(amount, attacker, inflictor)
       ragdoll:Activate()
     end
 
-    if IsValid(ragdoll) then hook.Run('CreateEntityRagdoll', self.npc, ragdoll) end
-    hook.Run('OnNPCKilled', self.npc, attacker, attacker)
+    if IsValid(ragdoll) then RunDeathHook('CreateEntityRagdoll', self.npc, ragdoll) end
+    RunDeathHook('OnNPCKilled', self.npc, attacker, attacker)
+    if not self.OnNPCKilled then bgNPC.Actors.FinishVehicleDeath(self, attacker) end
     self:Remove()
   end
 end

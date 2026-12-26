@@ -14,4 +14,4 @@ Boarding a DV vehicle keeps the actor and UID, replaces the entity with a DV vis
 
 Client snapshots are sent on a 0.25-second service cycle to ready players in PVS when data changes. They contain identity, entity generation, state name/group, enemies/targets and animation flags; server body/brain, full state data and configuration mutations are not mirrored in full.
 
-See [examples](../../examples.md) and [architecture](../../architecture.md).
+See [hooks and extensions](../../reference/hooks.md), [examples](../../examples.md) and [architecture](../../architecture.md).

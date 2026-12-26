@@ -7,15 +7,18 @@ bgNPC.States.Register('run_from_danger', 'danger', {
     end
 
     local data = actor:GetStateData()
-    local enemy = actor:GetNearEnemy()
+    local enemy, enemy_pos = actor:GetFearThreat()
+    if not enemy then
+      actor:SetState('dyspnea_danger')
+      return
+    end
     data.call_for_help = data.call_for_help or CurTime() + math.random(20, 30)
-    if not IsValid(enemy) or enemy:Health() <= 0 then return end
+    if not enemy_pos then return end
     -- per entry: the first path is built at once (a shared CheckMoveUpdate timer left the actor standing up to 5 s)
     if (data.next_path_update or 0) > CurTime() then return end
     data.next_path_update = CurTime() + 5
     local npc = actor:GetNPC()
     local npc_pos = npc:GetPos()
-    local enemy_pos = enemy:GetPos()
     local dist = npc_pos:DistToSqr(enemy_pos)
     if data.call_for_help < CurTime() then
       actor:CallForHelp(enemy)
@@ -23,9 +26,10 @@ bgNPC.States.Register('run_from_danger', 'danger', {
     end
 
     if math.random(0, 100) <= 5 then actor:FearScream() end
+    -- The suspect has already decided to bolt in the dialogue finale.
     if dist > 1000000 and (not data.dyspnea_delay or data.dyspnea_delay < CurTime()) then
       actor:SetState('dyspnea_danger')
-    elseif dist < 40000 and (enemy:IsPlayer() or bgNPC.Util.Chance(10)) and bgNPC.Util.IsInView(enemy, npc_pos) then
+    elseif not data.keep_running and dist < 40000 and (enemy:IsPlayer() or bgNPC.Util.Chance(10)) and bgNPC.Util.IsInView(enemy, npc_pos) then
       actor:SetState('fear')
     else
       local min, max = 700, 1000

@@ -10,6 +10,7 @@
 	           fight    roles 1 and 2 brawl (fists; police nearby arrest both)
 	           attack   role 2 opens fire on role 1
 	           flee     role 2 runs from role 1 (police as role 1: give up and get arrested, or get shot)
+	           pursue   role 2 runs away while role 1 attacks
 	           run_off  role 1 runs off somewhere
 	chance   relative weight (default 10)
 --]]
@@ -93,7 +94,7 @@ bgNPC.cfg.conversations = {
   {
     id = 'police_thief',
     roles = {'police', 'thief'},
-    final = 'flee',
+    final = 'pursue',
     lines = {{1, 'angry'}, {2, 'scared'}, {1}, {2, 'scared'}}
   },
   {

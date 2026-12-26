@@ -92,6 +92,9 @@ function Actors.Rebind(actor, npc)
   if SERVER then
     npc:SetNW2Bool('bgn_actor', true)
     npc.inpcIgnore = actor.mechanics.inpc_ignore
+    -- A later removal of this body cannot confirm damage to the previous one.
+    actor.removal_credit_until = nil
+    actor._onKilledActorLastDamageAttacker, actor.last_damage_was_traffic = nil, nil
     actor.body = bgNPC.Body.For(actor, npc)
     actor.entity_generation = (actor.entity_generation or 0) + 1
     actor.sync_players_hash = setmetatable({}, {
@@ -126,6 +129,9 @@ function Actors.Rebind(actor, npc)
 
     if other.traffic_offenders and other.traffic_offenders[old] then
       other.traffic_offenders[npc], other.traffic_offenders[old] = true, nil
+    end
+    if other.enemy_added_at and other.enemy_added_at[old] then
+      other.enemy_added_at[npc], other.enemy_added_at[old] = other.enemy_added_at[old], nil
     end
     if other.enemy_last_seen and other.enemy_last_seen[old] then other.enemy_last_seen[npc], other.enemy_last_seen[old] = other.enemy_last_seen[old], nil end
     if other.enemy_last_position and other.enemy_last_position[old] then other.enemy_last_position[npc], other.enemy_last_position[old] = other.enemy_last_position[old], nil end

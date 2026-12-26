@@ -85,7 +85,7 @@ timer.Create('BGN_ReactToLethalWeapon', 1, 0, function()
   end
 
   for _, target in ipairs(ents.GetAll()) do
-    if Combat.IsAttacker(target) and target:Health() > 0 and not Combat.IsIgnored(target) and not (target:IsPlayer() and bgNPC.Modes.IsFriend()) then
+    if Combat.IsAttacker(target) and bgNPC.Util.IsLivingEntity(target) and not Combat.IsIgnored(target) and not (target:IsPlayer() and bgNPC.Modes.IsFriend()) then
       local class = WeaponClass(target)
       if class and cache.classes[class] then
         for _, actor in ipairs(observers) do

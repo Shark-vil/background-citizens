@@ -1,488 +1,348 @@
-# Actor brains
+# Actor brains and bodies {#actor-brains}
 
-An actor is split into an **actor** (data and rules), a **body** (`actor.body`: everything that talks to the
-engine entity: movement, schedules, relationships, weapons, animation) and a **brain** (`actor.brain`: decisions).
-Bodies and brains exist on the server only.
+**Why did a citizen run instead of fighting?** A weighted reaction can select fear even when the actor knows who attacked. The actor’s configuration determines its possible reactions. The brain chooses what to do. The body carries it out.
 
-In firefights between actors, each bullet volley aimed at the current actor enemy has a 1% chance to be directed at its center without spread. If it hits that enemy, it deals lethal damage. Bullets still hit obstacles or other entities in their path normally; players and other NPCs cannot be lucky-shot targets.
+| I want to… | Where to look |
+|---|---|
+| Compare NPCs and NextBots | [Body selection](#bodies) |
+| Inspect a decision in game | [Brain selection and debug command](#choosing-a-brain) |
+| Understand who saw a weapon or a killing | [Vision](#actor-fov) · [Weapons](#lethal-weapons) · [Witnesses](#threat-search) |
+| Explain a chase or a group fight | [Pursuit](#pursuing-an-occluded-target) · [Allies](#weapons-and-teams) · [Tactics](#goap-brain) |
+| Find out why someone stopped walking | [Update intervals and walk limits](#lod) |
 
-## Pursuing an occluded target
+The server owns `actor.brain` and `actor.body`. All distances below are in Source units. Change server settings from the server console or through the [settings menu](menu.md) as an administrator.
 
-SERVER keeps a stable combat target through `GetEnemy`: a recent direct attacker takes priority, followed by the siege/squad target and the previous valid enemy. Perception checks every enemy, so a nearer hidden enemy cannot prevent observation of another. Ordinary hidden positions are never refreshed from the current entity position. Teammates, radio backup and siege participants receive the last observed position with its original timestamp; sharing does not renew a sighting.
+## Choosing a brain {#choosing-a-brain}
 
-When the target is hidden, `defense` advances to that remembered position without a minimum firing distance. A hidden-target squad uses a column anchored at the remembered position, without the visible-target 550-unit gap. Cover requires line of sight and ends when sight is lost. With no known position, the actor stops rather than navigating to the hidden entity's current position.
+Changing `bgn_brain` rebuilds the brains of existing actors immediately. You can compare modes on the same map.
 
-A fixed 1000-unit combat radius (SERVER, no setting) protects a living combat actor from ordinary population removal/recycling and NextBot unstuck teleports while any living known enemy is within that radius, inclusive. It also gates the final respawn operation after asynchronous spawn search. Sieges remain busy until finished. Outside the radius the ordinary unseen timeout and eligibility rules apply. Death, admin cleanup and disabling the addon/type retain their separate paths.
+| Server command | Decision rule |
+|---|---|
+| `bgn_brain fsm` | **Default.** Run the current state, such as walking or fleeing. |
+| `bgn_brain goap` | Plan combat actions. Keep the usual states for everyday behavior. |
+| `bgn_brain auto` | Use a registered `brain` from the actor config first. Otherwise select GOAP for a nonempty `weapons` list and FSM for everyone else. |
 
-The 60-second search timeout uses the actor's observation/report timestamp, including its original age when shared. Rewriting an NPC's engine memory to steer pursuit does not renew that timeout. Wanted and always-visible exceptions remain. Body replacement transfers the remembered position, timestamp, stable target and recent attacker. Metrocop equipment uses the same selected target as combat, with the existing arrest-target fallback. Both NextBot unstuck teleport paths check the combat radius; normal movement and optional jumps remain available. See the [combat decision tree](wanted.md#combat-continuation).
+**Example.** In `auto`, a citizen with a weapon list can use GOAP even if the spawn roll left them unarmed.
 
-<a id="lethal-weapons"></a>
+### Inspect a plan in game {#inspect-plan}
 
-## Reaction to weapons in hands
+1. Record the current `bgn_brain` value. Set `bgn_brain goap` on the server.
+2. As an admin, look directly at a BGN actor and run `bgn_goap_debug` in your **player console**. The dedicated server console has no viewpoint.
+3. Read the goal set, goal, plan and facts in chat. A dash can mean there is no active plan. If prompted to look at a GOAP actor, check the target and mode.
+4. Restore the value from step 1.
 
-`bgn_react_to_lethal_weapon` is a SERVER setting, **0 by default**. When enabled, once per second living
-`residents`/`police` actors inspect players, NPCs and NextBots, including BGN actors. A target holding a
-learned lethal weapon must be within **800 units inclusive**, in front of the observer's eyes (FOV,
-including NextBot observers), and visible through LOS. Shared-team targets, ignored
-players and players in friend mode are skipped; peaceful mode disables reactions.
+### How the state machine reacts {#fsm-brain}
 
-The actor picks `GetReactionForDamage(target)` (`at_damage`), as when hurt. `ignore`/`none` adds no enemy.
-Otherwise it requests `AddEnemy(target, reaction)`; if accepted, it stores the reaction and, while calm,
-clears its targets and enters that state. Busy actors retain their state. Enemy-controller, team, arrest,
-medic and addon-hook restrictions still apply. This starts the ordinary FSM/GOAP behavior without
-fabricating damage, conflict records or a wanted assignment. Later police calls and enemy sharing use
-their ordinary rules; the 800-unit/FOV gate applies to initial detection, not those separate systems.
-Holstering the weapon or disabling the setting does not clear enemies; ordinary forgetting still applies.
-An officer who sees a known enemy holding a learned lethal weapon updates their [choice of weapon](arrest.md#police-weapon-choice-and-witnessed-harm) without picking a new reaction.
+The finite state machine (FSM) runs the current state’s `update` in `bgNPC.States`. With no state it picks one from `at_random`.
 
-The optional shot-sound reaction (`bgn_shot_sound_mode`, off by default) checks recognized weapon
-sounds from players within 2,500 units and requires line of sight to the shooter. It uses the actor's
-protection reaction and can register the shooter as an enemy even if the shot misses.
+- **Direct hit** → `GetReactionForDamage` draws from `at_damage`.
+- **An ally needs help** → `GetReactionForProtect` draws from `at_protect`.
 
-Learning is always active, including with the checkbox off. On `BGN_OnKilledActor`, SERVER checks the
-attacker's callable `GetActiveWeapon`, validates its returned entity and stores its `GetClass()`. The
-last damage must identify that same attacker. Explosion/vehicle damage and kills by a player inside a
-vehicle are excluded. No prefilled weapon list is supplied; the first qualifying kill teaches a class.
-Classification uses the weapon held at death, not the projectile/inflictor's class.
+Both modes use these weights, including `ignore`. Learning about an enemy alone does not start a GOAP attack.
 
-`systems/sv_lethal_weapons.lua` reads `data/background_npcs/lethal_weapons.json` once into a persistent
-SERVER cache, retained through script reloads. The JSON object maps class names to `true`; all maps share
-the file. Each new class updates the cache and rewrites the full object; duplicate kills and detection
-perform no file reads/writes. CLIENT receives only the setting through the existing cvar synchronization.
-An invalid file is reported and preserved without overwriting for that cache's lifetime; a write failure
-is reported while the learned class remains in memory. Offline edits take effect on the next server/map
-start. Isolated tests: `tests/sv_lethal_weapons.lua` via `bgn_selftest`.
+## Choosing a body {#bodies}
 
-<a id="threat-search"></a>
+The body handles movement, engine schedules, relationships, weapons and animation. Choose it separately from the brain.
 
-## Panic and threat search
+| `bgn_actor_body` | What spawns | Compatibility |
+|---|---|---|
+| `npc` (default) | Native HL2 NPC. The old `auto` value also selects this mode. | Supports integrations that expect `IsNPC` and `OnNPCKilled`. |
+| `nextbot` | On [mapped routes](navigation.md), `npc_citizen`, `npc_metropolice` and `npc_combine_s` can spawn as `bgn_nextbot`. | NPC-only addons may miss these actors. |
 
-`bgn_threat_search` is a SERVER setting, **0 by default** (Behavior → AI, Classic → Extensions).
-When enabled, one tick after `BGN_OnKilledActor` (after the ordinary witness reactions to the killing damage),
-SERVER looks for calm living allies of the victim (shared team, not in a vehicle, no enemy in the killer)
-that see the death and **not** the killer: within 1500 units of the victim, a clear `MASK_BLOCKLOS` trace
-**from the victim's position to the actor's eyes** (no view cone; the body itself is filtered out), and
-`Combat.CanWitness(actor, killer, true)` false. One who sees the killer is left to the ordinary witness reactions.
-The spawner never recycles or teleports an actor in `panic` or `search_threat`. Peaceful mode, ignored killers, non-combatant killers and
-deaths in a vehicle start nothing.
+### NextBot movement and hostility {#nextbot-movement}
 
-- Residents that are neither police nor medics enter `panic`: a scream, a run to a route point hidden from the
-  killer's position (`bgNPC.FindCover` now also takes a position), crouching there; after 15-25 s, `RandomState`.
-- Police and `bandits` (gangs included) enter `search_threat`: they go to a random route point within 200 units of
-  where the killer stood, then patrol random points within 600 units of it (a new point on arrival or after 10 s); they walk instead of running within
-  1000 units of the killer. The search ends after 45 s or when the killer dies.
+- **Stuck on a route.** With `bgn_nextbot_jump 0` (default), the bot can wait and teleport to the next point outside the [combat radius](#pursuing-an-occluded-target). Set `1` to try a jump first.
+- **Enemy overhead.** A defending bot stops following its route if a visible enemy in range is higher above it than the horizontal distance between them. Shots account for target height.
+- **Missing animations.** Unarmed models without basic movement sequences use rifle or pistol animations instead.
 
-The incident keeps the class of the killer's weapon at the moment of the kill (`GetActiveWeapon`; a weapon in
-`bgn_arrest_safe_weapons`, no weapon, or a player in a vehicle count as none). With a class, **anyone** holding it
-is a suspect, not only the killer: an innocent with the same weapon can be attacked. Without one, only the killer
-is recognized in person. Allies, ignored entities and players in friend mode are never suspects.
-Every 0.33 s (no faster than the brain update: 0.2 s near players, 1 s far away) the actor checks entities within
-500 units: distance, view cone, then `Vision.HasLineOfSight` last. The same suspect in **3 checks in a row**
-is recognized; a miss or another suspect starts over. `search_threat` then adds it with `GetReactionForDamage`
-(`ignore`/`none` → `defense`), `panic` with `run_from_danger`. A recognized player alone hears
-`sound/background_npcs/threat_alert.wav` from the actor at 60% volume (`EmitSound` with a one-player
-`RecipientFilter`); NPCs and other players hear nothing. A refused `AddEnemy` keeps the state.
-An enemy from another system (a shot, enemy sharing) ends either state as an attack does. Isolated tests:
-`tests/sv_threat_search.lua` via `bgn_selftest`.
+In NextBot mode, `systems/sv_nextbot_hostility.lua` checks foreign HL2 NPCs within 2,500 units every second. Each NPC’s most frequent disposition toward players determines how it treats nearby bots. A tie or no players gives neutral (`D_NU`).
 
-## Donor animations
+Peaceful mode and `bgn_ignore_another_npc` skip the periodic check. Native NPC bodies keep their [direct relationships](wanted.md#conflict-memory-and-witnesses).
 
-`bgNPC.Animator` plays gestures using a server-owned invisible donor model and clientside bone-merged copies of the character and its weapon. It requires compatible skeletons. Ordinary static sequences still play directly on the actor's body.
+## Perception {#perception}
 
-The server checks active animation viewers every 0.25 seconds and sends the current animation when a ready player enters its PVS, including late connections. One-shot animations retain their original deadline; loops last until stopped. Stopping releases an NPC schedule frozen by Animator if it is still current and no static actor animation owns the body. The client copies skin, bodygroups, color, material, submaterials and model scale at animation start; subsequent appearance changes are not tracked. The `dance` state starts its animation after the previous state's animation is reset.
+<a id="actor-vision"></a>
 
-SERVER `Animator.Play` normally requires a PVS viewer at startup. `settings.require_pvs = false` permits a
-gameplay animation without one; room sieges use it so a closed visibility portal does not prevent deployment.
-Late viewers still receive the remaining animation with its original deadline.
+### Who can see behind them? {#actor-fov}
 
-## Bodies
+**Walls still block sight.** The server checks the field of view separately for each player.
 
-`bgn_actor_body npc|nextbot` (default `npc`; the old value `auto` is the same as `npc`). By default actors are real HL2 NPCs (`NPCBody`), like in the old versions: other addons (model replacers, ragdoll and death mods, Bio-Annihilation 2, Followers) see only real NPCs (`IsNPC`, `OnNPCKilled`). With `nextbot`, on maps with a movement network, actors of the HL2 classes
-`npc_citizen`, `npc_metropolice` and `npc_combine_s` spawn as `bgn_nextbot` (NextBot, `NextBotBody`), and such addons may not work with them. NextBots follow [graph waypoints or NavMesh routes](navigation.md) and open permitted doors. On NavMesh routes they can recover when stuck. A NextBot
-shoots or hits with a real HL2 weapon held in its hand (players can't pick it up while the bot is alive; it drops
-the weapon on death, like an HL2 NPC). Shots start at the bot's right hand. The config `weapon_skill` works for
-NextBots too: the spread scales like the HL2 NPC cone (poor ×1.4, average ×1, good ×0.67, very good ×0.33,
-perfect ×0.2). HL2 NPCs that the bot hates are told to hate it back.
+1. `bgn_actor_fov 1` (default) normally requires the player to be in front. Set `0` for all directions.
+2. The [wanted exception](wanted.md) applies only to the wanted player.
+3. Seeing a player, taking damage or receiving an allied report grants all-round attention for `bgn_actor_fov_memory` seconds (default 5, range 0–60, `0` disables it).
 
-NextBot firearms check horizontal facing and aim shots at the target's actual height. In defense, a NextBot stops
-following its route while it sees an enemy in weapon range whose height above the bot exceeds the horizontal
-distance between them.
+A fresh sighting renews attention. A report carries the original observation time. Adding an enemy alone grants no rear sight, and forgetting the player ends attention.
 
-In `nextbot` mode, SERVER counts each foreign HL2 NPC's dispositions towards all server players and applies the most frequent disposition (`D_HT`, `D_FR`, `D_LI`, `D_NU` or `D_ER`) to nearby BGN NextBot bodies. Ties and an empty player list resolve to `D_NU`. `systems/sv_nextbot_hostility.lua` refreshes this once per second within 2500 units, including changes away from hostility. Initialization uses the same vote for NextBot targets. Foreign NPC dispositions towards ordinary HL2 NPC actor bodies are preserved; detection reads their direct disposition towards the actor (see [wanted and conflicts](wanted.md#conflict-memory-and-witnesses)). No hidden probe NPCs are created. HL2 NPC senses detect `bgn_nextbot` through `FL_OBJECT`, set before engine registration in `Initialize`. The periodic update is skipped in peaceful mode and with `bgn_ignore_another_npc`.
+<a id="reaction-to-weapons-in-hands"></a>
 
-After updating from the probe-based implementation, reload the map to clear legacy probes. `bgn_selftest` includes the player-disposition vote checks; mixed-player votes are pure logic tests.
+### Holding a weapon or firing it {#lethal-weapons}
 
-Without a weapon some models (Combine soldiers) have no plain idle/walk/run and would T-pose, so the bot falls
-back to the armed ones (`ACT_IDLE_SMG1`, `ACT_WALK_RIFLE`, `ACT_RUN_RIFLE`, then the pistol ones). Jumps are off by
-default (`bgn_nextbot_jump`, behavior settings): outside the protected combat radius a stuck bot waits and then teleports to the next path point, and a
-car hit only throws it. With the cvar on, a stuck bot jumps first and a hit adds a jump. An actor leaving a car is
-put at a spot free for its whole body, never inside the car.
+| Server setting (both default to `0`) | When enabled with `1` |
+|---|---|
+| `bgn_react_to_lethal_weapon` | Once a second, residents and police check visible players, NPCs and NextBots in front of them within 800 units for a learned weapon class. |
+| `bgn_shot_sound_mode` | Experimental. A recognized player shot within 2,500 units can trigger a protection reaction even on a miss. The actor must see the shooter. |
 
-## Weapons and teams
+**Why does a drawn gun get no reaction?**
 
-- Only actors whose weapon roll passed (`getting_weapon_chance`, 10% of citizens) are armed.
-- An unarmed actor in `fear` / `run_from_danger` runs to a free weapon within 500 units (`pick_up_weapon`) and
-  fights with it. It was spawned without a weapon, so it always shoots with `WEAPON_PROFICIENCY_POOR`
-  (`actor.novice_shooter`, `bgNPC.Combat.ApplyWeaponSkill`). The same goes for an HL2 NPC that picked a weapon
-  up by its engine AI.
-- A direct attacker with no shared team is added as an enemy on the first hit, even during an existing fight; reaction hooks can still cancel it.
-- Actors of one team never damage or answer each other. `bgn_team_damage 1` lets the damage through,
-  they still don't react to it.
-- **Team protection**: nothing removes a civilian's `residents` team, vehicle collisions included ([wanted](wanted.md)). Ordinary friendly hits/kills do not start fear, retaliation or wanted. `bgn_team_damage` affects health only.
-- **Shared enemies** (`systems/sv_enemy_sharing.lua`, `bgn_enemy_share_period`, default 2 s, `0` = off): an actor
-  with enemies (not in `fear`, not in a vehicle) tells every teammate within 1000 units that sees it (a trace from
-  the teammate's eyes to the actor) about the enemies the teammate does not know. A teammate in a car is skipped,
-  except an officer: it gets the enemy and steps out or fires from the car (`modules/dv/sv_move_to_target.lua`). A teammate in a calm state
-  switches to its `GetReactionForProtect` reaction; a busy one only gets the enemy. This keeps the others from
-  walking around while an officer already shoots at a player who is not wanted yet. Gang exceptions (all visible allies, without a distance cap or reaction roll) are described under [gangs](gangs.md).
-- A wanted actor (`Actor:IsWanted`, wanted is lost by NPCs exactly like by players) hides: a `defense` reaction
-  turns into `retreat`, which fights back only when the enemy is within 190 units; `defense` returns to `retreat`
-  when the enemy is over 300 units away and the actor has under 50% of its max health.
-  **Witness check** (same timer): a calm actor not in a vehicle that sees a teammate in `fear`, `run_from_danger` or `dyspnea_danger` with enemies,
-  and itself sees one of that teammate's enemies within 1000 units, takes the enemy too and reacts like a calm one that
-  was asked for help. Fights and other danger states do not count. The scan starts from scared actors within 2500
-  units of a living player, so no traces are spent far from players. It needs both lines of sight, so a scared actor's panic spreads only as far as eyes reach.
-  `AddEnemy` guards (arrest protection, ignored entities, peaceful mode) still apply.
+- The list starts empty. Even with detection off, the server learns the active weapon class when its holder kills an actor. The last damage must match the attacker. Explosions, vehicle damage and players in vehicles are excluded.
+- Allies, ignored players and players in friend mode are exempt. Peaceful mode suppresses the reaction.
+- The actor rolls `at_damage`. With `ignore`, `none` or a rejected `AddEnemy`, nothing changes. A busy actor can accept an enemy without switching states.
 
-Prop-chair seating (`sit_to_chair`) uses the configured chair models and offsets. The route handles the distant
-approach; within 300 units the body finishes moving to the chair, and seating begins within 60 units.
-This applies to both HL2 NPC and NextBot bodies. Custom map seats use `sit_to_chair_2`.
+Detection alone creates no damage, conflict record or wanted level. Holstering the weapon or switching detection off leaves existing enemies in memory.
 
-## Choosing a brain
+**Server storage.** `systems/sv_lethal_weapons.lua` maps class names to `true` in `data/background_npcs/lethal_weapons.json` across maps. Only new classes trigger a rewrite. The cache survives script reloads, so apply offline edits at the next map or server start.
 
-`bgn_brain auto|fsm|goap` (default `fsm`, the classic brain). In `auto` an actor gets the brain from its config field
-`brain = 'fsm' | 'goap'`, otherwise GOAP when the config has `weapons`, otherwise FSM.
+A malformed file is reported and protected from overwrites for that cache’s lifetime. A failed write leaves the class in memory. Clients receive only the setting.
 
-## FSM brain
+<a id="panic-and-threat-search"></a>
 
-Runs the `update` callback of the current state (`bgNPC.States`), and picks a random state from `at_random`
-when the actor has none. Reactions to damage and threats are random picks from `at_damage` / `at_protect`.
+### Witnesses who missed the killer {#threat-search}
 
-## GOAP brain
+Enable `bgn_threat_search 1` under **NPC behavior → Combat and reactions** (default `0`). One tick after `BGN_OnKilledActor`, the server checks calm, living allies on foot within 1,500 units who can see the death but cannot see the killer.
 
-Plans only the fight; everything else is the FSM brain. The config reactions (`at_damage` / `at_protect`, a
-weighted random pick, the same as in FSM) decide whether the actor fights at all: an officer that rolled `arrest`
-arrests, a citizen that rolled `fear` runs. The plan takes over once the actor is in `defense` (or `retreat`, the
-`defense` of a wanted actor) and keeps it until the enemies are gone or the state leaves the plan's own states
-(the FSM ended the fight, an arrest, a calm state); it never pulls the actor back into a fight. Having an enemy
-alone (shared enemies, a wanted target) does not start one. Earlier 2.3.1 builds also picked the reactions from
-the plan and attacked whenever the actor had an enemy, which made fights much more frequent than with FSM.
+The trace runs from the victim to the observer’s eyes without a view cone. Existing enemies of the killer, ignored or noncombatant killers, deaths in vehicles and peaceful mode skip this search.
 
-- **Facts** are measured by sensors once per second (and right after damage or a new enemy):
-  `has_enemy`, `armed`, `is_police`, `low_health`, `enemy_close`, `enemy_armed`, `enemy_police`, `police_called`,
-  `wanted`, `in_cover`, `backup_called`, `outnumbered`, `surrendered`, `desperate`, `can_hold_door`, `enemy_bracing`, `can_siege`.
-  `outnumbered` is police only: two or more
-  living enemies of the officer within 2000 units, and more of them than living officers there (itself included).
-- **Actions** run states: `attack` → `defense`, `flee` → `fear`, `call_police` → `calling_police`,
-  `hide` → `retreat` (wanted actors only), `take_cover` → `take_cover`, `call_backup` → `call_backup`,
-  `surrender` → `arrest_surrender`, `hold_door` → `hold_door`, `breach_door` → `breach_door`, `siege` → `siege`.
-  An actor can only use actions whose state appears in its `at_damage` / `at_protect` config with a weight
-  above zero, except actions registered with `always = true` (`hide`, `take_cover`, `call_backup`, `surrender`,
-  `hold_door`, `breach_door`, `siege`).
-  A trait action is rolled once per actor: `call_police` with its config share (20 of 100 → 20%). `surrender` is
-  not a trait: it is rolled at every attempt (8%, see below).
-  An action stays running while its state moves on to a follow-up (`also`, e.g. `fear` → `run_from_danger`).
-  Any state change re-reads the facts at once, so an action that finished with its effects (`take_cover` sets
-  `in_cover`, `call_backup` sets `backup_called`) moves the plan on instead of failing. An action whose state is
-  already running (also after a replan) counts as entered. An action whose state moves to another action's state
-  without its effects is blocked for 5 s, then the plan is made again; a state outside the plan ends the fight.
-- **Reactions** (`GetReactionForDamage` / `GetReactionForProtect`) are the config roll, as in FSM. In `fear` an
-  armed actor switches to `defense` (as in FSM) unless the plan itself sent it to flee.
-- **Chains.** Fighting an armed enemy or, for an outnumbered officer, a crowd costs more out of cover, and an
-  outnumbered officer without backup pays more again, so the plans are `take_cover → attack` and, for an
-  outnumbered officer, `take_cover → call_backup → attack` (no cover found: `call_backup → attack` in the open):
-  - `take_cover`: runs to the nearest nav point within 1000 units the enemy can't see at crouch height
-    (`bgNPC.FindCover`), crouches 3 s, then fights 10 s (`in_cover`) before the next cover. No cover found: it
-    fights.
-  - `call_backup`: the outnumbered officer calls on the radio (`police_backup`); up to 3 free officers on foot
-    within 4000 units take the enemy and come, and with `bgn_enable_wanted_mode` on every enemy of the officer
-    (except police) becomes wanted, which sends all the police after it. Once per officer per minute.
-    Earlier 2.3.1 builds called backup against any armed enemy, without the wanted status.
-  - `surrender`: a hurt gangster (`low_health`) facing the police gives up (goal `give_up`, above hiding) when an
-    officer within 700 units sees it and `bgn_arrest_mode` is on, and only with an 8% roll per attempt (a failed roll
-    blocks the action for 5 s, so the roll repeats every few seconds while the conditions hold): it says `give_up`, the officer (stepping out of
-    its car if needed) arrests it through `ArrestModule:Surrender` (`systems/arrest`). The plan never interrupts
-    `arrest_surrender`.
-- Arrests are not planned: the arrest system (`systems/arrest`, `ArrestModule:CanArrest`) owns them, and it
-  only works on police without enemies.
-- **Goals** (`eliminate`, `survive`, `report`, `hide`, `give_up`, `shelter`) get a priority from the actor's **set**:
-  `police`, `gangster` or `citizen` (by team, or the config field `goap_set`). `hide` outranks ordinary combat
-  while wanted; an available door shelter has priority 30 when desperate.
-  A citizen reports (calls the police) an enemy farther than 700 units even when it is armed, unless it is hurt
-  (then it runs) or armed itself (then it fights).
-- The planner (A* over fact bit masks) returns the cheapest action chain for the top goal. Plans are cached.
-- `ignore` in a reaction table keeps its random chance.
+| Witness | Response | End |
+|---|---|---|
+| Resident other than police or medic | `panic` — scream, run to cover and crouch. | Return to a random state after 15–25 s. |
+| Police or `bandits` | `search_threat` — approach within 200 of the incident’s recorded killer position, then patrol within 600. | After 45 s or when the killer dies. |
 
-Debug: `bgn_goap_debug` prints the set, goal, plan and facts of the actor you look at.
+**An innocent bystander can be mistaken for the killer.**
 
-### Door shelter and breaching
+1. A witness looks for the same active weapon class. With no weapon, a class in `bgn_arrest_safe_weapons` or a player in a vehicle, only the killer qualifies. Allies, ignored entities and friendly players are excluded.
+2. The same suspect must be visible ahead within 500 units for three consecutive checks. Checks are at least 0.33 s apart and depend on brain updates.
+3. A searcher rolls the damage reaction (`ignore` or `none` becomes `defense`). A panicking actor runs. Only the recognized player hears the alert. If `AddEnemy` refuses, the current state continues.
 
-These are server-driven actions for both NPC and NextBot bodies, not random scenic poses. Any non-police GOAP actor
-already fighting or fleeing can seek an open door when below 35% health, unarmed against an armed enemy,
-or facing more living enemies within 1000 units than itself plus nearby armed teammates. An ordinary flee
-reaction only borrows GOAP to seek shelter; it does not become an attack if no door fits or shelter ends.
+An attack or a new enemy from another system interrupts either state. The spawner cannot recycle or teleport actors during these states.
 
-`hold_door` searches within 400 units for an unlocked, unclaimed rotating door. It uses the leaf's **closed**
-geometry, moves to the side away from the enemy, stays outside the swing while closing, temporarily locks
-the door, then steps up and plays a supported `doorbracer_*` sequence. Approaching takes at most 10 s,
-closing/positioning 4 s, holding 12 s; another attempt waits 20 s. The action ends if the enemy dies, reaches
-the same side, disappears from the actor's enemies, or the door is removed. It releases its lock on exit.
-Models are never replaced to obtain an animation: without a supported brace sequence the action is unavailable.
-Supported doors are upright, unparented `prop_door_rotating` and `func_door_rotating`; sliding and moving-parent
-doors are skipped. Physics/world obstructions may prevent reaching or closing a door, ending the attempt.
+## Combat and allies {#weapons-and-teams}
 
-Police with an enemy actively holding the other side can choose `breach_door` within 800 units. They approach,
-kick (when the model has a suitable sequence), and open the door at 900 degrees/s, restoring its previous speed
-after 0.4 s. This only releases the holding actor's temporary lock; it does not force arbitrary map-locked doors.
+### What happens when the target disappears? {#pursuing-an-occluded-target}
 
-The holder enters `knocked_down`: a temporary server ragdoll receives the impulse, while the **same** original
-NPC/NextBot entity and actor/UID remain registered, hidden, non-solid and unable to move, shoot or board a car.
-The breach and physics contacts add no damage. Shots at the ragdoll are forwarded to the actor; lethal damage
-uses ordinary death/corpse handling. After 3 s it looks for a full standing hull within 96 units of the body;
-if blocked, it stays down and retries. On recovery it restores visibility, collision, equipment and the previous
-combat/flee behavior, keeping current health. Removing the temporary ragdoll also removes its hidden actor.
-Clients only display the server state/body; they do not choose actions or control doors.
+`GetEnemy` keeps a stable target and gives hostile players [priority](wanted.md#combat-continuation). The actor still checks other enemies for sightings.
 
-### Sieging a single-exit room
+| Situation | Decision |
+|---|---|
+| Last position known | `defense` advances to it. A squad forms a column without the usual 550-unit gap. Loss of sight ends cover. |
+| No position known | Stop. The actor cannot track movement through walls. |
+| An ally relays a sighting | Keep the original position and time. Neither a report nor an engine memory update restarts the 60 s search. |
+| The body changes | Keep the selected enemy, last sighting and recent attacker. |
 
-SERVER GOAP fighters of class `npc_metropolice` or `npc_combine_s` can choose `siege` for an enemy last seen
-within 30 s, at a doorway within 1000 units. Enemy memory stores the last visible position; the tactic does not
-aim at a continuously updated position through walls. It requires a loaded NavMesh, including when pedestrian
-routes use the custom provider. Removing the doorway connections must leave a roofed pocket containing the
-remembered position, with no alternate connection around the cut. Adjacent door leaves count as one exit;
-narrow walled NavMesh passages without door entities are also considered if door candidates do not prove a pocket.
-If the target vanished within 300 units of a doorway and the remembered side proves no pocket, the far side of that doorway is tried as the pocket. An actor already inside the pocket never joins; a member that enters it leaves the siege for `defense` without cancelling the others.
-Searches are bounded to 128 areas, 900 units and one floor (80-unit height tolerance); ladders, unknown geometry,
-missing navigation or an unproven pocket decline the tactic. The scenic indoor check alone does not prove one exit.
-Incomplete NavMeshes can omit real escapes such as windows or jumps.
+Police retain wanted players until pursuit ends. Always-visible targets have separate rules. A frightened actor uses a reported player position for up to 5 s, then rests if safe. After 20 s without contact, frightened non-police actors forget the player even during pursuit.
 
-One reservation controls the enemy/entrance. Up to five members of the initiating squad occupy separated
-positions outside it; other armed fighting teammates within 2000 units receive spaced waiting positions at
-least 650 units away (34-unit arrival tolerance). Existing squad membership is captured before the normal squad
-rebuild excludes siege participants. Without a current squad, the nearest eligible allies fill the five places.
-Only actors with a supported waiting animation join. Positioning has a 15 s limit; the 12 s silent wait starts
-after the front group is positioned and rear participants have withdrawn. Both NPC and NextBot bodies suppress
-ordinary shooting during the tactic; siege radio lines remain enabled. Followers can execute the state with an FSM brain;
-the initiating fighter requires GOAP.
+**Combat radius.** A living known enemy within 1,000 units protects a living fighter from ordinary population cleanup, recycling and NextBot recovery teleports. The server checks again before a delayed respawn. This fixed radius does not override death, administrative cleanup or disabling an actor type.
 
-An officer holding fire for negotiation cannot initiate or join a siege. Negotiation also excludes actors already in a siege, so the two systems cannot restore each other's weapon capabilities.
+### Who joins a fight? {#sharing}
 
-Narrow corridors fall back to separated positions along the passage instead of side positions. Members that
-cannot fit near the entrance try the rear positions; if a close eligible reinforcement cannot withdraw, the
-attempt ends rather than leaving an uncoordinated group crowding the active siege.
+- **Direct attack.** The first hit can add a non-allied attacker even mid-fight. Hooks can veto the reaction. `bgn_team_damage 1` allows health loss between allies without retaliation. A collision does not remove `residents` membership.
+- **Call for help.** Every `bgn_enemy_share_period` seconds (default 2, `0` disables), a fighter on foot tells allies within 1,000 who can see the fighter. A calm ally rolls `at_protect`. A busy ally only records the enemy. Only police accept reports while seated.
+- **Player reports.** A sighting circulates for at most 5 s. Civilians must see the player themselves to react to periodic reports. See [gang exceptions](gangs.md).
+- **Frightened ally.** On the same timer, a calm pedestrian must see both the frightened teammate and one of their enemies within 1,000. The scan only considers frightened actors within 2,500 of a living player.
 
-After waiting, closed rotating doors are kicked with 35% probability or opened normally. An unsupported kick
-falls back to a supported opening gesture, and vice versa; without either animation the doorway is unavailable.
-Combine models can use their gun strike to breach. Existing door-opening/locked-door settings and held-door
-reservations still apply. The operator steps outside the swing and retries opening once if necessary. Doors
-must have started opening before deployment, and the payload path must be clear. Their automatic return delay is temporarily suspended and restored on
-exit; a previously locked door is relocked after the attempt. Door entities are preserved.
+### Theft and police intervention {#theft}
 
-The single operator deploys **one** `npc_manhack` (`npc_metropolice`, requires `deploy`) or **one**
-`npc_grenade_frag` (`npc_combine_s`, requires `grenThrow`). The selected model is never replaced.
-Existing donor animation playback prevents native NPC animation events from creating duplicate weapons.
-The grenade uses a traced ballistic path, a 3.5 s fuse and a blast-clearance check for non-enemy actors/players.
-The manhack gets a checked entry direction and two seconds of native directed flight, then ordinary AI;
-it is hostile (`D_HT`) to every current enemy of the operator, friendly (`D_LI`) to the operator's team, neutral (`D_NU`) to everyone else, never becomes wanted, is skipped by the relationship and NextBot-hostility updaters that would override its relations, and removes itself after 30 s. Weapon damage is attributed to its operator.
-The operator opens the door and releases the weapon from the same spot: the throw starts while the leaf is still
-swinging (a retry window of 1.5 s covers a blocked path), and the operator then returns to its slot during the
-fuse. The operator is not part of the blast-clearance check. The group holds another 6 s after deployment. The whole attempt is limited to 50 s and shares a 60 s target
-cooldown. Damage to a participant, loss of an enemy/operator, leaving the pocket, interruption by arrest or
-another state, map cleanup or a navigation reload ends it and restores body control. Clients display the
-state/animations; they do not choose the tactic or spawn weapons.
+1. A thief runs after an attempt, even a staged one. In Sandbox the thief can hold one spare stolen weapon. A BGN NextBot only exposes its active weapon, so there is no spare to steal.
+2. An NPC victim who sees the attempt can react immediately. A completed theft has a 30% chance of being noticed. The victim can call police, shout or chase the thief.
+3. Only police intervene as bystanders. A free officer who sees the attempt or sees both the caller and the fleeing thief can pursue and arrest the thief.
 
-<a id="hostage-negotiation"></a>
+Loot stays with the thief through vehicle changes. A player or police hit can release it. A failed weapon drop keeps the slot occupied. DarkRP wallet theft applies to players, and a missing nMoney2 drop entity leaves the amount with the thief.
 
-### Hostage negotiation
+### Delay between skirmishes {#delay-between-skirmishes}
 
-`systems/sv_negotiation.lua` (SERVER). A frightened non-police actor within 100 units of a player target that stands
-in the officer's line of fire is a hostage. Every officer whose selected target meets this rule holds fire (engine NPCs lose `CAP_USE_WEAPONS`, NextBots skip
-`UpdateCombat`), the first one offers to surrender and warns 5 s before the 20 s deadline. A negotiating officer in
-`defense` keeps its distance: closer than 600 units it stops approaching (squad slots included), closer than 400 it backs off. The talks end quietly when
-the shield stays gone for 3 s; they fail on the deadline or when the player kills anyone. After a failure the officers shoot
-again and the player is not offered talks until he is arrested, drops a wanted level, dies or 120 s pass.
-Negotiation with NPC targets is a separate story scenario and is not implemented.
+The first `at_protect` response of `defense` can suppress new interventions against **another BGN attacker** within 2,500 units. `bgn_fight_cooldown` defaults to 60 s (`0` disables). Police, direct self-defense, players and external attackers are exempt. See [protection cooldown](gangs.md).
 
-### Extending
+### Squads {#squads}
+
+With `bgn_module_tactical_groups 1` (default), teammates in `defense` within 1,200 units regroup every second. Up to five follow the healthiest member’s target.
+
+- No one sees the target → column. Four or more healthy members with a visible target → wedge. Otherwise → line.
+- Members below 40% health stand behind. Inspect `actor.squad.slot` for position and `bgNPC.Squads.list` for active groups.
+
+### Weapons and accuracy {#accuracy}
+
+| Event | Result |
+|---|---|
+| Successful `getting_weapon_chance` roll | The actor starts armed. A frightened unarmed actor can seek a free weapon within 500 and fights with poor proficiency after pickup. |
+| NextBot fires | `weapon_skill` scales spread from poor to perfect by ×1.4, ×1, ×0.67, ×0.33 or ×0.2. The bot drops its held weapon on death. |
+| Actor fires at its current BGN enemy | Each volley has a 1% chance to aim at the center without spread. A hit on that enemy is lethal. Obstacles still intercept bullets. Players are exempt. |
+
+#### NextBot pistol cadence {#nextbot-pistol-cadence}
+
+The stock pistol fires 1–3 separate shots about 0.2 s apart, then rests 0.45–0.8 s. Each shot checks visibility and friendly fire. Reloading the 18-round magazine takes 1.8 s. A reload or change of weapon or target resets the burst.
+
+## How GOAP plans a fight {#goap-brain}
+
+Goal-oriented action planning (GOAP) starts in `defense` or `retreat`. A fleeing actor can borrow it solely to find a door. An unrelated state change ends the plan. The planner leaves an arrest or surrender alone.
+
+1. **Observe.** Sensors refresh facts every second and on events such as damage, a new enemy or a state change.
+2. **Pick a goal.** The team or a registered `goap_set` selects priorities. The planner looks for the highest-priority goal with a usable plan.
+3. **Plan.** A* finds a low-cost sequence of actions. Each action runs an existing FSM state.
+
+### Example plans {#plans}
+
+| Situation | Possible plan |
+|---|---|
+| Visible armed enemy | `take_cover → attack`. Find a hidden route point within 1,000, crouch for 3 s, then fight with `in_cover` for 10 s. |
+| Outnumbered police | `take_cover → call_backup → attack`. Without cover the officer can call in the open. |
+| Wanted actor | `hide` runs `retreat`. The actor can fight back within 190 units and retreat again below half health beyond 300. |
+| Gangster facing police | `surrender` can start `arrest_surrender` with [arrest mode](arrest.md) enabled and an eligible officer nearby. |
+
+**Two different health checks.** Below 50% health, `can_surrender` permits a surrender attempt (8% per attempt). The `low_health` fact used for other priorities requires less than 35%.
+
+**When do police call backup?** Within 2,000 units there must be at least two living enemies and more enemies than living officers, including the caller. Up to three free officers on foot within 4,000 can respond. Each officer can call once a minute. With wanted mode on, non-police enemies of the caller become wanted.
+
+### Extending the planner on the server {#extending}
+
+Start in `brain/goap/sv_goap_actions.lua`. These are internal extension points. To inspect the selected goal set after initialization, run this in a server script with an existing actor.
 
 ```lua
-bgNPC.GOAP.RegisterAction('duck', {
-	state = 'retreat',                      -- a registered state that performs the action
-	pre = { has_enemy = true, enemy_armed = true },
-	effects = { safe = true },
-	cost = function(ws) return 1 end,       -- number or function(world_state)
-	-- optional: always = true (no config weight needed), trait = true + chance = 0.3 (rolled once per actor),
-	-- prepare = function(actor) return true end (sets up before the state starts; false blocks the action)
-})
-bgNPC.GOAP.sensors.my_fact = function(actor, npc, enemy) return ... end
-bgNPC.GOAP.RegisterSet('my_set', { survive = function(ws) return 10 end })
+for _, actor in ipairs(bgNPC.Actors.GetAll()) do
+    print(actor:GetNPC(), bgNPC.GOAP.SetFor(actor))
+end
 ```
 
-## Squads
+The result shows which set would apply, even to an FSM actor. Use [the debug command](#inspect-plan) to check the active brain.
 
-`bgn_module_tactical_groups` (on by default). Every second actors in `defense` of one team within 1200 units
-form squads of up to 5. The healthiest leads, its selected combat enemy becomes the target of every member.
-Formations face the target: `column` when nobody sees it, `wedge` with 4+ healthy members, `line` otherwise.
-The healthiest stand in front, the wounded (< 40% health) form a rear rank. `defense` moves a member to
-`actor.squad.slot`; `bgNPC.Squads.list` holds the current squads.
+| Mechanism | Contract |
+|---|---|
+| `bgNPC.GOAP.sensors` | A sensor receives `actor, npc, enemy` and returns a boolean. Handle missing enemies. |
+| `bgNPC.GOAP.RegisterSet(name, priorities)` | Map goal names to priority functions of the world state. Built-in sets are `police`, `gangster` and `citizen`. |
+| `bgNPC.GOAP.RegisterAction(name, def)` | Supply `state`, `pre`, `effects` and `cost`. The state needs positive weight in `at_damage` or `at_protect` unless `always = true`. |
 
-## LOD
+A trait such as `call_police` is rolled once per actor. A failed action is blocked for 5 s independently of other actions. Cached plans and failed searches depend on the same ordered action instances.
 
-Actors far from players update less often (`bgn_lod_near_radius`); idle unarmed actors out of range sleep
-(`bgn_disable_logic_radius`). Hook: `BGN_ActorLODChanged(actor, lod)` (1 near, 2 far, 3 dormant).
+## Doors and police tactics {#tactics}
 
-Distant unseen unarmed actors on foot now alternate pauses and active windows instead of remaining frozen. SERVER settings (Performance and classic Optimization): `bgn_logic_pause` = 2 s (0 disables pauses), `bgn_logic_active` = 1 s (minimum 0.1), `bgn_logic_stagger` = 0.25 s per UID. During active windows both engine movement and the brain resume; brain interval is 0.2 s. Phase is `(time - UID * stagger) modulo (pause + active)`, stable across list reordering. Windows overlap and phases wrap in larger crowds; this spreads transitions, not exclusive execution. Close/in-view actors, armed actors and vehicle occupants retain continuous simulation. Damage/enemy events immediately wake an actor for at least one second. LOD 3 now means intermittent simulation, not permanent sleep. Existing distance thresholds are retained; with near radius 2500 and disable radius 500, off-view actors beyond 2500 enter this cycle. Timings are observed on actor scheduler passes, not exact real-time deadlines.
+### Door shelter and breaching {#door-shelter-and-breaching}
 
-Walk quota (SERVER, `systems/sv_walk_quota.lua`, Behavior page, AI section): `bgn_walk_quota` = 1 enables it (0 disables), `bgn_walk_limit` = -1 limits how many actors of the calm `walk` state may walk at once. `-1` measures 200 hull traces on navigation points once per navigation load: average below 0.02 ms means no limit (gm_construct ~0.003 ms), otherwise `floor(0.8 / average_ms)` clamped to 4..64. `0` disables the quota, N sets a fixed limit. Only the start of a new `walk` destination through `WalkToPos` is held back: a started walk can retarget and is never interrupted. Brain, senses and combat keep running; every other state (fear, defense, chase, dialogue, ...) and following an entity are not limited. Once per second free slots go to waiting actors, those seen by a player (60° cone, 5000 units, line of sight) first, then the longest waiting; a grant lasts 3 s. When the automatic limit applies, admins see it in the chat greeting (CLIENT, `ui/cl_version_checker.lua`, from the server value `bgn_walk_auto_limit` in `Global2`, -1 while measuring). On `gm_exper_10` NextBot bodies went from 31–39 to 47–53 FPS with 36 actors; HL2 NPC runs varied too much to compare.
+A non-police GOAP actor fighting or fleeing can seek shelter if health falls below 35%, an armed enemy threatens an unarmed actor, or enemies within 1,000 outnumber the actor and nearby armed allies combined.
 
-## Medics
+| Stage | What to expect |
+|---|---|
+| `hold_door` | Find an open, unlocked, unclaimed rotating door within 400. Approach from the safe side (10 s), close and brace (4 s), hold up to 12 s. Retry after 20 s. |
+| `breach_door` | Police within 800 can break the holder’s temporary lock. Map locks remain protected. Opening speed returns to normal after 0.4 s. |
+| `knocked_down` | The original body stays hidden and registered. Shots at the temporary ragdoll reach the actor. The breach itself deals no damage. |
+| Recovery | After 3 s the actor looks for standing room within 96 and retries if blocked. Removing the ragdoll also removes the hidden actor. |
 
-Actor type `medic` (`config/actors/sh_medic.lua`, limit 4: two pairs) is never spawned by the regular spawner. Every actor
-death outside a vehicle is a call (`bgNPC.Medics.calls`, kept 90 s). A free medic takes it, otherwise one is
-spawned near the body, with an ambulance when Decent Vehicle is on and the config has `vehicles`. The ambulance
-drives to the body like a police car on a chase, the medic gets out, kneels over the body for 6 s with voice
-lines and medkit sounds (state `medic_revive`), the actor comes back (same type, model and skin; its ragdoll is
-removed) and the medic returns to the car. A call closes when the body is gone (a client reports its ragdoll
-faded or was cleaned up, or the server ragdoll was removed) or after 90 s; the medic then walks back to its car
-and drives on with the siren off. The last 300 units to the body the medic walks straight, off the nav points.
-Some deaths cannot be saved: explosions, vehicle hits and overkill damage always, any other death with the chance
-`bgn_medic_hopeless_chance` (25 %; Behavior > Medics). For those the medic still comes and kneels over the body, but
-instead of reviving says `medic_cannot_save` and leaves (`call.verdict`); only then does an officer take the body.
-Medics only take as enemies those who hurt them. Nobody comes for an actor killed by the police (team `police`), nor for one whose death no living ally of the victim saw, nor for an enemy of the residents or one whose team is fighting them.
+Only upright, unparented `prop_door_rotating` and `func_door_rotating` doors qualify. The model needs a `doorbracer_*` sequence. Obstructions can cancel the attempt. Losing the enemy or letting them reach the same side releases the lock.
 
-When a medic is killed, medic spawns and responses are blocked around the death position. Existing calls
-in that area pause: their responders stop heading to the body and return to their ambulance when possible.
-`bgn_medic_danger_time` defaults to 60 seconds (`0` disables the restriction), and
-`bgn_medic_danger_radius` defaults to 1500 units; both are in the behavior settings under Medics.
-The area reopens when the timer expires **or** the killer dies (player, NPC or NextBot actor).
-Areas belonging to other killers remain blocked. Pending calls can resume while their original 90-second
-lifetime remains; the restriction does not extend that lifetime.
-Hook: `BGN_ActorRevived(actor, call)`.
+### Sieging a single-exit room {#sieging-a-single-exit-room}
 
-- **Pairs:** a medic spawned for a call brings a partner when the limit allows (`medic_partner` on both). It rides
-  in the same ambulance (seats: 2), gets out with the medic, kneels beside the body (`call.partner`) and gets
-  back in with it; a partner within 400 units of the car is pulled in when the medic takes the wheel.
-- **Ambulances:** no new one when a player near the call (3000 units) already has an ambulance around; an empty
-  ambulance there is taken instead.
-- **Attacked:** by a player, the medic reviving keeps reviving (a life first) and its partner fights with fists
-  (state `brawl`); a medic not reviving fights itself. Below 30 % health a medic leaves the call (the partner
-  takes it over) and runs, by its car when one is near (`go_to_police_car`, then `fear`). Attacked by an actor,
-  it runs as before.
+**Requires a loaded NavMesh even with custom pedestrian routes.** A GOAP fighter of class `npc_metropolice` or `npc_combine_s` initiates the siege. FSM allies can follow. Officers negotiating with a player cannot participate.
 
-## Gangs
+1. **Locate.** Use a sighting at most 30 s old and an entrance within 1,000. Cutting the entrance must isolate a roofed area. Adjacent leaves count as one entrance. A narrow walled passage can also qualify.
+2. **Verify.** Search at most 128 areas within 900 on one floor (80 vertical tolerance). If the target vanished within 300 of a door, try the far side too. An incomplete mesh can miss real exits.
+3. **Position.** Up to five take the front. Other armed allies within 2,000 withdraw at least 650. They have 15 s to get into position before a 12 s wait without normal shooting.
+4. **Open the entrance.** The operator opens the door or tries a kick (35%). Door settings and reservations still apply. Deployment requires a clear path and a supported animation. Blocked paths allow 1.5 s for retries.
 
-Two street gangs replace the plain `gangster` actor (kept disabled as their config base): **Black Raven**
-(`gangster_crows`, team `gang_crows`) and **Red Wolf** (`gangster_wolves`, team `gang_wolves`)
-(`config/actors/sh_gangs.lua`). Both keep the team `bandits` (police reactions, carjacking). A member is light
-(35 % are heavy, `heavy_chance`): light members wear HL2 citizen clothes and carry a pistol, heavy ones wear rebel gear
-and carry an SMG or a rifle (`systems/npcs/sv_gang_models.lua`). The clothes sheet of the model is replaced by the
-gang's recolor with `SetSubMaterial` (`materials/background_npcs/gangs/<gang>/<class>_<sex>`); the class is read from
-the model, so it survives revival and leaving a car. The recolors are made from the game's own textures by
-`tools/make_gang_skins.py` (needs `vpk`, `srctools`, `pillow`, `numpy`); the game files are not shipped.
+| Operator | One deployment per attempt |
+|---|---|
+| `npc_metropolice`, `deploy` | `npc_manhack` flies inward for 2 s, then uses its AI. It attacks the operator’s enemies, spares allies and disappears after 30 s. |
+| `npc_combine_s`, `grenThrow` | `npc_grenade_frag` has a 3.5 s fuse. The safety check covers non-enemy actors and players except the operator. |
 
-**Gang support and walking.** Members walk in packs of up to three; all visible same-gang allies receive a threat without a chance roll or roster cap, including late arrivals. Combat support is independent of walking packs. See [gangs](gangs.md) for visibility, sharing interval and war rules.
+The group holds for another 6 s. The attempt lasts at most 50 s, with a shared 60 s cooldown per target. Damage to a participant, loss of the operator or target, arrest, map cleanup or navigation reload can end it early. The server restores door settings and body control.
 
-Orphan bodies: `Actor:RemoveActor` leaves the entity to the engine, right for a death only. Every 2 s an NPC or
-NextBot that is an actor body (`BGN_ACTOR_OBJECT`, or `bgn_npc_class` from the spawner) without a live registered
-actor is removed after 3 seconds, even with `bgn_enable 0` (`spawner/sv_actor_remover.lua`, with `developer 1` the
-console names its class, health, type and last state). Health is not checked: an NPC killed while the LOD had its
-think turned off, or frozen by the animator, never finishes dying and stands with 0 health, frozen, without a label;
-the old check (alive bodies only) left those on the map for good. An actor removed in its first tick is no longer
-registered afterwards (it kept a slot of the type limit). A medic marked `eternal` for a call is released together
-with the call, so it no longer escapes the limit and the remover.
+### Hostage negotiation {#hostage-negotiation}
 
-Calling the police is skipped when the target is already wanted, or at least one living officer has it as an enemy or a target
-(`bgNPC.PoliceKnows`, `calling_police` state and the GOAP `police_called` sensor).
+Officers hold fire when a frightened non-police actor stands in their line of fire within 100 units of their player target. The first officer offers surrender.
 
-## Delay between skirmishes
+- **During talks** — officers stop approaching within 600 and back away within 400. A warning comes 5 s before the 20 s deadline.
+- **Release** — 3 s without a shield ends talks peacefully.
+- **Failure** — a kill by the player or timeout resumes fire. Talks can resume after arrest, a wanted level drop, death or 120 s.
 
-`bgn_fight_cooldown` (Behavior > AI, 0-120 s, default 60, `0` = off, the old behavior). With a delay, the first `defense`
-reaction of the `at_protect` table (actors protecting their own) opens a window of that many seconds around the
-place (2500 units). While it lasts, protecting against **another** attacker in that area is ignored: the actor takes
-the `ignore` reaction and a call for help, enemy sharing or a witnessed hit adds no enemy to it. The police are never
-delayed, also an officer driving past in a car. Actors joining the skirmish that
-opened the window (same attacker), fights already going, places outside the area and the time after the window are
-not affected. A player, or an NPC / NextBot of another mod that is not one of our actors, as the attacker is never blocked (`systems/sv_fight_cooldown.lua`).
+## Why actors pause {#lod}
 
-## Police at a body
+Under **Performance → Server**, check distance first, then the walk quota. The server reports level of detail changes through `BGN_ActorLODChanged(actor, lod)`.
 
-Every actor death outside a vehicle also leaves a body for 60 s (`brain/fsm/states/sv_police_inspect_body.lua`).
-The nearest officer within 2000 units who walks or idles without enemies takes it (state `police_inspect_body`):
-runs to the body when it is farther than 600 units (walks when closer), says `police_body_arrive`, crouches over it, reports it on the radio (`police_body_report`) and writes it down
-(`police_body_notes`), 5 s each, then goes on patrolling. Bodies from a shoot-out are taken once the officers
-calm down; an enemy that appears during the inspection ends it at once and the officer reacts as to an attack. Bodies within 150 units are one scene with one officer. A body revived by a medic is dropped. A body a medic is on the way to waits until the medic has revived it or declared it hopeless.
-
-## Onlookers
-
-Every actor death outside a vehicle is also an incident for 45 s (`brain/fsm/states/sv_watch_incident.lua`).
-From 5 s after it, calm civilians walking or idling within 1500 units come one by one (35% per 2 s check, up to 4):
-they stand 150-280 units from the spot on their side, stare (`LineIdle*`), half of them say a `watch_incident` line,
-and go on after 12-25 s. A gunshot scares them like any calm actor; two of them may start a conversation.
-When the medics revive the actor (`BGN_ActorRevived`), the incident ends: no new onlookers come and those already there go on.
-
-## Bodies
-
-`systems/sv_corpses.lua`, `systems/cl_corpses.lua`. Settings window: **Behavior > Bodies**.
-
-| Cvar (server) | Default | Meaning |
+| Level | Brain interval | Movement interval |
 |---|---|---|
-| `bgn_corpse_cleanup` | `0` | the bodies of dead actors (NPC and NextBot) fade out (off by default) |
-| `bgn_corpse_cleanup_time` | `60` | seconds after the death |
+| 1 — nearby or in view | 0.2 s | 0.1 s |
+| 2 — distant and unseen | 1 s | 0.25 s |
+| 3 — intermittent | 0.2 s while active | 0.25 s while active |
 
-A body a medic is assigned to, or an officer is inspecting, waits until they are done (both end on their own:
-the call after 90 s, the inspection after its give-up time). Server ragdolls fade on the server, client ragdolls
-on every client. [npc_battle_cleanup](https://steamcommunity.com/sharedfiles/filedetails/?id=2120936972) would
-remove a body in seconds, before a medic or an officer gets to it, so the actors' bodies are left to this
-setting: server ragdolls get its `doNotRemove` flag, its client-side corpse cleanup skips them.
-With `bgn_corpse_cleanup 0` (the default) the flag is not set and npc_battle_cleanup, if installed, removes the bodies as usual; without it they stay until the engine's own ragdoll limits remove them.
+### Distance and pauses {#pauses}
 
-## Cars
+Distant unseen unarmed pedestrians can pause. Nearby actors, visible actors, armed actors and occupants keep running. Damage or a new enemy wakes an actor for at least one second.
 
-Police dismount when a living enemy (or their current arrest target) is within 800 units or their vehicle has at most 20% health remaining. They stay seated while that enemy is driving away: the dismount waits until the enemy's car has stood still for about 6 seconds or the enemy gets out.
+| Setting | Default | Effect |
+|---|---|---|
+| `bgn_lod_near_radius` | 2500 | Near updates take priority inside this radius. |
+| `bgn_disable_logic_radius` | 500 | Distance threshold for pauses after the near check. |
+| `bgn_logic_pause` | 2 s | Set `0` to disable pauses. |
+| `bgn_logic_active` | 1 s | Active time per cycle, minimum 0.1 s. |
+| `bgn_logic_stagger` | 0.25 s | Offset per actor ID. Active periods can overlap. |
 
-A police car chasing a wanted player that falls more than 2800 units behind and is out of every player's view is not culled: its crew steps out and the car is rebuilt (a fresh car, the same actors and enemies) on a hidden road point 600-2200 units from the player, at most once per 8 seconds per player and only while fewer than `1 + wanted level` chasing cars are close. See `spawner/sv_police_pursuit.lua`. Spawn points also keep clear of the road ahead of a moving player.
-Simfphys health uses `GetCurHealth()` and `GetMaxHealth()`; vehicles without a positive maximum health do
-not trigger the damage condition. Neutral players do not trigger dismounts. Hits use the normal actor damage reactions, so a real attack can create an enemy and make police dismount. Direct vehicle removal removes its crew; forced ejection still requires a safe exit.
+### Walk quota {#walk-quota}
 
-Actors and Decent Vehicle cars; the state `go_to_police_car` (no longer police only) runs to the car and gets in.
+`bgn_walk_quota 1` (default) limits **new destinations** for calm actors using `WalkToPos` in `walk`. Existing walks, following an entity, combat and senses continue. Set `bgn_walk_quota 0` to disable the quota.
 
-- **Back to the car** (`modules/dv/sv_return_to_vehicle.lua`, every 2 s): an actor within 1000 units of an allowed car returns when no enemy is within 1500 units. Neutral living players also delay civilians, but not police. Former crew may take free passenger seats after their driver returns. Police do not reboard critically damaged cars.
-- **The enemy drives off** (`sv_defense.lua`, every 2 s, 30 %): a player in a vehicle or an actor in a car; checked
-  before the squad move, so squad members go too.
-- **Confiscation and carjacking** (`data.seize`): when no car of its own is near, the police take a car of another
-  group ("police_seize") and bandits carjack one ("gangster_carjack"): whoever sits inside is thrown out
-  (`VEHICLE:Eject`, scared unless it is a teammate) and the car joins the actor's group (`VEHICLE:SetGroup`: the
-  police get the chase AI). Bandits on the run (`retreat`, `fear`, `run_from_danger`) within 700 units of such a
-  car take it too (35 % per check) and keep running in it.
+| `bgn_walk_limit` | Result |
+|---|---|
+| `-1` (default) | Measure up to 200 hull traces per navigation load. Below 0.02 ms on average there is no limit. Otherwise use `floor(0.8 / average_ms)` bounded to 4–64. |
+| `0` | Unlimited. |
+| Positive integer | Fixed number of simultaneous walks. |
 
-NextBots and cars (`systems/sv_nextbot_vehicle_hits.lua`): a NextBot has no physics object, so the engine deals it
-no crush damage. Every 0.1 s each moving car (players', Decent Vehicle ones) faster than 150 u/s hurts NextBots in
-its box and just ahead ((speed - 75) x 0.25, the driver is the attacker) and throws them. A NextBot whose enemy
-sits in a car shoots the car (the enemy is the car then, which has no health of its own).
+Once a second the server grants free slots for 3 s. Actors visible to a player within 5,000 units and within 60° of the viewing direction go first, then the longest waiting. Admins see an applied automatic limit in the chat greeting.
 
-Which car: `VEHICLE:CanBoard`: an empty one the actor left, or of its group (`police`, `bandits`, `medics`, ...),
-never someone else's `residents` car (police and medics are residents too, citizens keep to their own).
-Former crew may also rejoin an occupied car if a passenger seat is free. A police vehicle keeps its police designation even after a group change; only police actors may drive or ride in it. Players can still take an empty police car.
-`VEHICLE:CanSeize`: a car of another group, empty or driven by an actor (never a player), not driven by a
-teammate. Only the police and bandits seize.
+## Body changes and animations {#body-lifecycle}
 
-Boarding removes the physical NPC/NextBot and binds the same logical actor to a DV anim entity; exiting recreates its original body and equipment. Exit placement prefers the closest model exit or the side and row of its own seat, checking full body clearance and overlap even with non-colliding actors. If all positions are blocked, it stays aboard. Seated hits retain the attacker and notify nearby witnesses through the normal damage hooks. Witness traces exclude their own chassis/seat and recognize another occupant's chassis; walls still block sight.
+### Donor animations {#donor-animations}
 
-BGN traffic can plan bounded forward/reverse maneuvers around blockers and, after repeated failures, try another accessible road segment. Red lights, scheduled stops and taxi waits suppress recovery. Cars honk briefly only at an entity blocking their forward sensor. These changes apply to BGN-created vehicles; DV remains required. See [traffic checks and limitations](testing.md#dv-traffic-developer-checks).
+`bgNPC.Animator` uses an invisible server model for gestures. Clients attach visual copies of the character and weapon to its bones. Skeletons must match. Static sequences play directly on the body.
 
+- **Start.** `Animator.Play` normally needs a viewer in the potentially visible set (PVS). Sieges use `settings.require_pvs = false` to proceed behind closed doors.
+- **Late arrival.** Every 0.25 s the server checks for new viewers. They see the remaining time. Appearance is copied at playback start. Loops continue until stopped.
+- **Stop.** The animator releases its frozen NPC schedule only if still current and no static animation controls the body.
 
-## Related systems
+### Chairs {#chairs}
 
-[Gangs](gangs.md) walk in packs of three and support visible allies; direct self-defense remains. [Medics and bodies](medics.md) own calls/verdicts/cleanup. [Wanted](wanted.md) and [arrest](arrest.md) own pursuit/surrender. Stuck NextBots choose nearby free navigation space excluding vehicles; custom-chair placement uses seat height.
+In `sit_to_chair` the route brings the actor within 300, the body finishes the approach and seating starts within 60. Custom seats use `sit_to_chair_2` and are reserved before approach.
 
-## Police weapon choice and witnessed harm
+Only the middle pose loops. Leaving releases the actor’s own reservation and restores motion and collision on the original objects. Replacement bodies keep their own settings.
 
-See [police weapon choice and harm memory](arrest.md#police-weapon-choice-and-witnessed-harm).
+### Cars {#cars}
 
-## NextBot pistol cadence
+[Decent Vehicle](vehicles.md) replaces the physical body with a seated entity. The actor keeps its identity. Exiting recreates the body and equipment. If no full-body exit is clear, the actor stays aboard.
 
-The stock pistol now fires groups of 1–3 individual shots, approximately 0.2 s apart, followed by a 0.45–0.8 s rest. These are separate, visibility/friendly-fire-checked shots, not multiple bullets in one attack. The 18-round magazine keeps the 1.8 s reload pause. Burst state resets on weapon/target changes and reload; other weapon profiles and scripted-weapon fallback remain unchanged. Combat checks quantize the intended intervals to engine ticks.
+| Situation | Decision |
+|---|---|
+| Return to a car | Every 2 s, check eligible cars within 1,000. Enemies within 1,500 delay return. Neutral players can delay civilians. Former crew may take free passenger seats. |
+| Seizure | Police and bandits can seize another group’s car. A player or teammate at the wheel prevents seizure. |
+| Police dismount | A live enemy or arrest target within 800 or car health at 20% or less can trigger an exit. A fleeing driver can delay it until leaving or stopping for about 6 s. |
+| Pursuit falls behind | Beyond 2,800 and unseen by all players, a pursuing car can be rebuilt on a hidden road 600–2,200 from the wanted player. The crew retains its enemies. |
 
-`python tools/test_police_force.py` checks witnessed distinct counts, thresholds, memory/reset/rebind, vehicle damage and pistol cadence. Live single-player checks compare native HL2 and NextBot shots and inspect arrest weapon retention; multiplayer and third-party weapon bases require separate verification.
+**Pursuit limits.** A replacement requires fewer than `1 + wanted level` nearby pursuing cars and can happen once every 8 s per player. See `spawner/sv_police_pursuit.lua`.
 
-Movement updates run every 0.1 s for near actors and every 0.25 s for far or dormant ones (the node arrival radius is 150 units).
+**NextBot collisions.** Cars moving faster than 150 units/s can hit and throw bots. The server checks the chassis and the space just ahead every 0.1 s. When an enemy rides in a car, the bot aims at the vehicle.
+
+A NextBot killed by a vehicle gives a short Half-Life 2 death cry. Its ragdoll plays a body impact at the first hard contact during the fall.
+
+### Death and removal {#death}
+
+`BGN_OnKilledActor` runs before seat release and enemy list cleanup. A seated actor can already return `false` from `IsAlive()`. For NPC bases without `OnNPCKilled`, the fallback needs a valid attacker, removal within one second of the hit and a dying body or zero health.
+
+Arrest, fading, explicit removal and map cleanup skip this fallback. A body left without a registered actor can be removed after 3 s even with `bgn_enable 0`.
+
+### Police at a body {#police-at-a-body}
+
+For a death outside a vehicle, nearby bodies within 150 units form one scene. An idle or walking officer without enemies within 2,000 can inspect it. The officer waits for a responding medic’s verdict. A new enemy interrupts inspection. Revival closes the case.
+
+### Onlookers {#onlookers}
+
+A death outside a car attracts attention for 45 s. After 5 s, up to four calm civilians within 1,500 can gather. They watch for 12–25 s. A shot can scare them away. `BGN_ActorRevived` ends the gathering.
+
+## Related systems {#related-systems}
+
+<a id="medics"></a>
+<a id="bodies_1"></a>
+
+- [Medics and bodies](medics.md) — who can be saved, dispatch deadlines, danger zones, cleanup and optional Artagdoll integration.
+
+<a id="gangs"></a>
+
+- [Gangs](gangs.md) — group movement, help from allies and membership.
+
+<a id="police-weapon-choice-and-witnessed-harm"></a>
+
+- [Police weapon choice and witnessed harm](arrest.md#police-weapon-choice-and-witnessed-harm) — how officers choose a weapon and remember victims.
+- [Testing and diagnostics](testing.md) — `bgn_selftest` includes `tests/sv_lethal_weapons.lua` and `tests/sv_threat_search.lua`.

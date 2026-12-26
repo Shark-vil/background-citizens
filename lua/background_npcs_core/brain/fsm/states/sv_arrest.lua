@@ -28,10 +28,12 @@ hook.Add('BGN_PreCallForHelp', 'BGN_PlayerArrest', function(actor, enemy)
   return ArrestModule:GetTarget(enemy).arrested
 end)
 
-hook.Add('BGN_ConfirmedDamage', 'BGN_PlayerArrest', function(attacker, target)
+hook.Add('BGN_ConfirmedDamage', 'BGN_PlayerArrest', function(attacker, target, _, fallen)
   if not GetConVar('bgn_arrest_mode'):GetBool() then return end
   if attacker.bgn_traffic_hit and bgNPC.Combat.IsOrdinaryDriver(attacker) then return end
   if WantedModule:HasWanted(attacker) then return end
+  -- A helped patrol has already recognized the kill. Other factions still get the damage event.
+  if target.BGN_ACTOR_OBJECT and target.BGN_ACTOR_OBJECT.assisted_law then return end
   local TargetActor = bgNPC.Actors.Get(target)
   local AttackerActor = bgNPC.Actors.Get(attacker)
   -- players and actors (NextBot actors too, not IsNPC): a gangster in a shoot-out may give up
@@ -49,7 +51,13 @@ hook.Add('BGN_ConfirmedDamage', 'BGN_PlayerArrest', function(attacker, target)
     end
 
     if PoliceActor:GetNPC() ~= target and not bgNPC.Combat.CanWitness(PoliceActor, attacker) then return end
-    local enemy = bgNPC.Combat.ResolveEnemy(PoliceActor, target, attacker)
+    local enemy
+    if fallen then
+      if PoliceActor:HasTeam(attacker) then return end
+      enemy = attacker
+    else
+      enemy = bgNPC.Combat.ResolveEnemy(PoliceActor, target, attacker)
+    end
     if not IsValid(enemy) then return end
     if not enemy:IsPlayer() and not bgNPC.Actors.Get(enemy) then
       PoliceActor:AddEnemy(enemy)
@@ -173,7 +181,7 @@ bgNPC.States.Register('arrest', 'guarded', {
         SetHold(ArrestComponent, actor, true)
         if not was_detention then
           actor:Voice('police_arrest_warning', bgNPC.cfg.arrest['warning_sound'])
-          if target:IsPlayer() then target:ChatPrint(bgNPC.cfg.arrest['warning_text']) end
+          if target:IsPlayer() then target:ChatPrint(bgNPC.cfg.arrest.GetText(target, 'warning_text')) end
         end
       else
         SetHold(ArrestComponent, actor, false)
@@ -182,7 +190,7 @@ bgNPC.States.Register('arrest', 'guarded', {
 
       if not ArrestComponent.detention and ArrestComponent.notify_order_time < CurTime() then
         ArrestComponent.notify_order_time = CurTime() + 3
-        if target:IsPlayer() then target:ChatPrint(bgNPC.cfg.arrest['order_text']) end
+        if target:IsPlayer() then target:ChatPrint(bgNPC.cfg.arrest.GetText(target, 'order_text')) end
         actor:Voice('police_arrest_order', bgNPC.cfg.arrest['order_sound'])
       elseif ArrestComponent.detention then
         local time = ArrestComponent.arrest_time - CurTime()
@@ -205,7 +213,7 @@ bgNPC.States.Register('arrest', 'guarded', {
               end
 
               local weapon = target:GetActiveWeapon()
-              if IsValid(weapon) then weapon:Remove() end
+              if IsValid(weapon) and (not TargetActor or not TargetActor.persistent_weapon) then weapon:Remove() end
               if TargetActor and TargetActor:IsValidSequence('arrestcurious') then
                 TargetActor:PlayStaticSequence('arrestcurious', false, nil, function()
                   -- one-shot: a loop restarted it mid-pose
@@ -234,13 +242,13 @@ bgNPC.States.Register('arrest', 'guarded', {
           end
         else
           if target:IsPlayer() and ArrestComponent.notify_arrest_time < CurTime() then
-            target:ChatPrint(string.Replace(bgNPC.cfg.arrest['arrest_notify'], '%time%', math.floor(time)))
+            target:ChatPrint(string.Replace(bgNPC.cfg.arrest.GetText(target, 'arrest_notify'), '%time%', math.floor(time)))
             ArrestComponent.notify_arrest_time = CurTime() + 1
           end
         end
       end
 
-      if primary and not data.arrested and npc:IsNPC() then
+      if primary and not data.arrested and npc:IsNPC() and actor:HasActiveWeapon() then
         local ang = (target:GetPos() - npc:GetPos()):Angle()
         npc:SetAngles(Angle(0, ang.y, 0))
         local selected = npc:GetActiveWeapon()
@@ -261,7 +269,8 @@ bgNPC.States.Register('arrest', 'guarded', {
     if ArrestComponent then
       SetHold(ArrestComponent, actor, false)
       if ArrestComponent.officers then ArrestComponent.officers[actor] = nil end
-      if ArrestComponent.policeActor == actor and ArrestComponent.arrested and not actor.arrest_release then
+      -- The compliance timer hands an interrupted second chance to another nearby officer.
+      if ArrestComponent.policeActor == actor and ArrestComponent.arrested and not actor.arrest_release and not ArrestComponent.surrender then
         ArrestModule:RemoveTarget(actor:GetFirstTarget())
       end
     end

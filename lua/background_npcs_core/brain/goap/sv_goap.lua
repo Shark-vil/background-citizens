@@ -133,13 +133,23 @@ local function ActionsKey(actions)
   return table.concat(names, ',')
 end
 
+-- Action names can be reused by new definitions. Even a failed plan belongs
+-- to the exact actions considered, including the ones omitted from the plan.
+local function SameActions(previous, actions)
+  if #previous ~= #actions then return false end
+  for i = 1, #actions do
+    if previous[i] ~= actions[i] then return false end
+  end
+  return true
+end
+
 -- @return table|nil list of actions
 function GOAP.Plan(ws, goal, actions, actions_key)
   if goal:IsSatisfied(ws) then return {} end
   actions_key = actions_key or ActionsKey(actions)
   local key = ws .. ':' .. goal.mask .. ':' .. goal.value .. ':' .. actions_key
   local cached = cache[key]
-  if cached ~= nil then return cached or nil end
+  if cached and SameActions(cached.actions, actions) then return cached.plan end
   local via = {}
   local path = bgNPC.AStar.Search({
     start = ws,
@@ -165,9 +175,11 @@ function GOAP.Plan(ws, goal, actions, actions_key)
     end
   end
 
-  if cache_size >= CACHE_LIMIT then cache, cache_size = {}, 0 end
-  cache[key] = plan or false
-  cache_size = cache_size + 1
+  if not cached then
+    if cache_size >= CACHE_LIMIT then cache, cache_size = {}, 0 end
+    cache_size = cache_size + 1
+  end
+  cache[key] = {actions = bgNPC.Table.Append({}, actions), plan = plan}
   return plan
 end
 

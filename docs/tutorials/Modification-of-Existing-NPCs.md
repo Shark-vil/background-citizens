@@ -17,7 +17,7 @@ citizen.models = { 'models/Humans/Group01/male_07.mdl' }
 citizen.at_random = { walk = 80, idle = 20 }
 ```
 
-Do not use `SetActor` for a partial edit: it replaces the complete configuration. Reload the map to check changes. Built-in configs live in `lua/background_npcs_core/config/actors/`, for example `sh_citizen.lua`.
+Do not use `SetActor` for a partial edit: it replaces the complete configuration. Reload the map and spawn a fresh citizen using the [Sandbox steps](../getting-started.md#spawn-one-actor-yourself). Remove the custom file and reload to restore the built-in definition. Built-in configs live in `lua/background_npcs_core/config/actors/`, for example `sh_citizen.lua`.
 
 ## Carried items
 
@@ -35,13 +35,13 @@ bgNPC.cfg.actors.citizen.carry_items = {
 
 Types with this table expose **Spawn with carried items** in both actor settings menus
 (`bgn_carry_items_<type>`, server-owned, default `1`). The switch affects ordinary new actors. Both ghost modes and actors materialized from server ghosts always have empty hands.
-NextBots require idle/walk sequences for food and newspapers; a briefcase only requires the right-hand bone. `newspaper` uses the two-handed parcel pose
-with the parcel hidden and the stock HL2 newspaper fitted between both hands. No models/assets are replaced. The newspaper's lower edge follows the fingertips, its text is upright, and the top leans 15 degrees away from the face. The native briefcase hangs upright from the right index-finger grip, including during ordinary NPC walking.
-Ordinary HL2 NPCs support only `suitcase`: a CLIENT-only `briefcase001a` follows the right-hand bone, without
-giving the NPC a carry weapon or overriding its movement/activity. Other item kinds are excluded before selection.
-A parcel/newspaper is stowed for occupied-hand actions or a NextBot's run and can return afterwards. On either body, the CLIENT-only briefcase stays attached through calm actions and running, without a carry weapon or luggage sequence requirement. It is removed on danger, guarded, assault or retreat states, death or actor removal, and never becomes a dropped object. Real actors' client-only props use existing PVS actor snapshots and hide with the parent.
 
-Admins can use **Background NPCs → Carried item debugger** (`bgn_carry_debug`): select briefcase, food parcel or newspaper, then left-click a living unarmed actor on foot in a calm state. This bypasses carry spawn chance and its checkbox; body/model support still applies. Right-click removes the item. Issuing an item starts walking and suppresses subsequent automatic item selection.
+| Item | Supported bodies | What to expect |
+| --- | --- | --- |
+| `suitcase` | NPC and NextBot with the right-hand bone | Client prop attached to the hand. It disappears during danger or on death and never drops as a physical item. |
+| `ration`, `newspaper` | NextBot with the required idle and walk animations | Stowed when a state needs free hands or the actor runs. Both hands support the newspaper. |
+
+Admins can use **Background NPCs Debug → Carried item debugger** (`bgn_carry_debug`): select briefcase, food parcel or newspaper, then left-click a living unarmed actor on foot in a calm state. This bypasses carry spawn chance and its checkbox; body/model support still applies. Right-click removes the item. Issuing an item starts walking and suppresses subsequent automatic item selection.
 
 Carry equipment is excluded from `actor:GetActiveWeapon()` / `HasActiveWeapon()` and threat checks; it does
 not replace the actor's intended combat weapon. The native entity may still expose its carry weapon.

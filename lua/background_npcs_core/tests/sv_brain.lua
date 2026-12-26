@@ -40,6 +40,36 @@ bgNPC.Test.Add('goap.planner', function(check)
   check(GOAP.Plan(0, win, {attack}) == nil, 'impossible goal is cached')
 end)
 
+bgNPC.Test.Add('goap.replaced_actions', function(check)
+  local goal = Goal('test_win', {want = {test_win = true}})
+  local win = Action('test_move', {effects = {test_win = true}})
+  local lose = Action('test_move', {effects = {test_win = false}})
+  local actions = {lose}
+  check(GOAP.Plan(0, goal, actions) == nil, 'the original action cannot win')
+  actions[1] = win
+  local plan = GOAP.Plan(0, goal, actions)
+  check(plan and plan[1] == win, 'a replacement invalidates a cached failure')
+  plan = GOAP.Plan(0, goal, actions, 'test_key')
+  check(plan and plan[1] == win, 'the replacement can win with a precomputed key')
+  actions[1] = lose
+  check(GOAP.Plan(0, goal, actions, 'test_key') == nil, 'a cached plan cannot use a removed action')
+end)
+
+bgNPC.Test.Add('goap.reaction_weights', function(check)
+  local function Allowed(data)
+    local allowed = {}
+    for _, action in ipairs(GOAP.ActionsFor({data = data})) do
+      allowed[action.name] = true
+    end
+    return allowed
+  end
+
+  local protect = Allowed({at_protect = {defense = 1}})
+  check(protect.attack and not protect.flee, 'protect reactions work without a damage table')
+  local mixed = Allowed({at_damage = {defense = 'off', fear = 0}, at_protect = {defense = -1, fear = 0.5}})
+  check(mixed.flee and not mixed.attack, 'only positive numeric weights enable reactions')
+end)
+
 bgNPC.Test.Add('goap.sets', function(check)
   local actions = {GOAP.actions.attack, GOAP.actions.call_police, GOAP.actions.flee}
   local ws = bit.bor(F('has_enemy'), F('armed'))

@@ -89,6 +89,7 @@ local function NavigationWorld()
     walkUpdatePathDelay = 0,
     waitUpdateMovementDelay = 0,
     GetPos = function() return world.pos end,
+    GetState = function() return world.state end,
     InVehicle = function() return false end,
     GetVehicleAI = function() return NULL end,
     IsAlive = function() return true end,
@@ -147,23 +148,96 @@ bgNPC.Test.Add('navigation: NPC pursuit checks BGN connectivity before nodegraph
   check(not world.command and not actor.walkProvider, 'removed targets cancel the old movement')
 end)
 
-bgNPC.Test.Add('navigation: NextBot follows graph segments without computing a NavMesh path', function(check)
+bgNPC.Test.Add('navigation: repeated NPC orders respect the graph search interval', function(check)
+  local world, nav, _, actor = NavigationWorld()
+  world.mode = 'custom'
+  nav.Load()
+  world.unlink_walk()
+  -- Both endpoints must have walk links, otherwise the provider rejects the goal before A*.
+  local island = world.graph:AddNode(world.goal + Vector(100, 0, 0))
+  world.graph:Link(world.graph:FindNearest(world.goal, 1), island, 'walk')
+  local searches = 0
+  local find = world.graph.FindPath
+  function world.graph:FindPath(...)
+    searches = searches + 1
+    return find(self, ...)
+  end
+
+  for i = 0, 209 do
+    world.now = i / 10
+    actor:WalkToTarget(world.target)
+    actor:UpdateMovement()
+  end
+  check(searches == 3 and #actor.walkPath == 0, 'unreachable follow retries only at 0, 10 and 20 seconds')
+  for i = 210, 419 do
+    world.now = i / 10
+    actor:WalkToPos(world.goal)
+    actor:UpdateMovement()
+  end
+  check(searches == 4, 'an unchanged fixed destination is planned only once')
+  actor:WalkToPos(world.corner)
+  check(searches == 5 and #actor.walkPath > 0, 'a different destination is planned immediately')
+end)
+
+bgNPC.Test.Add('navigation: stalled walkers release their route and avoid the failed point', function(check)
+  local world, nav, _, actor = NavigationWorld()
+  world.mode = 'custom'
+  nav.Load()
+  world.state = 'walk'
+  local data = {updateTargetPointDelay = 60}
+  function actor:GetStateData() return data end
+  function actor:GetType() return 'citizen' end
+  world.bgNPC.GetPatrolFilter = function() end
+  world.bgNPC.Table = bgNPC.Table
+  world.bgNPC.Util.Chance = function() return false end
+  local update
+  world.bgNPC.States = {Register = function(_, _, state) update = state.update end}
+  setfenv(assert(CompileFile('background_npcs_core/brain/fsm/states/sv_walk.lua')), world)()
+  actor:WalkToPos(world.goal, 'walk', 'walk')
+  actor:UpdateMovement()
+  update(actor)
+  world.pos = Vector(0, 40, 0)
+  world.now = 4
+  update(actor)
+  world.now = 5
+  update(actor)
+  check(actor.walkPos == world.goal, 'progress resets the stall timer')
+  world.now = 9
+  update(actor)
+  check(not actor.walkPos and not world.command, 'stalled order releases the quota')
+  local accept = world.bgNPC.GetWalkFilter(actor)
+  check(accept(world.goal) and not accept(world.corner), 'exclude only the failed waypoint')
+  actor:WalkToPos(world.goal, 'walk', 'walk')
+  check(#actor.walkPath == 0, 'A* cannot return through the failed corner')
+  world.now = 25
+  check(not world.bgNPC.GetWalkFilter(actor), 'temporary avoidance expires')
+end)
+
+local function NextBotWorld()
   local world = NavigationWorld()
-  local computed, approached = 0, nil
   local path = {
+    computed = 0,
+    updates = 0,
     SetMinLookAheadDistance = function() end,
     SetGoalTolerance = function() end,
     GetCurrentGoal = function() end,
-    IsValid = function() return true end,
-    Invalidate = function() end,
-    Update = function() end,
-    Compute = function() computed = computed + 1 end
+    IsValid = function(self) return self.valid end,
+    Invalidate = function(self) self.valid = false end,
+    GetAge = function(self) return world.now - self.started end,
+    Update = function(self) self.updates = self.updates + 1 end,
+    Compute = function(self)
+      self.computed = self.computed + 1
+      self.started = world.now
+      self.valid = not self.no_path
+      return self.valid and not self.partial
+    end
   }
   world.Path = function() return path end
   world.AddCSLuaFile = function() end
   world.ENT = {}
   setfenv(assert(CompileFile('entities/bgn_nextbot.lua')), world)()
   local bot = setmetatable({
+    EntIndex = function() return 23 end,
     GetParent = function() return NULL end,
     GetNW2Bool = function() return false end,
     GetPos = function() return world.start end,
@@ -171,7 +245,8 @@ bgNPC.Test.Add('navigation: NextBot follows graph segments without computing a N
     CheckProgress = function() end,
     OpenDoorsAhead = function() end,
     loco = {
-      Approach = function(_, pos) approached = pos end,
+      Approach = function(_, pos) world.approached = pos end,
+      SetVelocity = function() end,
       SetDesiredSpeed = function() end,
       FaceTowards = function() end,
       ClearStuck = function() end,
@@ -179,12 +254,63 @@ bgNPC.Test.Add('navigation: NextBot follows graph segments without computing a N
     }
   }, {__index = world.ENT})
   local tick = coroutine.wrap(function() bot:RunBehaviour() end)
+  return world, bot, path, tick
+end
+
+bgNPC.Test.Add('navigation: NextBot follows graph segments without computing a NavMesh path', function(check)
+  local world, bot, path, tick = NextBotWorld()
   bot:BGN_MoveTo(world.corner, false, false)
   tick()
-  check(approached == world.corner and computed == 0, 'graph mode approaches the segment directly')
+  check(world.approached == world.corner and path.computed == 0, 'graph mode approaches the segment directly')
   bot:BGN_MoveTo(world.corner, true, true)
   tick()
-  check(computed == 1, 'source switches invalidate the path even when the goal stays the same')
+  check(path.computed == 1, 'source switches invalidate the path even when the goal stays the same')
+end)
+
+bgNPC.Test.Add('navigation: NextBot keeps partial progress and retries a blocked goal', function(check)
+  local world, bot, path, tick = NextBotWorld()
+  path.partial = true
+  bot:BGN_MoveTo(world.goal, true, true)
+  tick()
+  world.now = 1.2
+  tick()
+  check(path.computed == 1 and path.updates == 2, 'continue along a partial route past normal refresh')
+  path:Invalidate()
+  for i = 13, 29 do
+    world.now = i / 10
+    bot:BGN_MoveTo(world.goal, true, true)
+    tick()
+  end
+  check(path.computed == 1 and not bot:BGN_IsMoving(), 'exhausting the partial route cannot cause a retry every tick')
+  world.now = 4.1
+  path.no_path = true
+  tick()
+  check(path.computed == 1, 'an exhausted one-shot command does not restart on its own')
+  bot:BGN_MoveTo(world.goal, true, true)
+  tick()
+  world.now = 4.6
+  bot:BGN_MoveTo(world.goal, true, true)
+  tick()
+  check(path.computed == 2, 'retry is bounded even when Compute returns no path')
+  path.no_path = false
+  bot:BGN_MoveTo(world.corner, true, true)
+  tick()
+  check(path.computed == 3, 'a moved destination bypasses retry delay')
+  bot.path_dirty = true
+  tick()
+  check(path.computed == 4, 'stuck recovery can force an immediate search')
+  bot:BGN_SetEnemy(world.target)
+  tick()
+  bot:BGN_SetEnemy(world.target)
+  tick()
+  check(path.computed == 5, 'a new enemy cancels the delay once')
+  bot:BGN_Stop()
+  path.partial = false
+  bot:BGN_MoveTo(world.corner, true, true)
+  tick()
+  world.now = 5.7
+  tick()
+  check(path.computed == 7, 'stopping clears the delay and complete paths refresh normally')
 end)
 
 bgNPC.Test.Add('navigation: explicit sources and body-specific auto selection', function(check)

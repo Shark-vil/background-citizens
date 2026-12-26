@@ -1,12 +1,16 @@
 ﻿--
 local function update_state(actor)
   if not actor or not actor:IsAlive() then return end
-  local enemy = actor:GetNearEnemy()
-  if not IsValid(enemy) or enemy:Health() <= 0 then return end
+  local enemy, pos = actor:GetFearThreat()
+  if not enemy then
+    actor:SetState('dyspnea_danger')
+    return
+  end
+  if not pos then return end
   local npc = actor:GetNPC()
   local data = actor:GetStateData()
   data.call_for_help = data.call_for_help or CurTime() + math.random(25, 40)
-  local dist = npc:GetPos():DistToSqr(enemy:GetPos())
+  local dist = npc:GetPos():DistToSqr(pos)
   if dist < 40000 and bgNPC.Util.IsInView(enemy, npc:GetPos()) then -- 200 ^ 2
     if data.call_for_help < CurTime() and math.random(0, 100) <= 2 then
       actor:CallForHelp(enemy)
@@ -50,7 +54,7 @@ end
 
 bgNPC.States.Register('fear', 'danger', {
   start = function(actor)
-    local enemy = actor:GetNearEnemy()
+    local enemy, pos = actor:GetFearThreat()
     if not IsValid(enemy) then return end
     local npc = actor:GetNPC()
     -- A GOAP plan in a fight already weighs the weapon in hand (a hurt actor flees on purpose), outside it the FSM rules.
@@ -67,8 +71,7 @@ bgNPC.States.Register('fear', 'danger', {
       return
     end
 
-    local dist = enemy:GetPos():DistToSqr(npc:GetPos())
-    if dist <= 490000 and math.random(0, 10) > 5 then
+    if pos and pos:DistToSqr(npc:GetPos()) <= 490000 and math.random(0, 10) > 5 then
       actor:FearScream()
       actor:Fear()
     end
@@ -96,6 +99,9 @@ bgNPC.States.Register('fear', 'danger', {
 
       update_animation(actor)
       update_state(actor)
+    elseif (actor:GetStateData().cower_until or 0) > CurTime() then
+      -- A witnessed killing can outlast the combat target during a ceasefire.
+      update_animation(actor)
     else
       actor:RandomState()
     end

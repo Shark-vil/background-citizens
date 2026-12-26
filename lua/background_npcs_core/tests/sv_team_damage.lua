@@ -11,6 +11,8 @@ local function World()
 
   local actors, modules, hooks = {}, {}, {}
   w.values = {
+    bgn_actor_fov = 1,
+    bgn_actor_fov_memory = 5,
     bgn_team_damage = 0,
     bgn_enable_wanted_mode = 1,
     bgn_wanted_time = 30
@@ -28,6 +30,11 @@ local function World()
 
     function damage:GetDamage()
       return self.amount
+    end
+
+    -- TakeVehicleDamage creates a fresh DamageInfo with no damage flags.
+    function damage:IsDamageType()
+      return false
     end
 
     function damage:SetAttacker(value)
@@ -74,6 +81,7 @@ local function World()
 
   w.timer = {
     Create = function(id, _, _, fn)
+      if id == 'BGN_ConflictAllies' then w.check_allies = fn end
       if id == 'BGN_ArrestCompliance' then w.compliance = fn end
       if id == 'BGN_Timer_CheckingTheWantesStatusOfTargets' then w.update_wanted = fn end
     end,
@@ -128,6 +136,7 @@ local function World()
       Log = function() end
     },
     Vision = {
+      SeesPlayer = function() return true end,
       HasLineOfSight = function() return true end,
       AnyActorSees = function() return true end
     },
@@ -182,6 +191,10 @@ local function World()
 
     function ent:Health()
       return self.health
+    end
+
+    function ent:Alive()
+      return self.health > 0
     end
 
     function ent:GetMaxHealth()
@@ -275,6 +288,10 @@ local function World()
 
     function a:IsCivilian()
       return self:HasTeam('residents') and not self:HasTeam('police')
+    end
+
+    function a:HasActiveWeapon()
+      return self.armed == true
     end
 
     function a:InVehicle()
@@ -377,6 +394,68 @@ local function World()
   return w
 end
 
+bgNPC.Test.Add('police.push_requires_contact_and_animation', function(check)
+  local w = World()
+  w.Load('actor/events/sv_police_luggage.lua')
+  local actor, player = w.Actor({'police'}, 'nextbot'), w.Entity('player', 45)
+  local sequences = {LuggagePush = true, LuggageWarn = true}
+  local veto, visible = false, true
+  function w.bgNPC.Vision.HasLineOfSight() return visible end
+  function player:InVehicle() return false end
+  function player:ViewPunch() end
+  function player:SetVelocity(velocity) self.push = velocity.x end
+  function actor.npc:GetForward() return Vector(1, 0, 0) end
+  function actor:IsMeleeWeapon() return false end
+  function actor:IsSequenceFinished() return true end
+  function actor:IsValidSequence(name) return sequences[name] end
+  function actor:Voice() end
+  function actor:ResetSequence() end
+  function actor:PlayStaticSequence(name)
+    if veto or not self:IsValidSequence(name) then return false end
+    self.sequence = name
+    return true
+  end
+
+  local function Scan(angle)
+    player.push, actor.sequence = nil, nil
+    w.hook.Run('BGN_ActorVisibleAtObject', actor, player, 45, angle or 0)
+    return player.push
+  end
+
+  actor.state = 'defense'
+  check(Scan() == 600 and actor.sequence == 'LuggagePush', 'a metrocop pushes a player in reach')
+  check(not Scan(180), 'a NextBot cannot shove a player behind it')
+  visible = false
+  check(not Scan(), 'a wall prevents contact even within the view cone')
+  visible, veto = true, true
+  check(not Scan(), 'an animation veto prevents the impulse')
+  veto, actor.hold_fire = false, true
+  check(not Scan(), 'negotiators hold fire and do not strike')
+  actor.hold_fire, actor.state = nil, 'siege'
+  check(not Scan(), 'a push cannot take over a room assault')
+
+  actor.state = 'defense'
+  sequences = {}
+  check(not Scan(), 'a model without an attack sequence cannot push')
+  sequences.melee_gunhit = true
+  check(Scan() == 600 and actor.sequence == 'melee_gunhit', 'the stock Combine sequence uses an underscore')
+  sequences = {MeleeGunhit = true}
+  check(Scan() == 600 and actor.sequence == 'MeleeGunhit', 'custom gun hits remain supported')
+
+  actor.state = 'idle'
+  sequences = {LuggagePush = true}
+  for i = 1, 3 do
+    check(not Scan(), 'missing warning animations cannot count toward a calm push')
+  end
+  sequences.LuggageWarn = true
+  check(not Scan() and actor.sequence == 'LuggageWarn', 'first warning')
+  check(not Scan() and actor.sequence == 'LuggageWarn', 'second warning')
+  veto = true
+  check(not Scan(), 'a vetoed calm push applies no force')
+  veto = false
+  check(Scan() == 250 and actor.sequence == 'LuggagePush', 'a successful calm push applies the smaller impulse')
+end)
+
 bgNPC.Test.Add('teams.friendly_damage_has_no_combat_reaction', function(check)
   for _, kind in ipairs({'npc', 'nextbot'}) do
     for _, allow in ipairs({0, 1}) do
@@ -468,12 +547,50 @@ bgNPC.Test.Add('teams.stale_resident_wanted_is_removed', function(check)
   check(not w.modules.wanted:HasWanted(citizen.npc), 'the regular cleanup removes a stale resident wanted entry')
 end)
 
+bgNPC.Test.Add('wanted.window_sill', function(check)
+  local w = World()
+  w.Load('api/sh_vision.lua')
+  local officer = w.Actor({'police', 'residents'}).npc
+  officer.EyePos = officer.GetPos
+  officer.GetForward = function() return Vector(1, 0, 0) end
+  local ply = w.Entity('player', 500)
+  function ply:WorldSpaceCenter() return self.pos + Vector(0, 0, 36) end
+  function ply:EyePos() return self.pos + Vector(0, 0, 64) end
+  function ply:InVehicle() return false end
+  function ply:GetVehicle() return NULL end
+  local eye_trace = {Hit = true, Entity = ply}
+  w.util = {
+    TraceLine = function(ray)
+      if ray.mask == MASK_VISIBLE_AND_NPCS and ray.endpos == ply:EyePos() then
+        return eye_trace
+      end
+      return {Hit = true, HitWorld = true}
+    end
+  }
+
+  local vision = w.bgNPC.Vision
+  check(vision.SeesPlayer(officer, ply, 'wanted'), 'the head above a sill is visible through a window')
+  check(not vision.HasLineOfSight(officer, ply, 'combat'), 'visual mask does not leak into physical traces')
+  eye_trace = {Hit = false, Fraction = 1, Entity = NULL}
+  w.now = w.now + 1
+  check(vision.SeesPlayer(officer, ply, 'wanted'), 'a clear ray can reach the eyes without hitting the player hull')
+  eye_trace = {Hit = true, HitWorld = true}
+  w.now = w.now + 1
+  check(not vision.SeesPlayer(officer, ply, 'wanted'), 'a wall still blocks both samples')
+end)
+
 bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
   local w = World()
   w.values.bgn_wanted_detection_radius = 1500
   w.Load('api/sh_vision.lua')
   local officer = w.Actor({'police', 'residents'})
   officer.npc.EyePos = officer.npc.GetPos
+  officer.npc.GetForward = function() return Vector(1, 0, 0) end
+  w.ents = {FindInBox = function() return {officer.npc} end}
+  w.bgNPC.Tasks = {
+    Exists = function() return false end,
+    Add = function(_, fn) fn(nil, nil, function() end) end
+  }
   officer.body.IsValid = function() return true end
   officer.Voice = function() end
   local suspect = w.Entity('player', 1000)
@@ -482,8 +599,12 @@ bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
   function suspect:Alive() return self.alive end
   function suspect:GetVehicle() return NULL end
   suspect.alive = true
+  local traces = 0
   w.util = {
-    TraceLine = function() return {Hit = true, Entity = suspect} end
+    TraceLine = function()
+      traces = traces + 1
+      return {Hit = true, Entity = suspect}
+    end
   }
 
   local wanted = w.modules.wanted
@@ -492,12 +613,27 @@ bgNPC.Test.Add('wanted.zero_health_living_player', function(check)
   w.update_wanted()
   check(wanted:GetWanted(suspect) == record, 'sighting a living player at zero HP renews wanted')
   officer:EnemiesRecalculate()
+  check(traces == 2, 'wanted detection and enemy memory reuse a sight sample within each frame')
+  officer.npc.GetForward = function() return Vector(-1, 0, 0) end
+  check(w.bgNPC.Vision.SeesPlayer(officer.npc, suspect) and traces == 2, 'recent contact permits reuse after turning away')
+  w.values.bgn_actor_fov_memory = 0
+  check(not w.bgNPC.Vision.SeesPlayer(officer.npc, suspect) and traces == 2, 'strict facing rejects cached sightings before tracing')
   check(officer:GetEnemy() == suspect, 'a living player at zero HP remains a pursuit target')
+  officer.npc.bgn_last_attack = w.now
+  check(w.bgNPC.Combat.IsInCombatRadius(officer), 'a nearby living suspect counts for combat')
+  local conflict = w.modules.first_attacker
+  conflict:RecordDamage(suspect, officer.npc)
+  check(conflict:IsFirstAttacker(suspect, officer.npc), 'a living suspect can initiate a conflict')
 
   suspect.alive = false
+  suspect.health = 100
+  check(not w.bgNPC.Combat.IsInCombatRadius(officer), 'positive health after death does not sustain combat')
+  conflict:ClearDeath()
+  check(not conflict:IsFirstAttacker(suspect, officer.npc), 'death ends the conflict even with health remaining')
   wanted:ClearDeath()
   officer:EnemiesRecalculate()
   check(not wanted:HasWanted(suspect) and not officer:HasEnemy(suspect), 'death clears wanted and pursuit')
+  check(not officer.player_last_sighted[suspect] and not officer:GetThreatContactTime(suspect), 'death clears player attention')
 end)
 
 bgNPC.Test.Add('arrest.disarm_before_hostility', function(check)
@@ -513,6 +649,102 @@ bgNPC.Test.Add('arrest.disarm_before_hostility', function(check)
   ply.bgn_has_killed = true
   officer:AddEnemy(ply)
   check(officer.prepared and officer:HasEnemy(ply), 'a killer never faces an idle baton')
+end)
+
+bgNPC.Test.Add('witness.artagdoll', function(check)
+  for _, hit in ipairs({'wound', 'kill', 'headshot', 'bled_out', 'disabled', 'arrest'}) do
+    local w = World()
+    local victim, witness = w.Actor({'residents'}), w.Actor({'residents'})
+    local ply, rag = w.Entity('player'), w.Entity('prop_ragdoll')
+    if hit == 'arrest' then
+      w.values.bgn_arrest_mode = 1
+      w.Load('brain/fsm/states/sv_arrest.lua')
+      local officer = w.Actor({'police', 'residents'})
+      function officer:AddTarget(target) check(target == ply, 'arrest the shooter') end
+    end
+    w.values.bgn_module_artagdoll = hit == 'disabled' and 0 or 1
+    w.values.ar_FatalHeadshot = 1
+    victim.npc.BGN_ACTOR_OBJECT = victim
+    victim.npc.actor, victim.npc.health = nil, 0
+    w.hook.Run('CreateEntityRagdoll', victim.npc, rag)
+
+    local dead = hit == 'kill' or hit == 'bled_out'
+    rag.health = dead and 0 or 90
+    rag.DMS_IsHeadshot = hit == 'headshot'
+    w.ActiveRagdoll = {Get = function() if not dead then return {} end end}
+    w.DMS_Health = {Active = {[rag] = {
+      dead = dead, currentHP = rag.health, nextBleedTick = hit == 'bled_out' and 101 or 0
+    }}}
+    local count = 0
+    w.hook.Add('BGN_ConfirmedDamage', 'count', function() count = count + 1 end)
+    w.hook.Run('PostEntityTakeDamage', rag, w.Damage(ply), false)
+    local expected = hit ~= 'bled_out' and hit ~= 'disabled'
+    if hit == 'arrest' then
+      check(w.modules.player_arrest:HasTarget(ply), 'a witnessed attack starts an arrest')
+    else
+      check(witness:HasState('calling_police') == expected, hit)
+      if expected then check(witness:HasEnemy(ply), hit) end
+    end
+    check((ply.bgn_has_killed == true) == (hit == 'kill' or hit == 'headshot'), 'lethal threat: ' .. hit)
+    if dead or rag.DMS_IsHeadshot then w.hook.Run('PostEntityTakeDamage', rag, w.Damage(ply), true) end
+    check(count == (expected and 1 or 0), 'no repeated crime on a corpse: ' .. hit)
+  end
+end)
+
+bgNPC.Test.Add('witness.first_activity_and_call', function(check)
+  local w = World()
+  local victim, witness = w.Actor({'residents'}), w.Actor({'residents'})
+  local ply = w.Entity('player')
+  witness.state = 'none'
+  function witness:SetState(state)
+    check(self:HasEnemy(ply), 'the call needs its suspect on entry')
+    self.state = state
+  end
+  w.hook.Run('BGN_ConfirmedDamage', ply, victim.npc, 10)
+  check(witness:HasState('calling_police'), 'a new pedestrian reacts before choosing a random activity')
+end)
+
+bgNPC.Test.Add('arrest.civilian_witnesses', function(check)
+  for _, arrest_first in ipairs({true, false}) do
+    local w = World()
+    w.Load('brain/fsm/states/sv_fear.lua')
+    w.Load('actor/events/sv_enemy_events.lua')
+    w.values.bgn_arrest_mode, w.values.bgn_arrest_time_limit = 1, 20
+    local arrest, ply = w.modules.player_arrest, w.Entity('player')
+    local victim, witness = w.Actor({'residents'}), w.Actor({'residents'})
+    local hidden, lead = w.Actor({'residents'}), w.Actor({'police', 'residents'})
+    victim.npc.health = 0
+    function w.bgNPC.Combat.CanWitness(actor) return actor == witness end
+    function witness:SetState(state, data)
+      self.state, self.state_data = state, data or {}
+    end
+    function witness:PlayStaticSequence() self.cowered = true end
+    function witness:FoldWeapon() end
+    function witness:ClearSchedule() end
+    function lead:GetFirstTarget() return ply end
+    function lead:HasTarget(ent) return ent == ply end
+    function w.bgNPC.Actor:GetBody() return self.body end
+    function w.bgNPC.Actor:StateLock(locked) self.state_lock = locked end
+    local pending
+    function w.timer.Simple(_, callback) pending = callback end
+    local function StartArrest()
+      arrest:AddTarget(ply, lead)
+      lead.state = 'arrest'
+      w.hook.Run('BGN_SetState', lead, 'arrest')
+    end
+
+    if arrest_first then StartArrest() end
+    w.hook.Run('BGN_ConfirmedDamage', ply, victim.npc, 100)
+    if not arrest_first then StartArrest() end
+    if pending then pending() end
+    check(witness:HasState('fear') and not witness:HasEnemy(ply), 'a protected killer frightens a witness without becoming a combat target')
+    check(hidden:HasState('idle'), 'the arrest itself cannot frighten a bystander behind a wall')
+    w.states.fear.update(witness)
+    check(witness.cowered, 'the next update still shows the witness reaction')
+    w.now = w.now + 6
+    w.states.fear.update(witness)
+    check(witness:HasState('idle'), 'an unthreatened witness recovers')
+  end
 end)
 
 bgNPC.Test.Add('arrest.observer_handoff', function(check)
@@ -560,14 +792,223 @@ bgNPC.Test.Add('arrest.evading_requires_firearm', function(check)
   check(combat.CanPoliceUseStunstick(officer, ply), 'reset releases the escalation')
 end)
 
+bgNPC.Test.Add('conflict.fatal_player_hit_after_death_cleanup', function(check)
+  local w = World()
+  local ply = w.Entity('player')
+  local officer = w.Actor({'police', 'residents'})
+  local witness = w.Actor({'police', 'residents'})
+  local events = 0
+  w.hook.Add('BGN_ConfirmedDamage', 'count', function() events = events + 1 end)
+  ply.health = 0
+  w.hook.Run('PlayerDeath', ply)
+  w.hook.Run('PostEntityTakeDamage', ply, w.Damage(officer.npc), true)
+  ply.health = 100
+  check(events == 0 and not witness:HasEnemy(ply), 'a fatal shot cannot recreate hostility after cleanup')
+end)
+
+bgNPC.Test.Add('wanted.vehicle_states_forget_previous_player_life', function(check)
+  for _, scenario in ipairs({{'go_to_police_car', 'PlayerDeath'}, {'police_car_breakin', 'PlayerSilentDeath'}}) do
+    local state, event = unpack(scenario)
+    local w = World()
+    w.Load('actor/events/sv_enemy_events.lua')
+    local prefix = state == 'go_to_police_car' and 'sh_' or 'sv_'
+    w.Load('brain/fsm/states/' .. prefix .. state .. '.lua')
+    local wanted = w.modules.wanted
+    local officer, player, other = w.Actor({'police', 'residents'}), w.Entity('player'), w.Entity('player')
+    officer.state = state
+    officer.state_data = {enemies = {player, other}, target = player}
+    officer.last_attacker = player
+    officer.mechanics.enemies_controller = false
+    function officer:GetBody() return self.body end
+    function officer:WalkToTarget() end
+    wanted:AddWanted(player)
+    player.health = 0
+    w.hook.Run(event, player)
+    local resurrected_wanted = wanted:AddWanted(player)
+    check(not resurrected_wanted and not wanted:HasWanted(player), 'dead players cannot become wanted again')
+    check(officer.last_attacker == nil, 'previous damage evidence was cleared')
+
+    player.health = 100
+    w.now = w.now + 4
+    w.states[state].stop(officer, state, officer:GetStateData())
+    check(not officer:HasEnemy(player) and officer:HasEnemy(other), 'restore only enemies from the current life')
+    officer:AddEnemy(player)
+    check(officer:HasEnemy(player), 'a new offense can make the respawned player an enemy')
+  end
+end)
+
+local function ReturningPatrol()
+  local w = World()
+  w.Load('actor/events/sv_enemy_events.lua')
+  w.Load('actor/components/sh_vehicle.lua')
+  w.Load('brain/fsm/states/sh_go_to_police_car.lua')
+  local officer = w.Actor({'police', 'residents'})
+  local car = w.Entity('vehicle', 140)
+  local provider = {available = true}
+  function provider:GetVehicle() return car end
+  function provider:CanBoard() return self.available end
+  function car:NearestPoint() return Vector(90, 0, 0) end
+  w.bgNPC.DVCars = {provider}
+  w.BGN_VEHICLE = {GetVehicleProvider = function() return provider end}
+  function officer:GetBody() return self.body end
+  function officer:WalkToPos(pos) self.walkPos = pos end
+  function officer:WalkToTarget(target) self.walkPos = target and target:GetPos() end
+  return w, officer, provider
+end
+
+bgNPC.Test.Add('police.return_interrupted_by_new_offense', function(check)
+  local w, officer = ReturningPatrol()
+  local ply = w.Entity('player', 200)
+  function ply:GetVehicle() return NULL end
+  local wanted = w.modules.wanted
+  wanted:AddWanted(ply)
+  ply.health = 0
+  w.hook.Run('PlayerDeath', ply)
+  check(officer:HasNoEnemies(), 'death ends the first pursuit')
+
+  local state = 'go_to_police_car'
+  local actions = w.states[state]
+  officer.state, officer.state_data = actions.pre_start(officer, state, {})
+  actions.update(officer, state, officer.state_data)
+  ply.health = 100
+  wanted:AddWanted(ply)
+  check(officer:HasEnemy(ply), 'the returning officer accepts a new offense after respawn')
+  actions.update(officer, state, officer.state_data)
+  check(officer:HasState('defense'), 'a nearby threat interrupts the return before the next movement check')
+  actions.stop(officer, state, officer.state_data)
+  check(not officer.walkPos and officer:HasEnemy(ply), 'cancel the route without losing the new target')
+end)
+
+bgNPC.Test.Add('police.stop_following_departing_car', function(check)
+  local w, officer, provider = ReturningPatrol()
+  local state = 'go_to_police_car'
+  local actions = w.states[state]
+  officer.state, officer.state_data = actions.pre_start(officer, state, {})
+  actions.update(officer, state, officer.state_data)
+  check(officer.walkPos == Vector(90, 0, 0), 'close the gap to the door even within normal follow distance')
+  provider.available = false
+  w.now = w.now + .5
+  actions.update(officer, state, officer.state_data)
+  check(officer:HasState('walk'), 'abandon the car as soon as the driver leaves')
+end)
+
+bgNPC.Test.Add('vision.death_does_not_skip_living_witness', function(check)
+  local w = World()
+  w.Load('api/sh_vision.lua')
+  local victim, dying, witness = w.Actor({'residents'}), w.Actor({'residents'}), w.Actor({'residents'})
+  local actors = w.bgNPC.Actors.GetAll()
+  function dying:IsAlive()
+    table.RemoveByValue(actors, self)
+    return false
+  end
+
+  local seen, witnesses = w.bgNPC.Vision.ActorsThatSee(victim.npc)
+  check(seen and #witnesses == 1 and witnesses[1] == witness, 'an observer removed during the scan must not skip the next witness')
+end)
+
+bgNPC.Test.Add('conflict.player_priority_and_local_cover', function(check)
+  local w = World()
+  w.Load('systems/sv_police_cover.lua')
+  local ply, shooter = w.Entity('player', 500), w.Actor({'bandits'})
+  local officers = {}
+  for i = 1, 8 do
+    local officer = w.Actor({'police', 'residents'}, 'npc', i * 10)
+    officer.state = 'defense'
+    officer:AddEnemy(shooter.npc)
+    officer:AddEnemy(ply)
+    officer.last_attacker, officer.last_attacked_at = shooter.npc, w.now
+    officer.squad = {enemy = shooter.npc}
+    check(officer:GetEnemy() == ply, 'player outranks a recent attacker and NPC squad target')
+    officers[i] = officer
+  end
+  local function CountCover()
+    local count = 0
+    for _, officer in ipairs(officers) do
+      if officer:GetEnemy() == shooter.npc then count = count + 1 end
+    end
+    return count
+  end
+  shooter:AddEnemy(officers[1].npc)
+  w.hook.Run('BGN_ConfirmedDamage', shooter.npc, officers[1].npc, 3)
+  check(CountCover() == 0, 'one hit cannot divert a patrol')
+  w.now = w.now + 1
+  w.hook.Run('BGN_ConfirmedDamage', shooter.npc, officers[1].npc, 3)
+  check(CountCover() == 2, 'two of eight officers answer sustained fire')
+  w.now = w.now + 5
+  check(CountCover() == 0, 'officers return to the pursuit after five seconds')
+end)
+
+bgNPC.Test.Add('conflict.crossfire_and_temporary_membership', function(check)
+  local w = World()
+  local combat = w.bgNPC.Combat
+  w.Load('systems/sv_conflict_allies.lua')
+  function w.modules.team_parent:HasParent(ply, actor) return combat.IsTemporaryAlly(ply, actor) end
+  local ply = w.Entity('player')
+  local officer, gang = w.Actor({'police', 'residents'}), w.Actor({'bandits', 'gang_crows'})
+  local ally, rival = w.Actor({'bandits', 'gang_crows'}), w.Actor({'bandits', 'gang_wolves'})
+  gang.data.gang, ally.data.gang, rival.data.gang = 'crows', 'crows', 'wolves'
+  officer:AddEnemy(ply)
+  local damage = w.Damage(officer.npc)
+  check(not w.hook.Run('EntityTakeDamage', gang.npc, damage), 'a stray shot still hurts')
+  w.hook.Run('PostEntityTakeDamage', gang.npc, damage, true)
+  check(not gang:HasEnemy(officer.npc) and not ally:HasEnemy(officer.npc), 'crossfire does not start a war')
+  gang:AddEnemy(officer.npc)
+  combat.CanWitness = function() return true end
+  local thanks = 0
+  function gang:GetType() return 'gangster_crows' end
+  w.bgNPC.Conversation = {
+    Say = function(actor, id)
+      check(actor == gang and id == 'gangster_thanks', 'the participant uses a gang line')
+      thanks = thanks + 1
+    end
+  }
+  combat.RecordAssistance(officer, ply)
+  check(thanks == 1 and gang:HasTeam(ply) and ally:HasTeam(ply) and not rival:HasTeam(ply), 'only the helped gang joins')
+  combat.RecordAssistance(ally, ply)
+  check(not gang:HasTeam(ply), 'killing a member ends the pact')
+  combat.RecordAssistance(officer, ply)
+  gang:RemoveAllEnemies()
+  w.now = w.now + 6
+  w.check_allies()
+  check(ally:HasTeam(ply), 'the player is still hunted')
+  check(not ally:HasTeam(w.Entity('player')), 'another player does not inherit the alliance')
+  officer:RemoveAllEnemies()
+  w.now = w.now + 6
+  w.check_allies()
+  check(not ally:HasTeam(ply), 'quiet on both sides ends the pact')
+end)
+
+bgNPC.Test.Add('conflict.civilians_ignore_unarmed_police_suspect', function(check)
+  local w = World()
+  w.bgNPC.Combat.CanWitness = function() return true end
+  local officer, witness = w.Actor({'police', 'residents'}), w.Actor({'residents'})
+  local suspect = w.Actor({'bandits'}, 'nextbot')
+  officer:AddEnemy(suspect.npc)
+  w.hook.Run('BGN_ConfirmedDamage', officer.npc, suspect.npc, 3)
+  check(not witness:HasEnemy(suspect.npc) and witness:HasState('idle'), 'a police blow alone does not make an unarmed suspect a threat to a bystander')
+
+  suspect.armed = true
+  w.hook.Run('BGN_ConfirmedDamage', officer.npc, suspect.npc, 3)
+  check(witness:HasEnemy(suspect.npc), 'an active weapon permits a response to a police fight')
+
+  suspect.armed = false
+  witness:RemoveAllEnemies()
+  witness:SetState('idle')
+  w.hook.Run('EntityTakeDamage', witness.npc, w.Damage(suspect.npc))
+  check(witness:HasEnemy(suspect.npc) and witness:HasState('fear'), 'a directly attacked civilian still reacts to an unarmed actor')
+end)
+
 bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   local w = World()
   w.values.bgn_arrest_mode = 1
   local ply, officer = w.Entity('player'), w.Actor({'police'}, 'npc', 100)
   local safe, lethal = w.Entity('weapon_fists'), w.Entity('weapon_pistol')
-  local weapons, active, blocked, tick = {safe, lethal}, safe, true
+  local weapons, active, blocked, tick = {safe, lethal}, lethal, false
   function ply:Alive() return true end
   function ply:InVehicle() return false end
+  w.Load('config/states/sh_arrest.lua')
+  function ply:GetInfo() return 'ru' end
+  function ply:ChatPrint(text) self.order = text end
   function ply:GetWeapons() return weapons end
   function ply:GetActiveWeapon() return active end
   officer.mechanics.states_controller, officer.mechanics.targets_controller = true, true
@@ -581,8 +1022,8 @@ bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   local wanted, arrest = w.modules.wanted, w.modules.player_arrest
   local record = wanted:AddWanted(ply)
   tick()
-  check(not record.rearrest, 'an unsafe holstered weapon blocks the offer')
-  weapons = {safe}
+  check(not record.rearrest, 'an equipped firearm blocks the offer')
+  active, blocked = safe, true
   tick()
   check(not record.rearrest, 'a blocked path does not spend the attempt')
   blocked = false
@@ -591,7 +1032,10 @@ bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   check(not record.rearrest, 'exactly 30 percent still waits for the kill window')
   w.now = w.now + 1
   tick()
-  check(record.rearrest and arrest:CanArrest(ply), '60 seconds qualifies without a gesture')
+  check(record.rearrest and arrest:CanArrest(ply), '60 seconds qualifies with a holstered firearm')
+  check(ply.order == 'Опусти свою голову!', 'the offer gives an immediate order in the recipient language')
+  w.bgNPC.cfg.arrest.order_text = 'Custom order'
+  check(w.bgNPC.cfg.arrest.GetText(ply, 'order_text') == 'Custom order', 'server overrides take precedence')
   w.hook.Run('PlayerTick', ply)
   check(arrest:CanArrest(ply), 'holding a safe weapon preserves the attempt')
   arrest:GetTarget(ply).officers = {[officer] = true}
@@ -605,10 +1049,98 @@ bgNPC.Test.Add('wanted.one_rearrest_per_wanted_record', function(check)
   wanted:RemoveWanted(ply)
   wanted:AddWanted(ply)
   ply.bgn_last_kill, weapons = w.now, {}
+  w.Load('actor/events/sv_enemy_events.lua')
+  local observer = w.Actor({'police'})
+  observer.persistent_weapon = 'weapon_ar2'
+  local rifle = w.Entity('weapon_ar2')
+  function rifle:Remove() self.valid = false end
+  function observer.body:GetActiveWeapon() return rifle end
+  function observer:GetBody() return self.body end
+  function officer:GetBody() return self.body end
+  function observer:ClearSchedule() end
+  function officer:ClearSchedule() end
+  function observer:IsStateLock() return false end
+  function observer:StateLock() end
+  function officer:StateLock() end
+  function officer:GetFirstTarget() return self.target end
+  observer:AddEnemy(ply)
+  check(observer:HasEnemy(ply), 'the soldier is pursuing the wanted player')
   tick()
   check(arrest:CanArrest(ply), 'fresh wanted record and low health allow an immediate unarmed offer')
+  -- The isolated SetState only records the state, so dispatch the real ceasefire hook here.
+  w.hook.Run('BGN_SetState', officer, 'arrest')
+  check(not observer:HasEnemy(ply) and rifle.valid, 'ceasefire clears hostility and preserves the rifle')
+  w.hook.Run('PlayerEnteredVehicle', ply)
+  check(rifle.valid, 'the soldier stays armed when pursuit resumes')
+  check(not arrest:HasTarget(ply) and wanted:GetWanted(ply).rearrest, 'boarding ends the arrest and spends the attempt')
+  check(observer:HasEnemy(ply) and observer:HasState('defense'), 'the existing wanted record resumes police pursuit')
   w.hook.Run('PlayerSilentDeath', ply)
   check(not wanted:HasWanted(ply) and not arrest:HasTarget(ply) and not ply.bgn_last_kill, 'silent death clears the entire attempt')
+end)
+
+bgNPC.Test.Add('combat.combine_primary_on_foot', function(check)
+  local w = World()
+  local officer = w.Actor({'police'})
+  local npc = officer:GetNPC()
+  officer.persistent_weapon = 'weapon_ar2'
+  function officer:IsNPC() return true end
+  function officer:GetType() return 'special_forces' end
+  function npc:GetWeapon() return NULL end
+  function npc:GetActiveWeapon() return self.active end
+  function npc:Give(class)
+    if class == 'missing_rifle' then return NULL end
+    self.active = w.Entity(class)
+    return self.active
+  end
+  w.bgNPC.Util.GetCVar = w.GetConVar
+  w.list = {GetForEdit = function() return {} end}
+  w.values.bgn_disable_weapon_special_forces = 1
+  officer:PrepareWeapon()
+  check(not npc.active, 'explicit weapon disable wins')
+  w.values.bgn_disable_weapon_special_forces = 0
+  officer.car = w.Entity('vehicle')
+  officer:PrepareWeapon()
+  check(not npc.active, 'seated crew do not receive a rifle')
+  officer.car = nil
+  officer.class = 'npc_combine_s'
+  officer.persistent_weapon = false
+  officer:PrepareWeapon()
+  check(not npc.active, 'class alone does not force a weapon')
+  officer.persistent_weapon = 'weapon_smg1'
+  w.hook.Add('BGN_PreGiveWeapon', 'block', function(_, _, class) return class == 'weapon_shotgun' end)
+  officer.weapon = 'weapon_shotgun'
+  officer:PrepareWeapon()
+  check(not npc.active and officer.weapon == 'weapon_shotgun', 'a veto prevents fallback')
+  w.hook.Remove('BGN_PreGiveWeapon', 'block')
+  officer.weapon = nil
+  officer:PrepareWeapon()
+  check(npc.active and npc.active:GetClass() == 'weapon_smg1', 'empty loadout gets a rifle on foot')
+
+  npc.active = nil
+  officer.weapon = 'missing_rifle'
+  officer:PrepareWeapon()
+  check(npc.active and npc.active:GetClass() == 'weapon_smg1' and officer:GetActorWeapon() == 'weapon_smg1',
+    'failed issuance assigns the fallback for subsequent arrests')
+  officer.weapon = 'weapon_shotgun'
+  local suspect = w.Entity('player')
+  function officer:GetFirstTarget() return suspect end
+  officer:SetState('arrest')
+  officer:PrepareWeapon('weapon_stunstick', true)
+  check(npc.active:GetClass() == 'weapon_shotgun', 'arrest switches to the configured firearm')
+end)
+
+bgNPC.Test.Add('combat.combine_keeps_weapon_when_ceasefire_clears_last_enemy', function(check)
+  local w = World()
+  w.Load('actor/events/sv_enemy_events.lua')
+  local officer, ply = w.Actor({'police'}), w.Entity('player')
+  officer.persistent_weapon = 'weapon_ar2'
+  local weapon = w.Entity('weapon_ar2')
+  function weapon:Remove() self.valid = false end
+  function officer.body:GetActiveWeapon() return weapon end
+  officer:AddEnemy(ply)
+  officer:RemoveEnemy(ply)
+  check(weapon.valid and officer:HasNoEnemies(), 'Combine soldiers keep their weapon when the last enemy is cleared')
+  check(not w.bgNPC.Combat.CanPoliceUseStunstick(officer, ply), 'Combine soldiers use their primary weapon during arrests')
 end)
 
 bgNPC.Test.Add('teams.ramming_police_on_foot_keeps_the_driver_allied', function(check)
@@ -634,6 +1166,17 @@ bgNPC.Test.Add('teams.traffic_witness_enforces_friendly_impact_locally', functio
   check(officer:HasEnemy(driver.npc) and officer.traffic_offenders[driver.npc], 'the officer can pursue an allied driver after witnessing the impact')
   check(hidden:HasNoEnemies() and witness:HasNoEnemies(), 'obstructed officers and civilian witnesses stay out of the incident')
   check(driver:HasTeam('residents') and not w.modules.wanted:HasWanted(driver.npc), 'the pursuit remains local to the officer')
+end)
+
+bgNPC.Test.Add('teams.traffic_witness_spares_medics', function(check)
+  local w = World()
+  local medic = w.Actor({'residents', 'medics'})
+  local victim = w.Actor({'residents'})
+  local officer = w.Actor({'residents', 'police'})
+  local ambulance = w.Car(medic)
+  w.hook.Run('EntityTakeDamage', victim.npc, w.Damage(ambulance, DMG_VEHICLE, ambulance))
+  check(officer:HasTeam(medic.npc), 'an ambulance impact keeps the medic allied')
+  check(officer:HasNoEnemies() and officer.state == 'idle', 'the patrol does not pursue the medic')
 end)
 
 bgNPC.Test.Add('teams.friendly_police_hits_do_not_execute_a_seated_citizen', function(check)
@@ -835,4 +1378,13 @@ bgNPC.Test.Add('combat.auto_selected_replacement', function(check)
   w.bgNPC.Combat.EquipActor(officer, 'weapon_pistol', true)
   w.bgNPC.Combat.EquipActor(officer, 'weapon_pistol', true)
   check(selections == 1 and not original.valid and npc.active == replacement, 'implicit equip runs once and cleanup retains the replacement')
+
+  w.hook.Remove('BGN_PostSelectWeapon', 'replace')
+  local rifle = w.Entity('weapon_ar2')
+  function npc:GetWeapon() return rifle end
+  function npc:SelectWeapon() end
+  function npc:GetWeapons() return {rifle, replacement} end
+  function replacement:Remove() self.valid = false end
+  w.bgNPC.Combat.EquipActor(officer, 'weapon_ar2', true)
+  check(replacement.valid and npc.active == replacement, 'failed engine selection keeps the previous weapon')
 end)

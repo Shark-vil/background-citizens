@@ -8,6 +8,8 @@ local function World()
 
   local actors, callbacks = {}, {}
   w.values = {
+    bgn_actor_fov = 1,
+    bgn_actor_fov_memory = 5,
     bgn_module_tactical_groups = 1
   }
 
@@ -383,6 +385,34 @@ bgNPC.Test.Add('pursuit.hidden_enemy_approach', function(check)
   actor.state = 'take_cover'
   w.states.take_cover.update(actor, nil, {})
   check(actor.state == 'defense', 'losing sight ends an existing cover pause')
+  actor.state = 'take_cover'
+  w.states.take_cover.update(actor, nil, {cover = Vector(100, 0, 0), give_up = w.now + 8})
+  check(actor.state == 'defense', 'losing sight on the way to cover ends the approach')
+end)
+
+bgNPC.Test.Add('pursuit.cover_arrival', function(check)
+  local w = World()
+  w.Load('brain/fsm/states/sv_take_cover.lua')
+  local actor, enemy = w.Actor(), w.Entity(600)
+  function actor.npc:SetAngles(angles) self.angles = angles end
+  actor:AddEnemy(enemy)
+  enemy.visible, actor.state = false, 'take_cover'
+  local data = {cover = Vector(45, 0, 0), give_up = w.now + 8}
+  w.states.take_cover.update(actor, nil, data)
+  check(actor.state == 'take_cover' and actor.body.stopped and data.hide_until == w.now + 3, 'a corner that hides the actor on arrival is successful cover')
+  w.now = w.now + 3.1
+  w.states.take_cover.update(actor, nil, data)
+  check(actor.state == 'defense' and actor.cover_until == w.now + 10, 'the completed crouch grants the fight interval')
+end)
+
+bgNPC.Test.Add('pursuit.cover_no_enemies', function(check)
+  local w = World()
+  w.Load('brain/fsm/states/sv_take_cover.lua')
+  local actor = w.Actor()
+  function actor:RandomState() return self.state end
+  actor.state = 'take_cover'
+  w.states.take_cover.update(actor, nil, {hide_until = w.now + 3})
+  check(actor.state == 'none', 'without enemies or a random state a crouching actor still leaves cover')
 end)
 
 bgNPC.Test.Add('pursuit.hidden_group_approach', function(check)
@@ -405,6 +435,155 @@ bgNPC.Test.Add('pursuit.hidden_group_approach', function(check)
   check(leader.squad and leader.squad.slot == known, 'the column approaches the known position without a 550-unit standoff')
   check(member.enemy_last_position[enemy] == known, 'the group passes its observed position to a member that never saw the target')
   check(member:GetEnemy() == enemy and leader:GetEnemy() == enemy, 'group motion, body selection and planning resolve the same enemy')
+end)
+
+local function PlayerTarget(w, x)
+  local ply = w.Entity(x)
+  function ply:IsPlayer() return true end
+  function ply:Alive() return self.health > 0 end
+  function ply:GetVehicle() return NULL end
+  ply.WorldSpaceCenter = ply.GetPos
+  return ply
+end
+
+bgNPC.Test.Add('pursuit.fov_flight', function(check)
+  local w = World()
+  local actor, ply = w.Actor(), PlayerTarget(w, 75)
+  actor.npc.EyePos = actor.npc.GetPos
+  actor.state = 'run_from_danger'
+  w.Load('brain/fsm/states/sv_run_from_danger.lua')
+  actor.state_data.next_path_update = 200
+  actor:AddEnemy(ply)
+  ply.pos = Vector(-75, 0, 0)
+  for second = 101, 166 do
+    w.now = second
+    actor:EnemiesRecalculate()
+  end
+  w.states.run_from_danger.update(actor)
+  check(actor.state == 'run_from_danger' and actor:GetFearThreat() == ply, 'turning away during flight must not end an open pursuit')
+  ply.visible = false
+  w.now = 167
+  actor:EnemiesRecalculate()
+  check(actor.enemy_last_seen[ply] == 166, 'cover blocks rear sight')
+  ply.visible = true
+  w.now = 171
+  actor:EnemiesRecalculate()
+  check(actor.enemy_last_seen[ply] == 171, 'attention includes the fifth second')
+  w.now = 177
+  actor:EnemiesRecalculate()
+  w.states.run_from_danger.update(actor)
+  check(actor.state == 'dyspnea_danger', 'after six seconds a rear approach goes unnoticed')
+end)
+
+bgNPC.Test.Add('pursuit.fov_settings', function(check)
+  local w = World()
+  local actor, suspect, other = w.Actor(), PlayerTarget(w, -300), PlayerTarget(w, -100)
+  local npc = actor.npc
+  npc.EyePos = npc.GetPos
+  local wanted = suspect
+  w.bgNPC.Modules.Get = function() return {HasWanted = function(_, target) return target == wanted end} end
+  local sees = w.bgNPC.Vision.SeesPlayer
+  actor:AddEnemy(suspect)
+  check(not actor:GetThreatContactTime(suspect) and not sees(npc, suspect), 'adding a target gives no rear sight')
+  w.values.bgn_wanted_ignore_fov = 1
+  check(sees(npc, suspect) and not sees(npc, other), 'only this wanted player bypasses facing')
+  wanted = nil
+  check(not sees(npc, suspect), 'ending wanted status invalidates permission even with a cached trace')
+  w.values.bgn_actor_fov = 0
+  check(sees(npc, other), 'global switch applies immediately')
+  w.values.bgn_actor_fov = 1
+  actor.enemy_damage_at = {[suspect] = w.now}
+  check(sees(npc, suspect) and not sees(npc, other), 'damage grants attention only to the attacker')
+  w.values.bgn_actor_fov_memory = 0
+  check(not sees(npc, suspect), 'zero disables even same-tick attention')
+  w.values.bgn_actor_fov_memory = 60
+  actor.state = 'fear'
+  suspect.visible = false
+  w.now = 120
+  actor:EnemiesRecalculate()
+  check(actor:HasEnemy(suspect) and not actor:GetFearThreat(), 'flight expires before the inclusive forgetting boundary')
+  w.now = 121
+  actor:EnemiesRecalculate()
+  check(not actor:HasEnemy(suspect) and not actor:GetThreatContactTime(suspect), 'forgetting clears longer attention')
+end)
+
+bgNPC.Test.Add('pursuit.fov_help', function(check)
+  local w = World()
+  w.Load('actor/components/sh_combat.lua')
+  local caller, ally, ply = w.Actor(), w.Actor(), PlayerTarget(w, 100)
+  caller.npc.EyePos, ally.npc.EyePos = caller.npc.GetPos, ally.npc.GetPos
+  ally.npc.pos = Vector(200, 0, 0)
+  caller.mechanics.call_for_help = true
+  w.bgNPC.Actors.GetInRadius = w.bgNPC.Actors.GetAll
+  function ally:GetReactionForProtect() return 'defense' end
+  caller:AddEnemy(ply)
+  caller:CallForHelp(ply)
+  local sees = w.bgNPC.Vision.SeesPlayer
+  check(not ally.player_last_sighted, 'a report is not a personal sighting')
+  w.now = 103
+  check(ally:HasEnemy(ply) and sees(ally.npc, ply), 'a fresh call permits rear detection')
+  w.now = 110
+  ply.pos = Vector(-100, 0, 0)
+  caller:CallForHelp(ply)
+  check(not ally:ShareEnemyMemory(caller, ply) and not sees(ally.npc, ply), 'a stale call or relay cannot renew attention')
+end)
+
+bgNPC.Test.Add('pursuit.resident_report', function(check)
+  local w = World()
+  w.Load('brain/fsm/states/sv_defense.lua')
+  local officer, ply = w.Actor(), w.Entity(600)
+  function ply:IsPlayer() return true end
+  function ply:Alive() return true end
+  function ply:InVehicle() return false end
+  function officer:HasTeam(team) return team == 'police' end
+  local record = {resident_position = Vector(300, 0, 0)}
+  w.bgNPC.Modules.Get = function() return {GetWanted = function() return record end} end
+  ply.visible = false
+  officer.enemies, officer.enemies_count = {ply}, 1
+  local known = Vector(150, 0, 0)
+  officer.enemy_last_position = {[ply] = known}
+  w.values.bgn_wanted_share_position = 1
+  w.states.defense.update(officer)
+  check(officer.destination == record.resident_position, 'police approach the report instead of tracking a hidden player')
+  w.now = w.now + 4
+  w.values.bgn_wanted_share_position = 0
+  w.states.defense.update(officer)
+  check(officer.destination == known, 'disabling reports restores personal memory')
+end)
+
+bgNPC.Test.Add('pursuit.hidden_wanted_player', function(check)
+  local w = World()
+  local civilian, officer, ply = w.Actor(), w.Actor(), w.Entity(300)
+  function ply:IsPlayer() return true end
+  function ply:Alive() return true end
+  function ply:GetVehicle() return NULL end
+  ply.WorldSpaceCenter = ply.GetPos
+  civilian.npc.EyePos = civilian.npc.GetPos
+  officer.npc.EyePos = officer.npc.GetPos
+  function officer:HasTeam(team) return team == 'police' end
+  w.bgNPC.Modules.Get = function() return {HasWanted = function() return true end} end
+  civilian.state = 'run_from_danger'
+  civilian:AddEnemy(ply)
+  local seen = Vector(ply.pos)
+  w.now = 102
+  ply.visible, ply.pos = false, Vector(50, 0, 0)
+  officer:AddEnemy(ply)
+  check(not officer.enemy_last_position, 'reinforcements cannot locate a hidden player from wanted status alone')
+  check(officer:ShareEnemyMemory(civilian, ply) and officer.enemy_last_seen[ply] == 100, 'radio preserves observation age')
+  civilian:EnemiesRecalculate()
+  local threat, position = civilian:GetFearThreat()
+  check(threat == ply and position == seen, 'flight uses the observed position')
+
+  w.now = 106
+  check(not civilian:GetFearThreat(), 'losing sight allows a rest')
+  local other = w.Entity(400)
+  civilian:AddEnemy(other)
+  check(civilian:GetFearThreat() == other, 'the hidden player cannot mask another threat')
+  w.now = 121
+  civilian:EnemiesRecalculate()
+  officer:EnemiesRecalculate()
+  check(not civilian:HasEnemy(ply) and civilian:HasEnemy(other), 'only the hidden player is forgotten')
+  check(officer:HasEnemy(ply) and officer.enemy_last_position[ply] == seen, 'police retain the search without tracking through cover')
 end)
 
 bgNPC.Test.Add('pursuit.wanted_target_is_known', function(check)
@@ -659,4 +838,17 @@ bgNPC.Test.Add('pursuit.nextbot_unstuck_combat_guard', function(check)
   bot:HandleStuck(path)
   bot:PullOut()
   check(bot.teleports == 0, 'siege protection remains independent of distance')
+end)
+
+bgNPC.Test.Add('pursuit.team_enemy_player_life', function(check)
+  local w = World()
+  w.Load('api/sv_combat.lua')
+  local actor, ply = w.Actor(), PlayerTarget(w, 100)
+  actor.npc.EyePos = actor.npc.GetPos
+  actor:AddEnemy(ply)
+  function ply:Alive() return self.alive end
+  ply.alive, ply.health = true, 0
+  check(w.bgNPC.Combat.IsEnemyOfTeam(actor, ply), 'a living player at zero HP remains an enemy')
+  ply.alive, ply.health = false, 100
+  check(not w.bgNPC.Combat.IsEnemyOfTeam(actor, ply), 'health alone cannot revive a dead player')
 end)

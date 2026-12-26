@@ -39,7 +39,7 @@ end
 
 snet.Callback('bgn_movement_mesh_load_info', function(_, count) LoadPointInfo(count) end).Protect()
 snet.Callback('bgn_movement_mesh_load_from_client_cl', function(_, data_table)
-  local newMap = BGN_NODE:JsonToMap(data_table)
+  local newMap = BGN_NODE:JsonToMap(data_table, true)
   local count = table.Count(newMap)
   LoadPointInfo(count)
   BGN_NODE:ClearNodeMap()

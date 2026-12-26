@@ -7,19 +7,20 @@ hook.Add('Think', 'BGN_ActorAnimationController', function()
     -- runs every tick for every actor: the field check first, IsAlive only for the few animated ones
     if actor and actor.is_animated and actor:IsAlive() then
       local npc = actor:GetNPC()
+      local sequence = actor.anim_sequence
       -- frozen AI: under SCHED_SLEEP the engine drops the script state every ~0.3 s and runs its own
       -- schedule for a tick, the NPC flickers between that and the sequence. Set once, not every tick
       if isfunction(npc.SetSchedule) then
         if not npc:IsCurrentSchedule(SCHED_NPC_FREEZE) then
           npc:SetNPCState(NPC_STATE_SCRIPT)
           npc:SetSchedule(SCHED_NPC_FREEZE)
-        elseif npc:GetPlaybackRate() == 0 and actor:HasState('scenic_npc') then
-          -- The engine's freeze task stops playback when it first runs, after the scene has started.
+        elseif isnumber(sequence) and npc:GetPlaybackRate() == 0 then
+          -- The freeze task also pauses the sequence after it starts. Keep AI frozen
+          -- while the actor's static animation plays, preserving nonzero custom speeds.
           npc:SetPlaybackRate(1)
         end
       end
 
-      local sequence = actor.anim_sequence
       if isnumber(sequence) then
         if npc:GetSequence() ~= sequence then
           -- taken anyway (a schedule set by someone else): back on the same frame, not from the start

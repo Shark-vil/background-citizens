@@ -165,6 +165,13 @@ function Util.IsDoorLocked(ent)
   return true
 end
 
+-- A closing leaf is neither open nor fully closed. Poses need stationary support.
+function Util.IsDoorClosed(ent)
+  if not Util.IsDoor(ent) then return false end
+  if ent:GetClass() == 'prop_door_rotating' then return ent:GetInternalVariable('m_eDoorState') == 0 end
+  return ent:GetInternalVariable('m_toggle_state') == 1
+end
+
 -- Open or opening. Unknown door type: treated as closed.
 function Util.IsDoorOpen(ent)
   local state = ent:GetInternalVariable('m_eDoorState') -- prop_door_rotating: 0 closed, 1 opening, 2 open, 3 closing

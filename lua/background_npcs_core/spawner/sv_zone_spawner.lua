@@ -171,6 +171,51 @@ local function CountAliveInArea(area, actorType)
   return count
 end
 
+-- A restricted box with a positive Maintain rule is a patrol area.
+-- Plain no-spawn boxes still allow pedestrians to pass through.
+local function IsPatrolArea(area)
+  if not area.restricted then return false end
+  for _, entry in pairs(area.actors) do
+    if entry.mode == AREA_MODE_BOOSTED and entry.count > 0 then return true end
+  end
+  return false
+end
+
+-- Keep the local complement on foot. Explicit removal and population limits win.
+function bgNPC:IsPatrollingArea(actorType, position)
+  for _, area in pairs(bgNPC.SpawnArea) do
+    local mode, target = self:GetAreaActorMode(area, actorType)
+    if area.restricted and mode == AREA_MODE_BOOSTED and target > 0
+      and position:WithinAABox(area.startPoint, area.endPoint)
+      and CountAliveInArea(area, actorType) <= target then return true end
+  end
+  return false
+end
+
+-- Build constraints once per walk order. Visitors already inside can walk out.
+function bgNPC:GetPatrolFilter(actorType, origin)
+  if not next(bgNPC.SpawnArea) then return end
+  local rules = {}
+  for _, area in pairs(bgNPC.SpawnArea) do
+    if IsPatrolArea(area) then
+      local inside = origin:WithinAABox(area.startPoint, area.endPoint)
+      local mode, target = self:GetAreaActorMode(area, actorType)
+      if inside and mode == AREA_MODE_BOOSTED and target > 0 then
+        rules[area] = true
+      elseif not inside and mode == AREA_MODE_BLOCKED then
+        rules[area] = false
+      end
+    end
+  end
+  if not next(rules) then return end
+  return function(position)
+    for area, inside in pairs(rules) do
+      if position:WithinAABox(area.startPoint, area.endPoint) ~= inside then return false end
+    end
+    return true
+  end
+end
+
 -- Every overlapping area must permit automatic creation or relocation.
 function bgNPC:IsValidSpawnArea(actorType, spawnPosition)
   for _, area in pairs(bgNPC.SpawnArea) do

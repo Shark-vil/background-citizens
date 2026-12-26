@@ -40,16 +40,17 @@ local function Seize(actor, car)
   return true
 end
 
--- the next state may refuse (its enemies come back only in stop): walk then, never stay here
-local function Leave(actor, next_state)
+-- Check live targets again after the turn. A suspect may have died while boarding.
+local function Leave(actor, data)
+  local has_enemies = not actor:HasNoEnemies() or (data.enemies and #data.enemies > 0)
+  local next_state = data.after_state or (has_enemies and 'defense' or 'walk')
   actor:SetState(next_state)
   if actor:HasState('go_to_police_car') then actor:SetState('walk', nil, true) end
 end
 
--- seated: the state ends (its stop gives the enemies back)
 hook.Add('BGN_OnEnterVehicle', 'BGN_GoToCarSeated', function(actor)
   if not actor:HasState('go_to_police_car') then return end
-  Leave(actor, actor:GetStateData().next_state or 'walk')
+  Leave(actor, actor:GetStateData())
 end)
 
 bgNPC.States.Register('go_to_police_car', 'danger', {
@@ -65,11 +66,15 @@ bgNPC.States.Register('go_to_police_car', 'danger', {
     end
     if not car and data.seize then car, seize = NearestCar(actor, 'CanSeize'), true end
     if not car then return true end
-    local enemies = table.Copy(actor.enemies)
-    actor:RemoveAllEnemies()
-    actor.mechanics.enemies_controller = false
-    local body = actor:GetBody()
-    body:SetDisposition(body:GetEnemy(), D_NU)
+    -- Police must still receive reports and witness new offenses on the way back.
+    local enemies
+    if not actor:HasTeam('police') and actor.mechanics.enemies_controller then
+      enemies = table.Copy(actor.enemies)
+      actor:RemoveAllEnemies()
+      actor.mechanics.enemies_controller = false
+      local body = actor:GetBody()
+      body:SetDisposition(body:GetEnemy(), D_NU)
+    end
     return state, {
       car = car,
       seize = seize,
@@ -82,52 +87,74 @@ bgNPC.States.Register('go_to_police_car', 'danger', {
   update = function(actor, state, data)
     local npc = actor:GetNPC()
     local car = data.car
-    if not actor:CheckMoveUpdate('state_go_to_police_cat', 2) then return end
-    -- nothing to fight once inside or given up: back to calm
-    local next_state = data.after_state or (#data.enemies ~= 0 and 'defense' or 'walk')
+    local pos = npc:GetPos()
+    if actor:HasTeam('police') and bgNPC.Actor.Helpers.HasFootThreat(actor, pos) then
+      Leave(actor, data)
+      return
+    end
     if not IsValid(car) or data.timeout < CurTime() then
-      Leave(actor, next_state)
+      Leave(actor, data)
       return
     end
 
     if data.boarding then return end
-    actor:WalkToTarget(car, 'run')
-    local dist = npc:GetPos():DistToSqr(car:GetPos())
+    local dist = pos:DistToSqr(car:GetPos())
+    if dist > MAX_CAR_DIST_SQR then
+      Leave(actor, data)
+      return
+    end
     if data.seize then
-      if dist > SEIZE_DIST_SQR then return end
+      if dist > SEIZE_DIST_SQR then
+        actor:WalkToTarget(car, 'run')
+        return
+      end
       if not Seize(actor, car) then
-        Leave(actor, next_state) -- someone took it first, or a player got in
+        Leave(actor, data)
         return
       end
     else
+      local door = car:NearestPoint(pos)
+      local at_door = pos:DistToSqr(door) <= ENTER_DIST_SQR
+      if not at_door and data.next_check and data.next_check > CurTime() then return end
+      local provider = BGN_VEHICLE:GetVehicleProvider(car)
+      local available
       if data.replacement then
-        local provider = BGN_VEHICLE:GetVehicleProvider(car)
-        if not provider or provider.replacement ~= actor or not provider:CanReplaceDriver(actor) then
-          Leave(actor, next_state)
-          return
-        end
+        available = provider and provider.replacement == actor and provider:CanReplaceDriver(actor)
+      else
+        available = provider and provider:CanBoard(actor)
       end
-      if npc:GetPos():DistToSqr(car:NearestPoint(npc:GetPos())) > ENTER_DIST_SQR then return end
+      if not available then
+        Leave(actor, data)
+        return
+      end
+      if not at_door then
+        data.next_check = CurTime() + .5
+        -- WalkToTarget stops 150 units from the origin, often short of a side door.
+        if not data.next_move or data.next_move <= CurTime() then
+          actor:WalkToPos(door, 'run')
+          data.next_move = CurTime() + 2
+        end
+        return
+      end
     end
 
     -- boarding is visible (turn to the car): stay in the state until the actor is seated (BGN_OnEnterVehicle above), or the timeout
     local delay = actor:EnterVehicle(car, true)
     if not delay then
-      Leave(actor, next_state)
+      Leave(actor, data)
       return
     end
 
     data.boarding = true
     data.timeout = math.min(data.timeout, CurTime() + delay + 2)
-    data.next_state = next_state
   end,
   stop = function(actor, state, data)
     if data.replacement then
       local provider = BGN_VEHICLE:GetVehicleProvider(data.car)
       if provider and provider.replacement == actor then provider.replacement = nil end
     end
-    actor.mechanics.enemies_controller = true
     if data.enemies then
+      actor.mechanics.enemies_controller = true
       for _, enemy in ipairs(data.enemies) do
         actor:AddEnemy(enemy)
       end

@@ -3,7 +3,7 @@
   local jsonString = BGN_NODE:GetRouteFileData()
   hook.Run('BGN_PreLoadRoutes', map_name)
   BGN_NODE:ClearNodeMap()
-  if jsonString then BGN_NODE:SetMap(BGN_NODE:JsonToMap(jsonString)) end
+  if jsonString then BGN_NODE:SetMap(BGN_NODE:JsonToMap(jsonString, true)) end
   local count = BGN_NODE:CountNodesOnMap()
   bgNPC:Log('Load citizens walk points - ' .. tostring(count), 'Route')
   hook.Run('BGN_PostLoadRoutes', map_name)

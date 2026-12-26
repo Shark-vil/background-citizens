@@ -1,416 +1,89 @@
-# Actor Configuration Options
+# Actor configuration options
 
-## enabled
-- *boolean*
-- Whether the actor is enabled by default in the options menu or not.
-```lua
--- Yes
-enabled = true
--- No
-enabled = false
-```
+Define types in a shared [config module](Creating-Custom-NPCs.md). Built-in definitions are under `lua/background_npcs_core/config/actors/`. The source registers initial type switches and quotas from raw fields, and each actor receives a copy of the resolved configuration for its behavior. Saved console values can override the initial quota.
 
-## class
-- *string | table*
-- NPC entity class. May be in the form of a string or a list of strings.
-```lua
--- string
-class = 'npc_citizen'
--- table
-class = {
-	'npc_citizen',
-	'npc_metropolice'
-}
-```
+<a id="inherit"></a>
 
-## name
-- *string*
-- The name of the actor, which is displayed in the options menu.
-```lua
--- string
-name = 'Amogus'
-```
+## Reuse a definition
 
-## fullness
-- *number*
-- Percentage filling from **0** to **100**. Used when changing the slider for the total number of NPCs on the map.
-```lua
--- number
--- If the npc limit is 30, then it will be 50% of the number 30.
-fullness = 50
-```
+Set `inherit = 'citizen'` to copy fields that are absent. Explicit `false` overrides inheritance for a field where the consumer accepts it. `team = '@citizen'` copies just that field. A reference such as `'@citizen@police'` uses the first available scalar, or combines tables by appending indexed values and filling absent keyed values. Use acyclic references. Edit the original definitions and clear the config cache before creating new actors. Existing actors keep their copies.
 
-## limit
-- *number*
-- Sets a fixed number of NPCs to spawn by default. **Attention**: this parameter is not compatible with "*fullness*". But you can still change this slider individually.
-```lua
--- number
--- When changing the slider for the total number of NPCs, the limit will always be at a value of - 5.
-limit = 5
-```
+## Identity and limits
 
-## team
-- *table*
-- Team to which the actor belongs. Default teams: **residents, police, bandits, zombies**.
-```lua
--- table
--- is in the team of citizens
-team = { 'residents' }
--- is a member of the citizen and police team
-team = { 'residents', 'police' }
-```
+| Field | Type | Contract |
+| --- | --- | --- |
+| <a id="enabled"></a>`enabled` | boolean | Initial per-type enable switch; absent is off. |
+| <a id="class"></a>`class` | string / list | Engine NPC class or a list of class choices. Required by `SetActor`. The body setting can substitute a NextBot. |
+| <a id="name"></a>`name` | string | Display name of the type in menus. |
+| `menu_names` | table | Optional localized names for the NPC types page. The menu uses them only while `name` matches one of the translations. |
+| <a id="fullness"></a>`fullness` | number | Percent of the population scale `bgn_max_npc`, rounded to an actor count. Use 0–100. Takes priority over `limit` on this definition. |
+| <a id="limit"></a>`limit` | number | Fixed default count when the raw definition has no `fullness`. If both are absent, the default is zero. |
+| <a id="wanted_level"></a>`wanted_level` | number | Level 1–5 for a response type. If wanted mode is off or the level is unreachable with level growth off, the type can spawn normally. |
+| <a id="respawn_delay"></a>`respawn_delay` | number | Seconds for the type's death-replacement queue. `0` gives no delay; use a number even when overriding an inherited value. |
+| <a id="validator"></a>`validator` | function | `validator(data, actor_type)` can return `false` to skip the current automatic pedestrian spawn. General manual `SpawnActor` has separate checks. |
+
+## Appearance, equipment and reactions
+
+| Field | Type | Contract |
+| --- | --- | --- |
+| <a id="models"></a>`models` | list | Installed `.mdl` paths. Use a list for a single class or a table keyed by class for a multiple-class definition. Global random models and model hooks use separate paths. |
+| <a id="default_models"></a>`default_models` | boolean | When a valid configured model is available, `true` keeps the engine model 20% of the time. See the [model override example](Modification-of-Existing-NPCs.md). |
+| <a id="random_skin"></a>`random_skin` | boolean | Randomize a model's skin when supported. |
+| <a id="random_bodygroups"></a>`random_bodygroups` | boolean | Randomize bodygroups when supported. |
+| <a id="health"></a>`health` | number / table | Fixed starting health or an inclusive integer range `{ min, max }`. An absent value leaves the entity's health setup in place. |
+| <a id="money"></a>`money` | number / table | Death reward or an inclusive integer range `{ min, max }`. Requires enabled money drops and a `BGN_DropMoney` handler. |
+| <a id="weapons"></a>`weapons` | list | Weapon classes from which the actor makes its configured selection. |
+| <a id="getting_weapon_chance"></a>`getting_weapon_chance` | number / false | Percent chance to select from `weapons`. `false` or omission skips the chance roll. |
+| <a id="persistent_weapon"></a>`persistent_weapon` | string / false | Fallback firearm class; keep a weapon equipped even in calm states. `false` can override inheritance. |
+| <a id="weapon_skill"></a>`weapon_skill` | enum | GMod `WEAPON_PROFICIENCY_*` value. NextBot bodies use it for spread. |
+| <a id="team"></a>`team` | list | Team IDs, such as `residents`, `police` or `bandits`. An actor can belong to multiple teams. |
+| <a id="relationship"></a>`relationship` | table | Disposition overrides under keys such as `@player`, `@actor`, `@team` and `@npc`. Values include `D_HT`, `D_LI`, `D_NU`. |
+| <a id="at_random"></a>`at_random` | table | Relative weights by state ID for calm action selection, for example `{ walk = 80, idle = 20 }`. |
+| <a id="at_damage"></a>`at_damage` | table | Relative weights for reactions to damage to this actor. |
+| <a id="at_protect"></a>`at_protect` | table | Relative weights for reactions to harm to an ally. |
+| <a id="disable_states"></a>`disable_states` | boolean | `true` blocks ordinary state transitions. Forced transitions have separate rules. |
+| <a id="replics"></a>`replics` | table | Maps `state_names` and `state_groups` to phrase group IDs. [Voices and phrase tables](../systems/voices.md) |
+| <a id="bsmod_damage_animation_disable"></a>`bsmod_damage_animation_disable` | boolean | Prevents optional BSMod damage animations for this actor. |
+
+## Vehicle configuration
+
+| Field | Type | Contract |
+| --- | --- | --- |
+| <a id="vehicles"></a>`vehicles` | list | Registered vehicle class IDs. Availability depends on the installed base, vehicle and [driving provider](../systems/vehicles.md). |
+| <a id="max_vehicle"></a>`max_vehicle` | number | Initial vehicle cap from this type's raw definition. Defaults to zero. |
+| <a id="vehicle_group"></a>`vehicle_group` | string | Vehicle affiliation used when choosing whether an actor may use a car. |
+| <a id="vehicle_multiply_speed"></a>`vehicle_multiply_speed` | table | Speed multipliers by state group, such as `{ danger = 4 }`. |
+| <a id="enter_to_exist_vehicle_chance"></a>`enter_to_exist_vehicle_chance` | number | Percent chance to use an eligible existing vehicle as part of recycling. |
+| <a id="vehicles_random_color"></a>`vehicles_random_color` | boolean / string | `true` to tint spawned vehicles, `false` to disable, `'white'` to tint only initially white entities. The model must support entity color. |
+| <a id="vehicles_strict_color_chance"></a>`vehicles_strict_color_chance` | number | Percent chance to use a subdued color when random paint applies. |
+| <a id="vehicles_random_skin"></a>`vehicles_random_skin` | boolean | Random skin for the newly spawned car when its model has a choice. |
+| <a id="vehicles_random_bodygroups"></a>`vehicles_random_bodygroups` | boolean | Random bodygroups for the newly spawned car. |
+| <a id="protected_vehicle_crew"></a>`protected_vehicle_crew` | boolean | Defaults to `false`. While an intact vehicle protects the crew, normal AI exits and occupant damage are blocked. Forced exits are possible. |
+
+<a id="legacy-range-fields"></a>
+
+Reaction weights need no total of 100. Core does not read the retired `at_random_range`, `at_damage_range` or `at_protect_range` fields.
 
 ## spawn_danger
 
-Set `spawn_danger` to a group name to enable the server-side restriction. When an actor in the group dies,
-new spawns in that group are blocked within 1500 units for 60 seconds or until the tracked killer dies.
-Use the same name on several actor types to share their areas. Map cleanup clears all areas.
+When an actor dies, the server blocks spawns of its group around the death position. The **victim** determines the limits. Two types in one group can create areas of different sizes. Areas expire on timeout, tracked killer death or map cleanup.
+
+In shared config after registering the types, give two types a shared radius slider and a fixed duration.
 
 ```lua
-bgNPC.cfg:EditActor('police', { spawn_danger = 'patrol' })
-```
-
-Set the field to `false` to opt out, including when a parent config enables it. If the field is absent
-after inheritance, actors on the `bandits` team default to the `bandits` group. The built-in medic
-uses the `medics` group, whose radius and duration come from the [medic settings](../systems/medics.md).
-
-## weapons
-- *table*
-- A weapon that an actor can spawn with. The weapon is not in the hands, it is "in the pocket". NPC takes (spawns) weapons if necessary.
-```lua
--- table
-weapons = { 'weapon_pistol' }
-weapons = { 'weapon_pistol', 'weapon_shotgun' }
-```
-
-## getting_weapon_chance
-- *boolean* | *number*
-- The chance at which an NPC can get a weapon. If set to "false", the NPC will always take weapons.
-```lua
--- number
--- 20% chance to spawn with a weapon
-getting_weapon_chance = 20
--- boolean
--- always take a weapon
-getting_weapon_chance = false
-```
-
-## money
-- *table* | *number*
-- How much money can an NPC throw away after death. Works if there are handlers and mods for money. You can specify a fixed or random amount.
-```lua
--- number
--- Always throw away "30" money upon death.
-money = 30
--- table
--- Throw away a random amount of money from "1" to "20". If 0 falls out, then nothing will come of it.
-money = { 0, 20 }
-```
-
-## health
-- *table* | *number*
-- How much health the npc can spawn with. You can specify a fixed or random number.
-```lua
--- number
--- The NPC spawns with "50" health each time.
-health = 50
--- table
--- The NPC spawns with a random amount of health from "30" to "100".
-health = { 30, 100 }
-```
-
-## weapon_skill
-- *number* | *enum*
-- Sets weapon proficiency ([Read More](https://wiki.facepunch.com/gmod/Enums/WEAPON_PROFICIENCY)). Works for NextBot actors too (it scales their spread). An actor that was spawned without a weapon and picked one up always shoots with `WEAPON_PROFICIENCY_POOR`.
-```lua
--- number / enum
-weapon_skill = WEAPON_PROFICIENCY_POOR
-```
-
-## replics
-- *table*
-- Sets the lines to be spoken by NPCs in different states: now and then an actor in that state (`state_names`) or
-state group (`state_groups`) says a random phrase of the table `bgNPC.cfg.replics[id]` (text and voice, see
-[Voices](../systems/voices.md)).
-```lua
-replics = {
-	state_groups = { ['calm'] = 'calm' },
-	state_names = { ['fear'] = 'fear', ['run_from_danger'] = 'fear' },
-}
-```
-
-## max_vehicle
-- *number*
-- Sets the maximum number of vehicles to spawn.
-```lua
--- number
--- Spawn a maximum of 2 cars for a given actor type.
-max_vehicle = 2
-```
-
-## vehicle_multiply_speed
-- *table*
-- Speed multiplier by state group.
-```lua
-vehicle_multiply_speed = { danger = 4 }
-```
-
-## enter_to_exist_vehicle_chance
-- *number*
-- Chance for an existing or new actor to get into a transport on the map, instead of being removed or teleported.
-```lua
--- number
--- 10% chance to board an existing vehicle on the map.
-enter_to_exist_vehicle_chance = 10
-```
-
-## vehicles_strict_color_chance
-- *number*
-- Works if random colors (*vehicles_random_color*) are enabled. Sets limits on bright colors, making them less toxic.
-```lua
--- number
--- 25% chance of setting a strict color.
-vehicles_strict_color_chance = 25
-```
-
-## protected_vehicle_crew
-
-Set `protected_vehicle_crew = true` for actors who should stay inside a vehicle and take no damage while it is intact. Vehicle chassis health is used when available, followed by vehicle health; vehicles without a health value protect occupants until removed. Forced exits remain possible. The default is `false`.
-
-## vehicles_random_color
-- *boolean / string*
-- On the server, `true` randomly tints each vehicle spawned for the actor. Use `'white'` to tint only vehicles whose initial entity RGB is white (255, 255, 255). Reserve this mode for standard vehicles whose body materials respond to the Color tool.
-```lua
--- boolean
--- Turn on random colors.
-vehicles_random_color = true
--- boolean
--- Turn off random colors.
-vehicles_random_color = false
--- Randomize only white vehicles.
-vehicles_random_color = 'white'
-```
-
-## vehicles_random_skin
-- *boolean*
-- Selects a random model skin when an actor's vehicle spawns with more than one skin.
-```lua
--- boolean
--- Enable random skins.
-vehicles_random_skin = true
--- boolean
--- Disable random skins.
-vehicles_random_skin = false
-```
-
-## vehicles_random_bodygroups
-- *boolean*
-- Random bodygroup switcher for vehicles.
-```lua
--- boolean
--- Enable random bodygroups.
-vehicles_random_bodygroups = true
--- boolean
--- Disable random bodygroups.
-vehicles_random_bodygroups = false
-```
-
-## vehicle_group
-- *string*
-- Sets the primary group for this actor's car.
-```lua
--- string
--- Allows only actors from the police group to get into the car
-vehicle_group = 'police'
-```
-
-## vehicles
-- *table*
-- A list of cars that can be created for this actor. All major vehicle bases must be supported. If there are problems with any base - let me know.
-```lua
--- table
--- Sets the actor's vehicles list
-vehicles = {
-	'sim_fphys_pwavia',
-	'sim_fphys_pwgaz52',
-	'sim_fphys_pwhatchback',
-}
-```
-
-## Legacy range fields
-
-`at_random_range`, `at_damage_range` and `at_protect_range` are obsolete and unused. State selection uses relative weights from the corresponding tables; they need not sum to 100.
-
-## at_random
-- *table*
-- Actions that the actor will perform after a random period of time.
-```lua
--- 50% chance to walk, 50% chance to rest
-at_random = {
-	['walk'] = 50,
-	['idle'] = 50,
-}
-```
-
-## at_damage
-- *table*
-- Actions that the actor will take if he is attacked.
-
-## at_protect
-- *table*
-- Actions an actor will take if his ally is attacked.
-
-## respawn_delay
-- *number*
-- Set the spawn delay in seconds from the moment the actor dies. Each death of the type queues one delayed spawn, so several deaths come back one per delay. Inherited through `inherit`; a child turns it off with `0` (not `false`).
-```lua
--- The actor will spawn 5 seconds after death if the global spawn delay is less than this limit.
-respawn_delay = 5
-```
-
-## wanted_level
-- *number*
-- Relevant only in the case of an active module on the "Wanted System". Set the level at which NPCs can spawn (*1 to 5*)
-```lua
--- Compare actors only if wanted level - 3
-wanted_level = 3
-```
-
-## disable_states
-- *boolean*
-- Possibility to turn off Background NPCs state logic. This allows you to spawn NPCs on the map, but not change their original behavior.
-```lua
--- NPCs will not use the state system of their Background NPCs
-disable_states = true
-```
-
-## validator
-- *function*
-- Checks the validity of the data before creating the actor. Can cancel the creation of the actor if it returns "false".
-```lua
--- @self - config data
--- @npc_type - actor type/id
-validator = function(self, npc_type)
-	-- Cancels the creation of an actor if its class is not in the list of NPCs.
-	if list.Get('NPC')[self.class] == nil then
-		return false
-	end
-end,
-```
-
-## inherit
-- *string*
-- Inherits data from another actor. Useful if you don't want to overwrite the same parameters all the time.
-```lua
--- For example, this is our main actor.
-bgNPC.cfg:SetActor('actor_1', {
-	enabled = true,
-	name = 'Actor 1',
-	class = 'npc_citizen',
-	fullness = 64,
-	team = { 'residents' },
-	health = 1000,
-	at_random = {
-		['walk'] = 50,
-		['idle'] = 50,
-	},
-	at_damage = { ['defense'] = 100 },
-	at_protect = { ['defense'] = 100 }
+bgNPC.CVars.Register('bgn_patrol_radius', 2500, 'Patrol danger radius', 0, 5000)
+bgNPC.cfg:EditActor('police', {
+  spawn_danger = {group = 'patrol', radius = 'bgn_patrol_radius', duration = 90},
 })
-
--- This actor uses the "inherit" parameter to borrow the missing parameters it takes from "actor_1"
-bgNPC.cfg:SetActor('actor_2', {
-	enabled = true,
-	name = 'Actor 2',
-	inherit = 'actor_1',
-	team = { 'bandits' },
-	at_protect = { ['fear'] = 100 },
-})
-
--- This actor uses the "inherit" parameter to borrow missing parameters, which it takes from "actor_2", which previously borrowed data from "actor_1".
--- But there is also a team parameter where we explicitly specify from which actor we want to borrow data.
--- The "@" sign is used to indicate the actor from which we want to borrow a similar field.
-bgNPC.cfg:SetActor('actor_3', {
-	enabled = true,
-	name = 'Actor 3',
-	inherit = 'actor_2',
-	team = '@actor_1',
-	at_damage = { ['fear'] = 100 },
-	at_protect = { ['fear'] = 100 }
-})
+bgNPC.cfg:EditActor('thief', {spawn_danger = '@police'})
 ```
 
-## random_skin
-- *boolean*
-- Enables an option for NPCs to spawn with random skins.
-```lua
--- Enable random skins
-random_skin = true
--- Disable random skins
-random_skin = false
-```
-
-## random_bodygroups
-- *boolean*
-- Enables an option for NPCs to spawn with random bodygroups.
-```lua
--- Enable random bodygroups
-random_bodygroups = true
--- Disable random bodygroups
-random_bodygroups = false
-```
-
-## default_models
-- *boolean*
-- Enables or disables the use of standard NPC models. Useful if you use custom models.
-```lua
--- Enable default models
-default_models = true
--- Disable default models
-default_models = false
-```
-
-## models
-- *table*
-- Sets a list of custom npc models.
-```lua
-models = {
-	'models/smalls_civilians/pack1/hoodie_male_01_f_npc.mdl',
-	'models/smalls_civilians/pack1/hoodie_male_02_f_npc.mdl',
-	'models/smalls_civilians/pack1/zipper_female_01_f_npc.mdl',
-	'models/smalls_civilians/pack1/zipper_female_02_f_npc.mdl',
-}
-```
-
-## relationship
-- *table*
-- Set values for relations that will be applied to the actor after spawning ([Read More](https://wiki.facepunch.com/gmod/Enums/D)). 
-```lua
-relationship = {
-	['@player'] = D_HT,	-- Hate the players
-	['@actor'] = D_HT,	-- Hate other actors
-	['@team'] = D_LI,	-- Befriend team members
-	['@npc'] = D_NU,	-- Be neutral towards other NPCs
-}
-```
-
-## bsmod_damage_animation_disable
-- *boolean*
-- Compatibility with BSmod addon. Prevents the addon from using animations on actors.
-```lua
--- Disable animations
-bsmod_damage_animation_disable = true
--- Enable animations
-bsmod_damage_animation_disable = false
-```
-
----
-
-
+- For a fixed radius use a number such as `radius = 2500` and omit ConVar registration. A table requires a nonempty string `group`.
+- A string such as `spawn_danger = 'patrol'` uses `bgNPC.cfg.spawn_danger_groups.patrol` if defined. Otherwise the defaults are 1500 units and 60 seconds. An inline table supplies its own limits. Each missing or invalid limit, including an unregistered ConVar, falls back to its default.
+- `duration = 0` prevents new areas. The server sets expiry at death. Radius ConVar changes apply immediately. A zero duration ConVar suspends existing restrictions until re-enabled within their original lifetime.
+- `false` opts out even with inheritance. When absent after inheritance, the first team matching `bgNPC.cfg.spawn_danger_teams` applies (default `bandits`). The `medics` group uses [medic settings](../systems/medics.md).
 
 ## Current behavior and gang fields
-
-Configs resolve through `bgNPC.Config.GetActor`, are cached and copied into each actor. New values do not change existing actors. Vehicle/brain behavior runs on the server; type definitions should exist in both realms.
 
 | Field | Value | Purpose |
 |---|---|---|
