@@ -31,6 +31,10 @@ CLIENT retirement marks the actor removed before pending initialization can regi
 visit a snapshot of task IDs, so task removal/replacement cannot invalidate the live iteration. Long-lived
 services own their repeat loops; returning from a task finishes it. See [audit contracts and limits](core-audit.md).
 
+On SERVER, `Actor.Create` registers the actor on the next tick. The ordinary spawner and
+[ghost crowd](systems/ghost-crowd.md) both use `bgNPC.GetSpawnPopulation(type)` to count actors
+returned by `SpawnActor` during that gap. Registration or early removal ends the reservation.
+
 ## Files and responsibilities
 
 All paths below are relative to the repository root. Under `lua/background_npcs_core/`:

@@ -78,26 +78,66 @@ end)
 
 local spawn_radius = GetConVar('bgn_spawn_radius')
 
--- A fast player can cross several neighbourhoods during the normal unseen delay.
--- Reuse distant pedestrians only after every player has left their spawn radius.
-local function LeftBehind(npc, players)
-  local pos = npc:GetPos()
+local function OutsideAllSpawnRadii(pos, players)
   local radius_sqr = spawn_radius:GetFloat() ^ 2
-  local moving_fast = false
   for _, ply in ipairs(players) do
     if pos:DistToSqr(ply:GetPos()) <= radius_sqr then return false end
-    if not moving_fast and bgNPC.SpawnTravelVelocity(ply) then moving_fast = true end
   end
-  return moving_fast
+  return true
+end
+
+local function IsManagedPedestrian(actor)
+  if not actor or not actor:IsAlive() or actor.scenic_debug_item or actor.eternal then return false end
+  if actor.debugger or actor.data.hidden or actor:InVehicle() then return false end
+  -- The Apache owns its flight and departure regardless of population pressure.
+  return not actor:GetNPC().BGNPoliceHelicopter
+end
+
+local function IsBusy(actor)
+  return actor.state_lock or actor.conversation or actor:HasState(BUSY_STATES)
+    or IsSpeaking(actor)
 end
 
 local function CanRecycle(actor, players)
-  if IsSpeaking(actor) then return false end
-  if bgNPC.Combat.IsInCombatRadius(actor) then return false end
+  if IsBusy(actor) or bgNPC.Combat.IsInCombatRadius(actor) then return false end
   if UpdateLastSeen(actor, players) then return false end
   local unseen = CurTime() - actor.__last_player_interaction
   if unseen >= math.max(0, cvar_unseen_time:GetFloat()) then return true end
-  return unseen >= 2 and LeftBehind(actor:GetNPC(), players)
+  -- A fast player can cross several neighbourhoods during the normal unseen delay.
+  if unseen < 2 or not OutsideAllSpawnRadii(actor:GetNPC():GetPos(), players) then return false end
+  for _, ply in ipairs(players) do
+    if bgNPC.SpawnTravelVelocity(ply) then return true end
+  end
+  return false
+end
+
+-- A full type can give one slot to a visible ghost. Rotate through a small slice
+-- of its live list and trace at most one body per call, without yielding between players.
+local recycle_cursor = {}
+function bgNPC.FreeGhostSlot(npc_type)
+  local actors = bgNPC.Actors.GetByType(npc_type)
+  local players = player.GetAll()
+  if #players == 0 then return false end
+  for _ = 1, math.min(4, #actors) do
+    if #actors == 0 then break end
+    local index = (recycle_cursor[npc_type] or 0) % #actors + 1
+    recycle_cursor[npc_type] = index
+    local actor = actors[index]
+    if IsManagedPedestrian(actor) and not actor.mechanics.ignore_limit and not IsBusy(actor) then
+      local npc = actor:GetNPC()
+      local pos = npc:GetPos()
+      if OutsideAllSpawnRadii(pos, players) and not bgNPC.Combat.IsFighting(npc)
+        and not bgNPC:IsPatrollingArea(npc_type, pos) then
+        for _, ply in ipairs(players) do
+          if not bgNPC.IsSpawnBodyHidden(ply, pos) then return false end
+        end
+        if hook.Run('BGN_PreRemoveNPC', npc) then return false end
+        actor:Remove()
+        return true
+      end
+    end
+  end
+  return false
 end
 
 local function run_remover_process_async(yield, wait, actors, actors_count)
@@ -110,15 +150,12 @@ local function run_remover_process_async(yield, wait, actors, actors_count)
     player_list = player.GetHumans()
     player_count = #player_list
     local actor = actors[i]
-    if not actor or not actor:IsAlive() or actor.scenic_debug_item or actor.eternal or actor.debugger or actor.data.hidden or actor:InVehicle() then continue end
+    if not IsManagedPedestrian(actor) then continue end
     local npc = actor:GetNPC()
-    -- The Apache owns its flight and departure regardless of visibility or population pressure.
-    if npc.BGNPoliceHelicopter then continue end
     local npc_type = actor:GetType()
     if not bgn_enable or player_count == 0 or not bgNPC.Config.IsTypeActive(npc_type) then
       if not hook.Run('BGN_PreRemoveNPC', npc) then actor:Remove() end
     else
-      if actor.state_lock or actor.conversation or actor:HasState(BUSY_STATES) then continue end
       if not CanRecycle(actor, player_list) then continue end
       if hook.Run('BGN_PreRemoveNPC', npc) then continue end
       local over_limit = false

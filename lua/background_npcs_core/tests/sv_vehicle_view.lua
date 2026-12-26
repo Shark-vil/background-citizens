@@ -103,9 +103,76 @@ bgNPC.Test.Add('spawner.vehicle_camera_cover', function(check)
   wall = 100
   check(not api.CanSeeSpawnActor(ply, npc), 'opaque cover hides the entire pedestrian')
   api.Vision.PlayerCanSeePos = function() return false end
+  wall = 0
+  check(not api.IsSpawnBodyHidden(ply, point), 'turning away does not provide cover for early removal')
+  wall = 100
   check(api:FindSpawnPosition() == point, 'fast movement outside vehicles also prioritizes the route')
   velocity = Vector(0, 200, 800)
   check(not api.SpawnTravelVelocity(ply), 'vertical speed does not trigger fast travel')
+end)
+
+bgNPC.Test.Add('spawner.pending_population', function(check)
+  local registered
+  local npc = {}
+  local actor = {uid = 1, GetNPC = function() return npc end}
+  local api = {
+    Table = {}, Util = {}, Actors = {
+      Count = function() return registered and 1 or 0 end,
+      GetByUid = function() return registered end
+    }
+  }
+  local env = setmetatable({
+    bgNPC = api, GetConVar = function() return {GetFloat = function() return 0 end} end,
+    IsValid = function(ent) return ent == npc end
+  }, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/spawner/sv_spawner.lua')), env)()
+  api.PendingSpawns[actor] = 'citizen'
+  check(api.GetSpawnPopulation('citizen') == 1 and api.GetSpawnPopulation('police') == 0, 'reservation by type')
+  registered = actor
+  check(api.GetSpawnPopulation('citizen') == 1 and not api.PendingSpawns[actor], 'registration counts once')
+  registered, actor.is_removed = nil, true
+  api.PendingSpawns[actor] = 'citizen'
+  check(api.GetSpawnPopulation('citizen') == 0, 'removal before registration releases the slot')
+end)
+
+bgNPC.Test.Add('spawner.ghost_slot', function(check)
+  local function Ignore() end
+  local function Yes() return true end
+  local first = {GetPos = function() return Vector() end, covered = true}
+  local second = {GetPos = function(self) return self.pos end, pos = Vector(3000, 0, 0)}
+  local npc = {GetPos = function() return Vector(4000, 0, 0) end}
+  local removed, traces, veto = 0, 0, false
+  local actor = {
+    IsAlive = Yes, InVehicle = Ignore, HasState = Ignore, GetNPC = function() return npc end,
+    data = {}, mechanics = {}, Remove = function() removed = removed + 1 end
+  }
+  local api = {
+    Tasks = {Add = Ignore, Remove = Ignore}, Combat = {IsFighting = Ignore},
+    Actors = {GetByType = function() return {actor} end}, IsPatrollingArea = Ignore,
+    IsSpawnBodyHidden = function(ply)
+      traces = traces + 1
+      return ply.covered
+    end
+  }
+  local env = setmetatable({
+    bgNPC = api, timer = {Create = Ignore}, player = {GetAll = function() return {first, second} end},
+    hook = {Add = Ignore, Run = function(name) return name == 'BGN_PreRemoveNPC' and veto end},
+    GetConVar = function() return {GetFloat = function() return 1000 end} end
+  }, {__index = _G})
+  setfenv(assert(CompileFile('background_npcs_core/spawner/sv_actor_remover.lua')), env)()
+  local free = api.FreeGhostSlot
+  check(not free('citizen') and traces == 0, 'distance to every player checked before tracing')
+  second.pos = Vector()
+  check(not free('citizen') and traces == 2, 'second player has a clear line even when facing away')
+  second.covered, veto = true, true
+  check(not free('citizen'), 'removal veto survives population pressure')
+  veto, actor.conversation = false, true
+  check(not free('citizen') and removed == 0, 'busy actors remain protected')
+  actor.conversation = nil
+  api.Combat.IsFighting = Yes
+  check(not free('citizen') and removed == 0, 'combat remains protected even with a distant enemy')
+  api.Combat.IsFighting = Ignore
+  check(free('citizen') and removed == 1, 'teleport can free a covered slot without waiting')
 end)
 
 bgNPC.Test.Add('spawner.reinforcement_stand_down', function(check)

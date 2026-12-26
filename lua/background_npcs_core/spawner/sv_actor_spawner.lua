@@ -89,7 +89,7 @@ local function InitActorsSpawner(delay)
         if not npc_data then continue end
         if not bgNPC.Config.IsTypeActive(npc_type) or npc_data.hidden then continue end
         local max_limit = bgNPC.Config.GetPopulationLimit(npc_type)
-        if max_limit == 0 or bgNPC.Actors.Count(npc_type) >= max_limit then continue end
+        if max_limit == 0 or bgNPC.GetSpawnPopulation(npc_type) >= max_limit then continue end
         local pos
         local wanted_level = bgNPC.Config.GetWantedLevel(npc_data)
         if wanted_level then

@@ -58,7 +58,8 @@ function bgNPC.IsPointHiddenFrom(ply, point, world_margin_sqr)
   return true
 end
 
-local function BodyIsHidden(ply, pos)
+-- Cover only. Early recycling needs cover even behind the player's back.
+function bgNPC.IsSpawnBodyHidden(ply, pos)
   for _, offset in ipairs(BODY_POINTS) do
     if not bgNPC.IsPointHiddenFrom(ply, pos + offset) then return false end
   end
@@ -75,7 +76,7 @@ end
 
 -- Use the same visible body points for pedestrians, vehicle cameras and ghosts.
 function bgNPC.CanSeeSpawnBody(ply, pos)
-  return bgNPC.InSpawnView(ply, pos) and not BodyIsHidden(ply, pos)
+  return bgNPC.InSpawnView(ply, pos) and not bgNPC.IsSpawnBodyHidden(ply, pos)
 end
 
 -- Recheck the old body too when recycling after an asynchronous search.
@@ -104,7 +105,7 @@ local function IsNotBlockSpawnPosition(node_position, all_players, target_entity
     -- Offscreen spots outside the block radius must stay available, as in 1.x.
     if in_view then
       if cvar_no_visibility_trace:GetBool() or not util.IsInWorld(node_position) then return false end
-      if not BodyIsHidden(ply, node_position) then return false end
+      if not bgNPC.IsSpawnBodyHidden(ply, node_position) then return false end
     end
   end
   return true
@@ -269,6 +270,21 @@ function bgNPC:FindSpawnPositionAsync(settings)
   return self:FindSpawnPosition(settings)
 end
 
+-- Actor.Create registers next tick. The ordinary spawner and crowd must see
+-- each other's successful spawns before either can claim the last slot again.
+bgNPC.PendingSpawns = bgNPC.PendingSpawns or setmetatable({}, {__mode = 'k'})
+function bgNPC.GetSpawnPopulation(npc_type)
+  local count = bgNPC.Actors.Count(npc_type)
+  for actor, pending_type in pairs(bgNPC.PendingSpawns) do
+    if actor.is_removed or not IsValid(actor:GetNPC()) or bgNPC.Actors.GetByUid(actor.uid) == actor then
+      bgNPC.PendingSpawns[actor] = nil
+    elseif pending_type == npc_type then
+      count = count + 1
+    end
+  end
+  return count
+end
+
 do
   local random_models_storage = {}
   local table_HasValueBySeq = bgNPC.Table.HasValue
@@ -419,6 +435,7 @@ do
     end
 
     local actor = bgNPC.Actor.Create(npc, npc_type)
+    if actor then bgNPC.PendingSpawns[actor] = npc_type end
     if actor and npc_type == 'medic' then bgNPC.Medics.pending[actor] = true end
     if actor and owner then
       npc:SetCreator(owner)
