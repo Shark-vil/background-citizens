@@ -315,6 +315,8 @@ Only the middle pose loops. Leaving releases the actor’s own reservation and r
 
 **NextBot collisions.** Cars moving faster than 150 units/s can hit and throw bots. The server checks the chassis and the space just ahead every 0.1 s. When an enemy rides in a car, the bot aims at the vehicle.
 
+A NextBot killed by a vehicle gives a short Half-Life 2 death cry. Its ragdoll plays a body impact at the first hard contact during the fall.
+
 ### Death and removal {#death}
 
 `BGN_OnKilledActor` runs before seat release and enemy list cleanup. A seated actor can already return `false` from `IsAlive()`. For NPC bases without `OnNPCKilled`, the fallback needs a valid attacker, removal within one second of the hit and a dying body or zero health.

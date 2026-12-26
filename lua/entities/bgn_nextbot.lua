@@ -13,12 +13,48 @@ ENT.Type = 'nextbot'
 ENT.PrintName = 'Background NPCs actor'
 ENT.Spawnable = false
 ENT.IsBGNNextBot = true
+
+-- Clients need the cause of death in the same entity update that creates the ragdoll.
+function ENT:SetupDataTables()
+  self:NetworkVar('Bool', 0, 'RunoverDeath')
+end
+
 -- Shared, so client code that asks NPCs for their weapon works with the bot too.
 function ENT:GetActiveWeapon()
   return self:GetNW2Entity('bgn_weapon')
 end
 
-if CLIENT then return end
+local MIN_BODY_IMPACT_SPEED = 60
+local BODY_IMPACT_WINDOW = 2
+
+-- Listen in the realm that simulates this ragdoll, and only during its initial fall.
+local function PlayRunoverImpact(ragdoll)
+  if not IsValid(ragdoll) then return end
+  local callback
+  callback = ragdoll:AddCallback('PhysicsCollide', function(ent, collision)
+    if collision.HitEntity == ent then return end
+    local approach = collision.OurOldVelocity - collision.TheirOldVelocity
+    if approach:Dot(collision.HitNormal) < MIN_BODY_IMPACT_SPEED then return end
+
+    ent:RemoveCallback('PhysicsCollide', callback)
+    callback = nil
+    sound.Play('physics/body/body_medium_impact_hard' .. math.random(1, 6) .. '.wav', collision.HitPos, 75)
+  end)
+
+  timer.Simple(BODY_IMPACT_WINDOW, function()
+    if callback and IsValid(ragdoll) then ragdoll:RemoveCallback('PhysicsCollide', callback) end
+  end)
+end
+
+if CLIENT then
+  hook.Add('CreateClientsideRagdoll', 'BGN_NextBotRunoverImpact', function(owner, ragdoll)
+    if IsValid(owner) and owner.IsBGNNextBot and owner.GetRunoverDeath and owner:GetRunoverDeath() then
+      PlayRunoverImpact(ragdoll)
+    end
+  end)
+  return
+end
+
 local WALK_SPEED = 75
 local RUN_SPEED = 210
 local MIN_MOVE_SPEED = 30 -- units per second; slower than that stands in the idle pose
@@ -924,10 +960,34 @@ end
 -- ---------------------------------------------------------------------------
 -- Damage
 -- ---------------------------------------------------------------------------
+local RUNOVER_CRY = {
+  npc_metropolice = 'npc/metropolice/die%d.wav',
+  npc_combine_s = 'npc/combine_soldier/die%d.wav'
+}
+
+local function PlayRunoverCry(bot)
+  local clip = RUNOVER_CRY[bot.bgn_npc_class]
+  if not clip then
+    local gender = bgNPC.Actor.Helpers.GenderByModel(bot:GetModel())
+    clip = gender == 'female' and 'vo/npc/female01/pain0%d.wav' or 'vo/npc/male01/pain0%d.wav'
+  end
+
+  -- A positional sound survives the immediate removal of the voice's source entity.
+  sound.Play(string.format(clip, math.random(1, 3)), bot:WorldSpaceCenter(), 80)
+end
+
 function ENT:OnKilled(dmginfo)
+  local runover = bgNPC.Combat.IsTrafficHit(self, dmginfo)
+  if runover then
+    -- Bots spawned before a script reload may still lack the new datatable accessors.
+    if self.SetRunoverDeath then self:SetRunoverDeath(true) end
+    PlayRunoverCry(self)
+  end
+
   hook.Run('OnNPCKilled', self, dmginfo:GetAttacker(), dmginfo:GetInflictor())
   self:BGN_DropWeapon()
-  self:BecomeRagdoll(dmginfo)
+  local ragdoll = self:BecomeRagdoll(dmginfo)
+  if runover then PlayRunoverImpact(ragdoll) end
 end
 
 function ENT:OnRemove()
