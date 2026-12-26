@@ -17,7 +17,8 @@ bgNPC.Test.Add('menu.wizard_paths', function(check)
   check(Path(false, true, false, 0) == 'welcome review', 'disabled spawning shortens Quick')
   check(Path(true, false, true, 20) == 'welcome density routes performance voices interface review',
     'players retain personal options without server-only steps')
-  check(Path(true, true, true, 20):find('technology wanted vehicles', 1, true), 'Advanced exposes optional simulation settings')
+  check(Path(true, true, true, 20):find('technology wanted scenic vehicles', 1, true),
+    'Advanced separates police responses from ambient street scenes')
 end)
 
 bgNPC.Test.Add('menu.update_video_prompt', function(check)

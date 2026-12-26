@@ -196,11 +196,16 @@ local function Gameplay(page, frame)
   end
 end
 
-local function Modules(page)
+local function Police(page)
   page:Toggle('bgn_enable_wanted_mode', '#bgn.wizard.wanted.c1')
   page:Toggle('bgn_arrest_mode', '#bgn.wizard.wanted.c2')
+  Details(page, 'module_wanted')
+  Details(page, 'module_arrest')
+end
+
+local function StreetScenes(page)
   page:Toggle('bgn_scenic', '#bgn.wizard.scenic.c1')
-  Details(page, 'modules')
+  Details(page, 'module_scenic')
 end
 
 local function Integrations(page)
@@ -267,7 +272,7 @@ local function Summary(route)
   end
   Feature('bgn_enable_wanted_mode', '#bgn.menu.page.wanted')
   Feature('bgn_arrest_mode', '#bgn.menu.page.arrest')
-  Feature('bgn_scenic', '#bgn.menu.section.scenic')
+  Feature('bgn_scenic', '#bgn.wizard.scenic')
   for _, module in ipairs(Menu.integrations) do
     if Enabled(module.cvar) then
       features[#features + 1] = Menu.Text(module.label)
@@ -305,7 +310,8 @@ local STEPS = {
       Details(page, 'behavior')
     end
   },
-  {id = 'wanted', admin = true, advanced = true, clip = 'scenic', build = Modules},
+  {id = 'wanted', admin = true, advanced = true, clip = 'wanted', build = Police},
+  {id = 'scenic', admin = true, advanced = true, clip = 'scenic', build = StreetScenes},
   {id = 'vehicles', admin = true, advanced = true, clip = 'vehicles', build = Integrations},
   {id = 'performance', advanced = true, build = Performance},
   {
@@ -344,7 +350,7 @@ function Menu.Clip(parent, step)
   local started = RealTime()
   local frames = step.frames or 45
   local labels = step.labels
-  if not labels and step.clip ~= 'voices' then
+  if not labels and step.clip ~= 'voices' and step.clip ~= 'wanted' then
     local prefix = '#bgn.wizard.' .. step.clip
     labels = {prefix .. '.l1', prefix .. '.l2'}
   end

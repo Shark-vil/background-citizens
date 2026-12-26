@@ -11,14 +11,14 @@ The actors are ordinary actors (`bgNPC:SpawnActor`), so they work with an NPC bo
 | `bgn_scenic_max` | `4` | scenes at once |
 | `bgn_scenic_period` | `30` | seconds between spawn attempts |
 
-Use **Modules & integrations → Staged scenes** or **Advanced Setup → Police and street scenes**. The Classic preset disables scenes.
+Use **Modules & integrations → Staged scenes** or **Advanced Setup → Scenes on the streets**. The Classic preset disables scenes.
 Console: `bgn_scenic_clear` removes every scene, `bgn_scenic_spawn <id>` (admin) makes one near you.
 For door scenes, aim at a fully closed door; the command uses the same placement finder as automatic spawning.
 Knocking does not require a lock: both unlocked and locked doors work. The scene never locks the door;
 as soon as it starts opening, the actor leaves the pose and resumes normal behavior.
 Manual placement by an administrator allows spawning in sight and nearby, while keeping floor, room, scene
 placement and actor-model checks. Automatic spawning still requires hidden positions.
-Each automatic scene has its own checkbox on the Spawn page (also in Classic settings), backed by
+Open **Scenic NPCs** from the wizard to set the interval and choose individual scenes. Each automatic scene has a switch (also in Classic settings) backed by
 `bgn_scenic_<id>`; it affects future automatic selection, not existing scenes or manual Tool placement.
 `sky_watch`, `door_brace`, `luggage`, `ration` and `newspaper` have `weight = 0` and stay manual-only. Carry previews create one walking carrier (ration/newspaper require NextBots, luggage uses a client-only briefcase on HL2 NPCs); ordinary citizens get these items through their [actor config](../tutorials/Modification-of-Existing-NPCs.md).
 
