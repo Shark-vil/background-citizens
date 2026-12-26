@@ -108,9 +108,41 @@ local function UpdateActorTargetPointAsync(actor, data)
   data.updateTargetPointDelay = delay and now + delay or GetRandomDelayForUpdateWalkTarget()
 end
 
+-- Materialized pedestrians already have a destination. Keep it through a quota wait,
+-- but give control back to roaming on a veto or an unreachable route.
+local function StartInitialWalk(actor, data)
+  local now = CurTime()
+  actor:WalkToPos(data.initialGoal, data.schedule, 'walk')
+  if not actor:IsAlive() or actor:GetStateData() ~= data then return end
+  if actor.walk_quota_wait and not actor.walkPos then
+    data.updateTargetPointDelay = now + 1
+    return
+  end
+  data.initialGoal = nil
+  if not actor.walkPath[1] then
+    if actor.walkPos then actor:StopWalk() end
+    return
+  end
+  local until_time = now + math.max(1, data.initialDuration)
+  data.timeToResetRunMovementType = until_time
+  data.updateMovementTypeDelay = until_time
+  data.updateTargetPointDelay = until_time
+  actor:UpdateMovement()
+end
+
 bgNPC.States.Register('walk', 'calm', {
+  start = function(actor, _, data)
+    if data.initialGoal then StartInitialWalk(actor, data) end
+  end,
   update = function(actor)
     local data = actor:GetStateData()
+    if data.initialGoal then
+      if not actor.walkPos and not actor:InVehicle() then
+        if data.updateTargetPointDelay <= CurTime() then StartInitialWalk(actor, data) end
+        return
+      end
+      data.initialGoal = nil
+    end
     data.schedule = data.schedule or 'walk'
     data.timeToResetRunMovementType = data.timeToResetRunMovementType or 0
     data.updateTargetPointDelay = data.updateTargetPointDelay or 0

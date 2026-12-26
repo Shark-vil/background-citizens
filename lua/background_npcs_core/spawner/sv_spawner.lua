@@ -288,8 +288,12 @@ end
 do
   local random_models_storage = {}
   local table_HasValueBySeq = bgNPC.Table.HasValue
-  function bgNPC:SpawnActor(npc_type, desiredPosition, enableSpawnEffect, require_hidden, owner)
+  -- Optional appearance preserves a pedestrian's look before Actor.Create snapshots the body.
+  function bgNPC:SpawnActor(npc_type, desiredPosition, enableSpawnEffect, require_hidden, owner, appearance)
     if player.GetCount() == 0 then return end
+    if appearance and (not istable(appearance) or not isstring(appearance.model) or not util.IsValidModel(appearance.model)
+      or not isnumber(appearance.skin)
+      or not isstring(appearance.bodygroups) or not isnumber(appearance.yaw)) then return end
     if npc_type == 'medic' and owner == nil and not bgNPC.Medics.CanSpawn() then return end
     -- All automatic sources share the gate, including medics and crowd conversions.
     if owner == nil and not self:IsValidSpawnArea(npc_type, desiredPosition) then return end
@@ -321,6 +325,7 @@ do
 
     npc.bgn_npc_class = npc_class -- the NPC class a NextBot body stands in for
     npc:SetPos(desiredPosition)
+    if appearance then npc:SetAngles(Angle(0, appearance.yaw, 0)) end
     --[[
 			ATTENTION! Be careful, this hook is called before the NPC spawns. 
 			If you give out a weapon or something similar, it will crash the game!
@@ -378,7 +383,10 @@ do
       end
     end
 
-    if npcs_list and (npc_data.random_model or GetConVar('bgn_all_models_random'):GetBool()) then
+    if appearance then
+      npc:SetAngles(Angle(0, appearance.yaw, 0))
+      if not hook.Run('BGN_PreSetActorModel', appearance.model, npc, npc_type, npc_data) then npc:SetModel(appearance.model) end
+    elseif npcs_list and (npc_data.random_model or GetConVar('bgn_all_models_random'):GetBool()) then
       if not random_models_storage[npc_class] then
         random_models_storage[npc_class] = {}
         for k, v in pairs(npcs_list) do
@@ -416,8 +424,8 @@ do
     do
       -- Backward compatibility with the old version of the config
       local random_skin = npc_data.random_skin or npc_data.randomSkin
-      if random_skin then
-        local skinNumber = math.random(0, math.max(0, npc:SkinCount() - 1))
+      if appearance or random_skin then
+        local skinNumber = appearance and appearance.skin or math.random(0, math.max(0, npc:SkinCount() - 1))
         if not hook.Run('BGN_PreSetActorSkin', skinNumber, npc, npc_type, npc_data) then npc:SetSkin(skinNumber) end
       end
     end
@@ -425,11 +433,17 @@ do
     do
       -- Backward compatibility with the old version of the config
       local random_bodygroups = npc_data.random_bodygroups or npc_data.randomBodygroups
-      if random_bodygroups then
+      if appearance or random_bodygroups then
         for _, bodygroup in ipairs(npc:GetBodyGroups()) do
           local id = bodygroup.id
-          local value = math.random(0, math.max(0, npc:GetBodygroupCount(id) - 1))
-          if not hook.Run('BGN_PreSetActorBodygroup', id, value, npc, npc_type, npc_data) then npc:SetBodygroup(id, value) end
+          local value
+          if appearance then
+            -- SetBodyGroups encodes one base-36 digit per group, starting with group zero.
+            value = tonumber(appearance.bodygroups:sub(id + 1, id + 1), 36)
+          else
+            value = math.random(0, math.max(0, npc:GetBodygroupCount(id) - 1))
+          end
+          if value and not hook.Run('BGN_PreSetActorBodygroup', id, value, npc, npc_type, npc_data) then npc:SetBodygroup(id, value) end
         end
       end
     end

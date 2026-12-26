@@ -1003,6 +1003,17 @@ bgNPC.Test.Add('audit.spawn_appearance', function(check)
   owner.Alive = function() return false end
   check(not w.bgNPC:SpawnActor('citizen', Vector(), false, false, owner) and created == before, 'dead non-admin cannot bypass spawn restrictions')
   check(not w.bgNPC:SpawnActor('citizen', Vector(), false, false, {}) and created == before, 'invalid owner is rejected before creation')
+
+  w.util = {IsValidModel = function(model) return model == 'model' end}
+  function npc:SetModel(model) self.model = model end
+  function npc:SetAngles(angles) self.yaw = angles.y end
+  function npc:Spawn() check(self.yaw == 90, 'initial facing precedes entity spawn') end
+  w.bgNPC.Actor.Create = function(ent)
+    check(ent.model == 'model' and ent.skin == 1 and ent.group == 2 and ent.yaw == 90, 'snapshot the supplied appearance')
+    return ent
+  end
+  local look = {model = 'model', skin = 1, bodygroups = '2', yaw = 90}
+  check(w.bgNPC:SpawnActor('citizen', Vector(), false, false, nil, look) == npc, 'materialize with explicit appearance')
 end)
 
 bgNPC.Test.Add('audit.string_uid_lod', function(check)
