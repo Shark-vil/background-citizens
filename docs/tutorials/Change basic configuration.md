@@ -26,7 +26,7 @@ For a session without the addon loaded, disable its Workshop entry in the main m
 2. For an admin, this sets the population scale to 25 and the ghost caps to 0. The real population is managed by per-type caps, including fixed quotas. Visible actors may remain for a while.
 3. Restore the stock **Medium** preset with `bgn_crowd_density medium`, or restore your previous values manually. Write down custom type quotas before changing density, since changing the population scale recomputes them.
 
-Players without admin rights can change only their own ghost count, and only if the server does not control ghosts. A ghost is a lightweight crowd figure; its count and enable switch are separate. To change one population type, open **Population → NPC types** and adjust the card for that type. [Preset values](../systems/menu.md#crowd-density) · [Ghost modes](../systems/ghost-crowd.md)
+Players without admin rights can change only their own ghost count, and only if the server does not control ghosts. A ghost is a lightweight crowd figure; its count and enable switch are separate. To change one population type, open **NPC types** and adjust the card for that type. [Preset values](../systems/menu.md#crowd-density) · [Ghost modes](../systems/ghost-crowd.md)
 
 ## Change sound without changing gameplay
 

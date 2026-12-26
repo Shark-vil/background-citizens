@@ -130,24 +130,123 @@ function Builder:Add(class)
   return panel
 end
 
--- Build expensive groups only on demand. Search still visits every group.
 local expanded = {}
-function Builder:Fold(id, title, help)
+
+-- Build only this card's rows. A separate builder keeps delayed clicks independent
+-- of the page builder, which has already moved on to other sections.
+local function FillFold(card, build, scroll, target)
+  local body = Menu.NewBuilder(scroll)
+  body.card = card
+  body.fold = card.fold
+  body.target = target
+  local ok, err = pcall(build, body)
+  if not ok then
+    ErrorNoHalt('[Background NPCs] Fold "' .. card.fold .. '" failed: ' .. tostring(err) .. '\n')
+    body:Row('#bgn.menu.page_error')
+  end
+  card:InvalidateLayout()
+  return body.anchor
+end
+
+-- Clip the docked rows to the animated height. Reversing direction reuses
+-- the current rows until the card closes completely.
+local function AnimateFold(card)
+  local goal = expanded[card.fold] and 1 or 0
+  card.progress = math.Approach(card.progress, goal, RealFrameTime() / 0.18)
+  -- At the bottom of the viewport reveal the first control as it slides in.
+  if goal == 1 and card.scroll.GetVBar then
+    local bar = card.scroll:GetVBar()
+    local top = card.y - bar:GetScroll()
+    local first = card:GetChild(1)
+    if IsValid(first) and top >= 0 and top < card.scroll:GetTall() then
+      local height = math.min(card:GetTall(), card.header:GetTall() + first:GetTall())
+      local overflow = top + height - card.scroll:GetTall()
+      if overflow > 0 then bar:SetScroll(bar:GetScroll() + math.min(top, overflow)) end
+    end
+  end
+  if card.progress == goal then
+    card.Think = nil
+    if goal == 0 then
+      for _, child in ipairs(card:GetChildren()) do
+        if child ~= card.header then child:Remove() end
+      end
+    end
+  end
+  card:InvalidateLayout()
+end
+
+-- Pass build(page) for lazy inline rows. The original boolean form remains
+-- available to extensions whose following statements require a page rebuild.
+-- An optional {cvar, label} keeps a switch independent of the disclosure action.
+function Builder:Fold(id, title, help, build, toggle)
+  if toggle and IsServer(toggle.cvar) and not Menu.IsAdmin() then return false end
   self:Section(title)
   self.fold = id
-  if self.filter then return true end
-  if self.target and self.target.fold == id then expanded[id] = true end
-  self.pending_head = nil
-  local row = self:Button(title, function()
-    expanded[id] = not expanded[id]
-    Menu.ShowPage(Menu.page_id, {header = id})
-  end, {
-    help = help or false,
-    text = expanded[id] and '#bgn.menu.hide' or '#bgn.menu.show'
-  })
+  if self.filter then
+    if toggle then self:Toggle(toggle.cvar, toggle.label) end
+    if build then
+      build(self)
+      self.fold = nil
+      self.card = nil
+    end
+    return true
+  end
+
   local target = self.target
+  -- Search can reach the switch while the details stay closed.
+  local targets_switch = toggle and target and target.key == toggle.cvar
+  if target and target.fold == id and not targets_switch then expanded[id] = true end
+  self.pending_head = nil
+  local scroll = self.scroll
+  local s = Menu.Scale()
+  local gap = self.started and math.Round(8 * s) or 0
+  local card = self:Card()
+  card:DockMargin(0, gap, 0, 0)
+  card.fold = id
+  card.scroll = scroll
+  card.progress = expanded[id] and 1 or 0
+  local function ToggleFold()
+    expanded[id] = not expanded[id]
+    if not build then
+      Menu.ShowPage(Menu.page_id, {header = id})
+      return
+    end
+    if expanded[id] and card.Think ~= AnimateFold then
+      FillFold(card, build, scroll)
+    end
+    card.Think = AnimateFold
+  end
+
+  local row
+  if toggle then
+    row = self:Toggle(toggle.cvar, title, {help = help or false, control_only = true})
+  else
+    row = self:Row(title, help)
+  end
+  card.header = row
+  card.PaintOver = function(panel, w, h)
+    if panel.progress == 0 then return end
+    local inset = math.Round(8 * s)
+    surface.SetDrawColor(C.accent)
+    surface.DrawRect(1, inset, math.Round(3 * s), h - inset * 2)
+  end
+  row.clickable = true
+  row:SetCursor('hand')
+  row.OnMousePressed = function(_, code)
+    if code ~= MOUSE_LEFT then return end
+    Menu.Sound('click')
+    ToggleFold()
+  end
   if target and (target.header == id or (target.fold == id and not target.key)) then
     self.anchor = row
+  end
+  if build then
+    if expanded[id] then
+      local anchor = FillFold(card, build, scroll, target)
+      self.anchor = anchor or self.anchor
+    end
+    self.card = nil
+    self.fold = nil
   end
   return expanded[id], row
 end
@@ -233,7 +332,7 @@ function Builder:Card()
   self.started = true
   local accent = self.section_accent
   card.Paint = function(panel, w, h)
-    if accent then
+    if accent or (panel.progress and panel.progress > 0) then
       draw.RoundedBox(radius, 0, 0, w, h, Menu.Fade(C.accent, 0.55))
       draw.RoundedBox(radius, 1, 1, w - 2, h - 2, Menu.LerpColor(0.1, C.surface, C.accent))
       return
@@ -251,6 +350,10 @@ function Builder:Card()
       h = h + child:GetTall()
     end
 
+    if panel.header then
+      local closed = panel.header:GetTall() + 2
+      h = closed + math.Round((h - closed) * Smooth(panel.progress))
+    end
     if panel:GetTall() ~= h then
       panel:SetTall(h)
       Menu.ContentChanged()
@@ -272,7 +375,12 @@ local function RowLayout(row, w, h)
   local reserved = IsValid(control) and not stack and control:GetWide() + math.Round(24 * s) or 0
   if row.locked then reserved = reserved + math.Round(22 * s) end
   reserved = reserved + (row.reserve or 0) -- room for a button left of the control
-  local text_w = w - pad * 2 - reserved - (row.icon and math.Round(30 * s) or 0)
+  local card = row:GetParent()
+  row.indent = 0
+  if card.fold then
+    row.indent = math.Round((row == card.header and 22 or 32) * s)
+  end
+  local text_w = w - row.indent - pad * 2 - reserved - (row.icon and math.Round(30 * s) or 0)
   -- the badge sits after the label: the label wraps short of it
   row.badge_w = 0
   if row.badge then
@@ -280,9 +388,10 @@ local function RowLayout(row, w, h)
     row.badge_w = surface.GetTextSize(row.badge) + math.Round(16 * s)
   end
 
-  row.lines = Menu.Wrap(row.label, 'BGN.Menu.Body', math.max(text_w - row.badge_w - math.Round(8 * s), text_w * 0.4))
+  row.font = card.header == row and 'BGN.Menu.Section' or 'BGN.Menu.Body'
+  row.lines = Menu.Wrap(row.label, row.font, math.max(text_w - row.badge_w - math.Round(8 * s), text_w * 0.4))
   row.help_lines = row.help and Menu.Wrap(row.help, 'BGN.Menu.Small', text_w) or {}
-  local text_h = #row.lines * Menu.FontHeight('BGN.Menu.Body')
+  local text_h = #row.lines * Menu.FontHeight(row.font)
   if #row.help_lines ~= 0 then text_h = text_h + math.Round(3 * s) + #row.help_lines * Menu.FontHeight('BGN.Menu.Small') end
   local height = math.Round(math.max(text_h, IsValid(control) and control:GetTall() or 0) + vpad * 2)
   row.text_y = math.Round((height - text_h) / 2)
@@ -303,7 +412,7 @@ end
 local function RowPaint(row, w, h)
   local s = Menu.Scale()
   local pad = math.Round(16 * s)
-  local tx = pad + (row.icon and math.Round(30 * s) or 0) -- the text starts after the icon
+  local tx = pad + (row.indent or 0) + (row.icon and math.Round(30 * s) or 0) -- the text starts after the icon
   row.hover = Lerp(FrameTime() * 16, row.hover, (row.clickable and (row:IsHovered() or row:IsChildHovered())) and 1 or 0)
   if row.hover > 0.01 then draw.RoundedBoxEx(math.Round(7 * s), 0, 0, w, h, Menu.Fade(C.hover, row.hover), row.is_first, row.is_first, row.is_last, row.is_last) end
   if not row.is_first then
@@ -311,11 +420,22 @@ local function RowPaint(row, w, h)
     surface.DrawRect(pad, 0, w - pad * 2, 1)
   end
 
+  local card = row:GetParent()
+  if card.header == row then
+    local angle = Smooth(card.progress) * math.pi / 2
+    local dx, dy = math.cos(angle) * 5 * s, math.sin(angle) * 5 * s
+    local x, y = pad + 5 * s, h / 2
+    surface.SetDrawColor(C.text)
+    for offset = 0, math.max(1, math.Round(s)) do
+      surface.DrawLine(x + dx + offset, y + dy, x - dy + offset, y + dx)
+      surface.DrawLine(x + dx + offset, y + dy, x + dy + offset, y - dx)
+    end
+  end
   if not row.lines then return end
   local y = row.text_y
-  local body_h = Menu.FontHeight('BGN.Menu.Body')
+  local body_h = Menu.FontHeight(row.font)
   for _, line in ipairs(row.lines) do
-    draw.SimpleText(line, 'BGN.Menu.Body', tx, y, row.locked and C.muted or C.text)
+    draw.SimpleText(line, row.font, tx, y, row.locked and C.muted or C.text)
     y = y + body_h
   end
 
@@ -439,7 +559,7 @@ function Builder:Toggle(cvar, label, opts)
 
   local switch = row:Add('DPanel')
   switch:SetSize(math.Round(42 * s), math.Round(24 * s))
-  switch:SetMouseInputEnabled(false) -- the whole row is the click target
+  switch:SetMouseInputEnabled(opts.control_only == true)
   switch.anim = Get() and 1 or 0
   switch.Paint = function(panel, w, h)
     panel.anim = math.Approach(panel.anim, Get() and 1 or 0, FrameTime() * 7)
@@ -452,11 +572,13 @@ function Builder:Toggle(cvar, label, opts)
   end
 
   row.control = switch
-  row.clickable = not row.locked
-  row:SetCursor(row.locked and 'no' or 'hand')
-  row.OnMousePressed = function(panel, code)
+  -- A fold owns the rest of its header. Ordinary toggles use the whole row.
+  local hit = opts.control_only and switch or row
+  hit.clickable = not row.locked
+  hit:SetCursor(row.locked and 'no' or 'hand')
+  hit.OnMousePressed = function(_, code)
     if code ~= MOUSE_LEFT then return end
-    if panel.locked or not GetConVar(cvar) then
+    if row.locked or not GetConVar(cvar) then
       Menu.Sound('denied')
       return
     end

@@ -10,7 +10,7 @@ The crew has 40 seconds from assignment to reach the patient. Driving, waiting f
 
 The server applies the medic population limit (`bgn_npc_type_max_medic`, default 4) to dispatch, including partners, the healing scene, and reviving a dead medic. Medics in vehicles count toward the same limit. Manual spawns from the spawn menu still follow gamemode permissions and count toward subsequent automatic spawns.
 
-The three `bgn_medic_*` settings below are in **Population → NPC types → Medic**. Corpse cleanup settings are in **NPC behavior → Bodies**.
+The three `bgn_medic_*` settings below are in **NPC types → Medic**. Corpse cleanup settings are in **NPC behavior → Bodies**.
 
 | Server cvar | Default | Meaning |
 |---|---|---|

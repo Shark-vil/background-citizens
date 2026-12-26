@@ -20,7 +20,7 @@ These are server settings. Changes take effect during play, subject to the next 
 | `bgn_npc_type_max_<type>` | From `fullness` or `limit` | Integer per-type cap. `0` prevents ordinary automatic spawning of that type. See [type settings](../tutorials/Actor-Config-Settings.md#fullness). |
 | `bgn_npc_vehicle_max_<type>` | From `max_vehicle`, otherwise `0` | Integer per-type vehicle cap; requires [Decent Vehicle](../systems/vehicles.md) and suitable assets/routes. |
 | `bgn_carry_items_<type>` | `1` where registered | `0/1` for types with a resolved `carry_items` table. Affects new eligible actors. |
-| `bgn_disable_weapon_<type>` | `0` | `0/1`. Blocks normal selection from the type's weapons list and ordinary weapon pickup. A persistent fallback is configured separately. Types with a configured weapons list expose it in **Population → NPC types**. |
+| `bgn_disable_weapon_<type>` | `0` | `0/1`. Blocks normal selection from the type's weapons list and ordinary weapon pickup. A persistent fallback is configured separately. Types with a configured weapons list expose it in **NPC types**. |
 | `bgn_pick_up_weapons` | `0` | `0/1`. Lets eligible unarmed actors seek a dropped weapon during combat. |
 | `bgn_nextbot_jump` | `0` | `0/1`. Allows NextBot jumps for stuck recovery and vehicle impacts. |
 | `bgn_actor_body` | `npc` | `npc`, `nextbot`, `auto` (resolves to `npc`). Applies to new bodies. Reload the map to start with a fresh population. |

@@ -40,7 +40,7 @@ The `config` stage runs after built-in definitions and before per-type settings 
 
 1. Aim at clear, dry ground. Hold **Q**, open **NPCs → Background NPCs** and click **Town guard**.
 2. A resident should appear near the point you aimed at. The pistol is available when the guard needs to fight. The calm weights make walking more likely than standing idle when a calm state is selected.
-3. Undo the manual placement with **Z** (default). To try automatic population, check **Population → NPC types** for **Town guard** and a positive limit. On a fresh configuration the example gives this type a cap of two. Manual placement can succeed before automatic spawn conditions are met.
+3. Undo the manual placement with **Z** (default). To try automatic population, check **NPC types** for **Town guard** and a positive limit. On a fresh configuration the example gives this type a cap of two. Manual placement can succeed before automatic spawn conditions are met.
 
 If the icon is missing, verify the shared file path and console errors. As admin, use `bgn_config_view mytown_guard` to inspect the resolved type. To undo the extension, remove your custom file and restart the game or server. Reload the map after editing an installed module. `bgn_config_reload` only clears the resolved cache. [Config commands](../reference/settings.md#command-index)
 

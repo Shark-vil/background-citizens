@@ -1,6 +1,38 @@
 ﻿local Menu = bgNPC.Menu
 local Parse = Menu.ParseWorkshop
 
+bgNPC.Test.Add('menu.inline_fold', function(check)
+  Menu.CreateFonts()
+  local actors = Menu.pages.actors
+  check(not actors.hidden and not actors.parent and actors.group == Menu.pages.crowd.group
+    and actors.order > Menu.pages.crowd.order and actors.order < Menu.pages.behavior.order,
+    'NPC types has its own sidebar entry after population')
+  local scroll = vgui.Create('DScrollPanel')
+  scroll:SetVisible(false)
+  local page = Menu.NewBuilder(scroll)
+  local builds = 0
+  local function Build(body)
+    builds = builds + 1
+    body:Row('Detail')
+  end
+  local _, header = page:Fold('test.inline', 'Example', nil, Build)
+  local toggle = {cvar = 'bgn_menu_dark', label = 'Theme'}
+  local _, sibling = page:Fold('test.switch', 'Sibling', nil, Build, toggle)
+  check(IsValid(sibling.control) and isfunction(sibling.control.OnMousePressed)
+    and sibling.control.OnMousePressed ~= sibling.OnMousePressed, 'switch has its own input target')
+  check(builds == 0 and sibling:GetParent() ~= header:GetParent(), 'closed fold defers its own rows')
+  header:OnMousePressed(MOUSE_LEFT)
+  check(builds == 1 and IsValid(sibling) and IsValid(header), 'opening preserves neighboring rows')
+  check(not IsValid(header.control), 'plain folds need no separate disclosure button')
+  header:OnMousePressed(MOUSE_LEFT)
+  local search = Menu.NewBuilder(scroll, {query = 'detail', page_title = 'Test', results = {count = 0}})
+  search:Fold('test.inline', 'Example', nil, Build)
+  check(search.visible == 1 and builds == 2, 'search visits closed content')
+  local open = page:Fold('test.inline', 'Example', nil, Build)
+  check(not open and builds == 2, 'search leaves the fold closed')
+  scroll:Remove()
+end)
+
 bgNPC.Test.Add('menu.wizard_paths', function(check)
   local function Path(advanced, admin, enabled, points)
     local ids = {}
@@ -179,8 +211,15 @@ bgNPC.Test.Add('menu.actor_spawn_danger', function(check)
 
   local cards, rows = {}, {}
   local page = {Toggle = function() end, Choice = function() end, Link = function() end}
-  function page:Fold(_, title)
+  function page:Fold(id, title, help, build, toggle)
+    local actor = id:match('^actor%.(.+)$')
+    if actor then
+      check(toggle and toggle.cvar == 'bgn_npc_type_' .. actor, 'type switch belongs to its header')
+    else
+      check(not toggle, 'behavior folds only reveal settings')
+    end
     self:Section(title)
+    build(self)
     return true
   end
   function page:Section(title)
@@ -211,6 +250,7 @@ bgNPC.Test.Add('menu.actor_spawn_danger', function(check)
 end)
 
 bgNPC.Test.Add('menu.search_disclosure', function(check)
+  Menu.CreateFonts()
   local probe = vgui.Create('DPanel')
   probe:SetVisible(false)
   local function Matches(id, query)

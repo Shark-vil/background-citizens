@@ -71,7 +71,7 @@ Menu.AddPage('faq', {
       if not Menu.IsAdmin() then page:Note('#bgn.menu.faq.admin') end
     end
     for _, topic in ipairs(topics) do
-      if page:Fold('faq.' .. topic.id, '#bgn.menu.faq.' .. topic.id) then
+      page:Fold('faq.' .. topic.id, '#bgn.menu.faq.' .. topic.id, nil, function(page)
         for _, question in ipairs(topic.questions) do
           local key, id, aliases = unpack(question)
           local label = '#bgn.menu.faq.' .. key
@@ -82,7 +82,7 @@ Menu.AddPage('faq', {
             page:Row(label, label .. '.help', false, aliases)
           end
         end
-      end
+      end)
     end
   end,
 })

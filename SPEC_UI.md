@@ -9,14 +9,14 @@ Start with the player's task. A beginner MUST be able to see what is active, wha
 | Sidebar group | Where a player starts |
 | --- | --- |
 | Getting started | Overview (`general`) shows state and routes to setup, population and help. Keep these routes after dismissing introductory content. |
-| Gameplay | Population (`crowd`) owns density, limits, ghosts and NPC types. NPC behavior (`behavior`) owns modes and reactions. Spawning (`spawn`) owns appearance and relocation. Navigation (`navigation`) owns providers and map data. Modules & integrations (`modules`) owns optional systems and dependencies. |
+| Gameplay | Population (`crowd`) owns density, population scale and ghosts. NPC types (`actors`) follows Population in the admin sidebar and owns individual limits and equipment. NPC behavior (`behavior`) owns modes and reactions. Spawning (`spawn`) owns appearance and relocation. Navigation (`navigation`) owns providers and map data. Modules & integrations (`modules`) owns optional systems and dependencies. |
 | Settings | Performance (`performance`) links to workload controls. Sound & speech (`sound`) separates conversations from local audio. Personal settings (`client`) owns interface preferences. |
 | Maintenance | Tools & diagnostics (`tools`) puts troubleshooting before administrator tests, advanced debugging and recovery. |
 | Additional | Other works (`other_works`) stays visually secondary to the selected page. |
 
 1. **MUST** check the existing binding, callers, scope and dependencies before adding a control. Give it one primary location. Use `page:Link` for related tasks when the destination is available. A shortcut that also edits a value MUST share its validation, permissions and live state.
-2. **SHOULD** put common decisions first in a named `page:Section`. Add a page only for a distinct task that no existing section serves. Keep related module details one Configure action away. Preserve searchable child pages and routes such as `actors`.
-3. **MUST** distinguish advanced tuning, experimental behavior and developer tools. Explain observable effects and known limitations. Use `if page:Fold(id, title, help) then … end` for expandable content with a stable, unique ID. Keep useful summaries visible, such as an NPC type's enabled state and limit. Guard restricted headings as well as their contents.
+2. **SHOULD** put common decisions first in a named `page:Section`. Add a page only for a distinct task that no existing section serves. Keep related module details one Configure action away. Preserve searchable child pages and direct routes.
+3. **MUST** distinguish advanced tuning, experimental behavior and developer tools. Explain observable effects and known limitations. Use `page:Fold(id, title, help, function(body) … end)` for expandable content with a stable, unique ID. Keep useful summaries visible, such as an NPC type's enabled state and limit. Guard restricted headings as well as their contents.
 4. **MUST** distinguish an unavailable administrator action from an overridden personal preference. Withhold unauthorized actions. Keep overridden preferences visible and locked, explain who controls them and refresh affected views, including setup, when ownership changes.
 
 ## Build a readable layout
@@ -37,7 +37,7 @@ The following interaction requirements are mandatory for the relevant component.
 | Toggle | Bind one independent on/off state. Match the label to the actual polarity, including inverted ConVars. Show dependency status separately. An enabled integration or a local detection badge alone cannot establish server support. |
 | Slider and numeric entry | Show units and explain special values at the control. Preserve bounds, `opts.decimals`, the separate typed maximum `opts.limit` and stored units per displayed unit (`opts.cvar_scale`). Test typing beyond the track and round trips through storage. Commit a drag on release. |
 | Segmented choice | Use `page:Choice` for mutually exclusive values. Wrap whole options and retain visible selection. Keep independent gameplay modes separate. Show Custom when the applicable values match no preset. |
-| Expandable section | Indicate open or closed state. Preserve expansion across rebuilds. Filtering must leave groups unchanged until the user follows a result. |
+| Expandable section | Use the header itself for disclosure. An independent switch on the right MUST change only its setting. Clicking the rest of the header MUST only expand or collapse the group. Animate height in place, keep the header stable where scrolling allows and distinguish expanded cards with spacing, an accent and a directional indicator. Preserve expansion across rebuilds. Filtering must leave groups unchanged until the user follows a result. |
 | Description or tooltip | Put scope, prerequisites, units and consequences beside the setting. Tooltips MAY add detail. Essential information must be available without hover. |
 | Confirmation | Use the shared confirmation flow for destructive operations. Name the target, scope and what will be lost. Cancel and Escape must dismiss the active prompt without executing the action. |
 | Feedback | Reflect current values and use existing notifications sparingly. A local edit or transmitted request is insufficient evidence of server acceptance. Avoid repeated notices during dragging or rebuilding. |

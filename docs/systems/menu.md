@@ -39,7 +39,9 @@ the state/decision inspector, sight visualization and an actor first-person came
 
 **Modules & integrations** keeps the server switches and **Configure** buttons for admins. Players get a direct link to **Wanted** for their own display and highlight settings, and to **Decent Vehicle** for the taxi route hologram. Module pages are searchable. Decent Vehicle server settings require `DecentVehicleDestination`.
 **Modules & integrations → Staged scenes → Configure** has a checkbox for each automatically eligible scene (`bgn_scenic_<id>`).
-**Population → NPC types** shows the vehicle count of a type with a blue **Decent Vehicle** badge (only while Decent Vehicle is loaded) and **Spawn with carried items** (`bgn_carry_items_<type>`) only for types with a `carry_items`
+Administrators can open **NPC types** directly from the sidebar or next to the population scale in **Population**. Use the switch on the right to enable or disable a type. Click the rest of the header to adjust its limit and other settings. The highlighted card contains all settings for that type.
+
+**NPC types** shows the vehicle count of a type with a blue **Decent Vehicle** badge (only while Decent Vehicle is loaded) and **Spawn with carried items** (`bgn_carry_items_<type>`) only for types with a `carry_items`
 config table. Both controls also exist in Classic settings and affect future spawning. Ghosts and materialized server ghosts do not carry items.
 Admins can disable all danger zones under NPC spawning (`bgn_spawn_danger 0`). No new zones form and existing zones are ignored until re-enabled or expired. All bandit cards share duration and radius sliders (60 seconds and 1500 units). Set duration to 0 to disable just one group.
 

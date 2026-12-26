@@ -521,7 +521,13 @@ local function BuildPage(frame, def)
       if not IsValid(frame) or not IsValid(target) then return end
       local content = frame.content
       local _, y = content:GetCanvas():GetChildPosition(target)
-      content:GetVBar():SetScroll(y - math.Round(8 * Menu.Scale()))
+      local inset = math.Round(8 * Menu.Scale())
+      -- Keep the group name visible when the matching row fits below it.
+      local card = target:GetParent()
+      if card.fold and target.y + target:GetTall() + inset <= content:GetTall() then
+        y = card.y
+      end
+      content:GetVBar():SetScroll(y - inset)
     end)
   end
 end

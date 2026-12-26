@@ -50,7 +50,7 @@ bgNPC.Menu.AddPage('mytown', {
 | Method | Notes |
 | --- | --- |
 | `page:Section(title, help, accent)` | Starts a titled card (`accent = true` tints it like the quick settings block); the following controls go into it. The heading appears with the first visible row. |
-| `page:Fold(id, title, help)` | Build the following rows inside `if page:Fold(...) then`. Use a unique, stable ID. Returns true when expanded or searching. The second result is the header row outside search. |
+| `page:Fold(id, title, help, build, toggle)` | Pass an optional `function(body)` that adds rows to the same card on expansion and during search. Without it, `if page:Fold(...) then` rebuilds the page on toggle. Optional `toggle = {cvar = "…", label = "…"}` adds an independent switch to the header and uses its label in search. Use a unique, stable ID. Returns true when expanded or searching. The second result is the header row outside search. |
 | `page:Link(id, help)` | Open a registered page by ID. Check its availability before adding a link. Omitted in search. |
 | `page:Toggle(cvar, label, opts)` | `opts.on_change(enabled)`. |
 | `page:Slider(cvar, label, min, max, opts)` | `opts.decimals` (0), `opts.limit` — the max for typed values (they may pass `max`). The value is sent on release. |

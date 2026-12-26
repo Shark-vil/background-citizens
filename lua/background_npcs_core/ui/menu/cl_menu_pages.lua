@@ -228,15 +228,13 @@ local function AddSpawnDangerRows(page, data)
 end
 
 Menu.AddPage('actors', {
-  parent = 'crowd',
-  hidden = true,
+  group = '#bgn.menu.group.play',
   available = Menu.IsAdmin,
   title = '#bgn.menu.page.actors',
   icon = ICONS .. 'actors.png',
-  order = 200,
+  order = 225,
   skip_filtered = true,
   build = function(page)
-    page:Link('crowd')
     for actor_type, data in SortedPairs(bgNPC.cfg.actors) do
       if not data.hidden then
         -- Re-resolve built-in names after a language switch, but respect addon renames.
@@ -244,28 +242,14 @@ Menu.AddPage('actors', {
         if istable(data.menu_names) and table.HasValue(data.menu_names, title) then
           title = bgNPC.Util.Lang(data.menu_names)
         end
-        local open, row = page:Fold('actor.' .. actor_type, title)
-        if row then
-          local enabled = GetConVar('bgn_npc_type_' .. actor_type)
-          local limit = GetConVar('bgn_npc_type_max_' .. actor_type)
-          if enabled and limit then
-            row.Think = function(panel)
-              local active, count = enabled:GetBool(), limit:GetInt()
-              if panel.active == active and panel.count == count then return end
-              panel.active, panel.count = active, count
-              panel.help = string.format(Menu.Text(active and '#bgn.menu.type_on' or '#bgn.menu.type_off'), count)
-              panel:InvalidateLayout()
-            end
-          end
-        end
-        if open then
+        local toggle = {cvar = 'bgn_npc_type_' .. actor_type, label = '#bgn.menu.actor.enabled'}
+        local _, row = page:Fold('actor.' .. actor_type, title, nil, function(page)
           local wanted = data.wanted_level and {
             badge = string.format(Menu.Phrase('bgn.menu.actor.wanted') or 'Wanted %d+', data.wanted_level),
             help = string.format(Menu.Phrase('bgn.menu.actor.wanted.help') or '', data.wanted_level),
           } or nil
 
-          page:Toggle('bgn_npc_type_' .. actor_type, '#bgn.menu.actor.enabled', wanted)
-          page:Slider('bgn_npc_type_max_' .. actor_type, '#bgn.menu.actor.max', 0, 200)
+          page:Slider('bgn_npc_type_max_' .. actor_type, '#bgn.menu.actor.max', 0, 200, wanted)
           local resolved = bgNPC.Config.GetActor(actor_type)
           if istable(resolved.carry_items) then page:Toggle('bgn_carry_items_' .. actor_type, '#bgn.menu.actor.carry_items') end
           if istable(data.weapons) and #data.weapons ~= 0 then page:Toggle('bgn_disable_weapon_' .. actor_type, '#bgn.menu.actor.no_weapons') end
@@ -284,6 +268,19 @@ Menu.AddPage('actors', {
                 and isnumber(slider.min) and isnumber(slider.max) and slider.min < slider.max then
                 page:Slider(slider.cvar, slider.label, slider.min, slider.max)
               end
+            end
+          end
+        end, toggle)
+        if row then
+          local enabled = GetConVar(toggle.cvar)
+          local limit = GetConVar('bgn_npc_type_max_' .. actor_type)
+          if enabled and limit then
+            row.Think = function(panel)
+              local active, count = enabled:GetBool(), limit:GetInt()
+              if panel.active == active and panel.count == count then return end
+              panel.active, panel.count = active, count
+              panel.help = string.format(Menu.Text(active and '#bgn.menu.type_on' or '#bgn.menu.type_off'), count)
+              panel:InvalidateLayout()
             end
           end
         end
@@ -312,9 +309,9 @@ Menu.AddPage('spawn', {
     page:Toggle('bgn_actors_teleporter', '#bgn.settings.spawn.actors_teleporter')
     page:Slider('bgn_actor_unseen_time', '#bgn.settings.spawn.actor_unseen_time', 0, 600)
     page:Slider('bgn_actors_max_teleports', '#bgn.settings.spawn.actors_max_teleports', 1, 10)
-    if page:Fold('visibility', '#bgn.menu.visibility') then
+    page:Fold('visibility', '#bgn.menu.visibility', nil, function(page)
       page:Toggle('bgn_spawn_no_visibility_trace', '#bgn.settings.spawn.spawn_no_visibility_trace')
-    end
+    end)
     page:Section('#bgn.menu.related')
     page:Link('crowd')
     page:Link('navigation')
@@ -352,18 +349,18 @@ Menu.AddPage('behavior', {
     page:Toggle('bgn_npc_open_doors', '#bgn.settings.general.npc_open_doors')
     page:Toggle('bgn_npc_open_locked_doors', '#bgn.settings.general.npc_open_locked_doors')
     page:Toggle('bgn_all_models_random', '#bgn.settings.extension.all_models_random')
-    if page:Fold('brain', '#bgn.menu.advanced_ai') then
+    page:Fold('brain', '#bgn.menu.advanced_ai', nil, function(page)
       page:Choice('bgn_brain', '#bgn.menu.brain', {{'auto', '#bgn.menu.auto'}, {'fsm', 'FSM'}, {'goap', 'GOAP'},})
       page:Choice('bgn_actor_body', '#bgn.menu.body', {{'npc', 'NPC'}, {'nextbot', 'NextBot'},})
       page:Toggle('bgn_nextbot_jump', '#bgn.menu.nextbot_jump')
-    end
+    end)
     page:Section('#bgn.menu.section.corpses')
     page:Toggle('bgn_corpse_cleanup', '#bgn.menu.corpse_cleanup')
     page:Slider('bgn_corpse_cleanup_time', '#bgn.menu.corpse_cleanup_time', 10, 600)
-    if page:Fold('experimental', '#bgn.menu.section.experimental') then
+    page:Fold('experimental', '#bgn.menu.section.experimental', nil, function(page)
       page:Toggle('bgn_module_custom_gestures', '#bgn.settings.extension.custom_gestures')
       page:Toggle('bgn_shot_sound_mode', '#bgn.settings.extension.shot_sound_mode')
-    end
+    end)
   end,
 })
 
@@ -389,14 +386,14 @@ Menu.AddPage('navigation', {
     page:Section('#bgn.menu.section.generation')
     page:Toggle('bgn_dynamic_nodes', '#bgn.settings.generation.dynamic_nodes')
     page:Toggle('bgn_dynamic_nodes_save_progress', '#bgn.settings.generation.dynamic_nodes_save_progress')
-    if page:Fold('generation', '#bgn.menu.advanced_generation') then
+    page:Fold('generation', '#bgn.menu.advanced_generation', nil, function(page)
       page:Slider('bgn_runtime_generator_grid_offset', '#bgn.settings.generation.runtime_generator_grid_offset', 50, 500)
       page:Slider('bgn_dynamic_nodes_radius', '#bgn.settings.generation.dynamic_nodes_radius', 0, 2000)
       page:Slider('bgn_nav_generator_max_nodes', '#bgn.menu.nav_max_nodes', 1000, 50000, {
         limit = 200000
       })
       page:Slider('bgn_point_z_limit', '#bgn.menu.point_z_limit', 0, 500)
-    end
+    end)
     Menu.AddPresetUpdate(page)
     page:Section('#bgn.menu.section.server_routes')
     page:Button('#bgn.settings.general.cl_citizens_load_route', 'cl_citizens_load_route', {
@@ -432,6 +429,7 @@ Menu.AddPage('crowd', {
     if Menu.IsAdmin() then
       page:Section(SERVER_GROUP)
       page:Slider('bgn_max_npc', '#bgn.menu.population_scale', 0, 200)
+      page:Link('actors', '#bgn.menu.types_hint')
       page:Toggle('bgn_ghost_crowd', '#bgn.menu.ghost_crowd_server')
       page:Slider('bgn_ghost_crowd_max', '#bgn.menu.ghost_crowd_server_max', 0, 150)
     end
@@ -444,10 +442,6 @@ Menu.AddPage('crowd', {
     page:Toggle('bgn_cl_ghost_crowd', '#bgn.menu.ghost_crowd', options)
     page:Slider('bgn_cl_ghost_crowd_max', '#bgn.menu.ghost_crowd_max', 0, 150, options)
     if by_server and Menu.IsAdmin() then page:Note('#bgn.menu.ghost_crowd.by_server', 'warn') end
-    if Menu.IsAdmin() then
-      page:Section('#bgn.menu.types')
-      page:Link('actors', '#bgn.menu.types_hint')
-    end
   end,
 })
 
@@ -502,18 +496,20 @@ Menu.AddPage('performance', {
     page:Slider('bgn_walk_limit', '#bgn.menu.walk_limit', -1, 64)
     page:Slider('bgn_disable_logic_radius', '#bgn.settings.optimization.disable_logic', 0, 1000)
     page:Slider('bgn_lod_near_radius', '#bgn.menu.lod_near_radius', 0, 10000)
-    if Menu.IsAdmin() and page:Fold('timing', '#bgn.menu.timing') then
-      page:Slider('bgn_logic_pause', '#bgn.menu.logic_pause', 0, 30, {
-        decimals = 2
-      })
+    if Menu.IsAdmin() then
+      page:Fold('timing', '#bgn.menu.timing', nil, function(page)
+        page:Slider('bgn_logic_pause', '#bgn.menu.logic_pause', 0, 30, {
+          decimals = 2
+        })
 
-      page:Slider('bgn_logic_active', '#bgn.menu.logic_active', 0.1, 30, {
-        decimals = 2
-      })
+        page:Slider('bgn_logic_active', '#bgn.menu.logic_active', 0.1, 30, {
+          decimals = 2
+        })
 
-      page:Slider('bgn_logic_stagger', '#bgn.menu.logic_stagger', 0, 10, {
-        decimals = 2
-      })
+        page:Slider('bgn_logic_stagger', '#bgn.menu.logic_stagger', 0, 10, {
+          decimals = 2
+        })
+      end)
     end
   end,
 })
@@ -581,12 +577,12 @@ Menu.AddPage('tools', {
       })
     end
 
-    if page:Fold('debug', '#bgn.menu.developer') then
+    page:Fold('debug', '#bgn.menu.developer', nil, function(page)
       page:Toggle('bgn_debug', '#bgn.settings.general.debug')
       page:Slider('bgn_test_server_value', '#bgn.diag.cvar_server', 0, 100)
       if Menu.IsAdmin() then page:Toggle('bgn_cl_draw_npc_path', '#bgn.menu.draw_npc_path') end
       page:Slider('bgn_cl_test_value', '#bgn.diag.cvar_client', 0, 100, {server = false})
-    end
+    end)
 
     page:Section('#bgn.menu.section.server_reset')
     page:Button('#bgn.settings.general.reset_cvars_to_factory_settings', 'bgn_reset_cvars_to_factory_settings', {
