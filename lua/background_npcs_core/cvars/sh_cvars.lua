@@ -12,6 +12,7 @@ bgNPC.cvar.bgn_vehicle_spawn_visibility_radius = 2000
 bgNPC.cvar.bgn_actor_unseen_time = 30
 bgNPC.cvar.bgn_actor_fov = 1
 bgNPC.cvar.bgn_actor_fov_memory = 5
+bgNPC.cvar.bgn_wanted_share_position = 1
 bgNPC.cvar.bgn_wanted_ignore_fov = 0
 bgNPC.cvar.bgn_wanted_detection_radius = 1500
 bgNPC.cvar.bgn_spawn_block_radius = 600
@@ -164,6 +165,7 @@ bgNPC.CVars.Register('bgn_vehicle_spawn_visibility_radius', bgNPC.cvar.bgn_vehic
 bgNPC.CVars.Register('bgn_actor_unseen_time', bgNPC.cvar.bgn_actor_unseen_time, 'Seconds unseen before removal or teleportation. Capped at 2 seconds outside all player spawn radii while driving above 200 units/s. 0 allows immediate recycling out of sight.')
 bgNPC.CVars.Register('bgn_actor_fov', bgNPC.cvar.bgn_actor_fov, 'Require actors to face players for initial detection.')
 bgNPC.CVars.Register('bgn_actor_fov_memory', bgNPC.cvar.bgn_actor_fov_memory, 'Seconds of all-round sight after threat contact.', 0, 60)
+bgNPC.CVars.Register('bgn_wanted_share_position', bgNPC.cvar.bgn_wanted_share_position, 'Let police approach a wanted player spotted by residents.')
 bgNPC.CVars.Register('bgn_wanted_ignore_fov', bgNPC.cvar.bgn_wanted_ignore_fov, 'Detect wanted players in any direction with clear sight.')
 bgNPC.CVars.Register('bgn_wanted_detection_radius', bgNPC.cvar.bgn_wanted_detection_radius, 'Distance at which residents can see a wanted target and keep the wanted timer active.')
 bgNPC.CVars.Register('bgn_spawn_block_radius', bgNPC.cvar.bgn_spawn_block_radius, 'Prohibits spawning NPCs within a given radius. Must not be more than the parameter - bgn_spawn_radius_ray_tracing. 0 - Disable checker')

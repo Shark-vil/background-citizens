@@ -144,7 +144,15 @@ bgNPC.States.Register('defense', 'danger', {
     local visible = bgNPC.Vision.HasLineOfSight(npc, enemy, 'combat')
     if not visible then
       local known = actor.enemy_last_position and actor.enemy_last_position[enemy]
-      if known and squad and squad.enemy == enemy and squad.squad.formation == 'column' then
+      -- Route to a witness report without granting personal sight or using an outdated squad slot.
+      local reported
+      if enemy:IsPlayer() and actor:HasTeam('police') and GetConVar('bgn_wanted_share_position'):GetBool() then
+        local wanted = bgNPC.Modules.Get('wanted'):GetWanted(enemy)
+        reported = wanted and wanted.resident_position
+      end
+
+      known = reported or known
+      if not reported and known and squad and squad.enemy == enemy and squad.squad.formation == 'column' then
         MoveToSlot(actor, data, squad.slot)
       elseif (data.next_move or 0) <= now then
         data.next_move = now + REPOSITION_PERIOD

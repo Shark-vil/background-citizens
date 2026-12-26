@@ -5,6 +5,7 @@ Sources: `systems/wanted/`, `config/states/sh_wanted.lua`. The server owns wante
 | Server cvar | Default | Purpose |
 |---|---|---|
 | `bgn_enable_wanted_mode` | `1` | Enables wanted behavior; changing it clears existing wanted entries. |
+| `bgn_wanted_share_position` | `1` | Officers on foot in `defense` approach the position of a wanted player seen by any `residents` actor within detection range. After a scan finds no witnesses, officers fall back on normal enemy memory. Reports do not grant line of sight for shooting. |
 | `bgn_wanted_ignore_fov` | `0` | Allows detection from any direction for each player while wanted. |
 | `bgn_wanted_time` | `30` | Base wanted duration in seconds. |
 | `bgn_wanted_level` | `1` | Allows level escalation (up to level 5). |

@@ -528,6 +528,29 @@ bgNPC.Test.Add('pursuit.fov_help', function(check)
   check(not ally:ShareEnemyMemory(caller, ply) and not sees(ally.npc, ply), 'a stale call or relay cannot renew attention')
 end)
 
+bgNPC.Test.Add('pursuit.resident_report', function(check)
+  local w = World()
+  w.Load('brain/fsm/states/sv_defense.lua')
+  local officer, ply = w.Actor(), w.Entity(600)
+  function ply:IsPlayer() return true end
+  function ply:Alive() return true end
+  function ply:InVehicle() return false end
+  function officer:HasTeam(team) return team == 'police' end
+  local record = {resident_position = Vector(300, 0, 0)}
+  w.bgNPC.Modules.Get = function() return {GetWanted = function() return record end} end
+  ply.visible = false
+  officer.enemies, officer.enemies_count = {ply}, 1
+  local known = Vector(150, 0, 0)
+  officer.enemy_last_position = {[ply] = known}
+  w.values.bgn_wanted_share_position = 1
+  w.states.defense.update(officer)
+  check(officer.destination == record.resident_position, 'police approach the report instead of tracking a hidden player')
+  w.now = w.now + 4
+  w.values.bgn_wanted_share_position = 0
+  w.states.defense.update(officer)
+  check(officer.destination == known, 'disabling reports restores personal memory')
+end)
+
 bgNPC.Test.Add('pursuit.hidden_wanted_player', function(check)
   local w = World()
   local civilian, officer, ply = w.Actor(), w.Actor(), w.Entity(300)

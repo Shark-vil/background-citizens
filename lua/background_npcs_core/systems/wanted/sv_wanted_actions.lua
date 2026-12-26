@@ -227,6 +227,8 @@ local function ScanPlayer(record, radius)
         and npc:GetPos():DistToSqr(ply:GetPos()) <= radius_sqr and not actor:HasTeam(ply) then
         if bgNPC.Vision.SeesPlayer(npc, ply, 'wanted') then
           if not seen then
+            -- Only share the observed position, never live coordinates between scans.
+            record.resident_position = ply:GetPos()
             record:UpdateWanted()
             seen = true
           end
@@ -246,6 +248,7 @@ local function ScanPlayer(record, radius)
     end
 
     if not seen then
+      record.resident_position = nil
       record:UpdateWaitTime(math.max(0, record.time_reset - CurTime()))
       if record.time_reset < CurTime() then asset:RemoveWanted(ply) end
     end

@@ -1356,8 +1356,10 @@ bgNPC.Test.Add('audit.wanted_missing_observer', function(check)
   visible = true
   update()
   check(detections == 1 and refreshes == 1, 'only a living observer with a current entity can refresh wanted status')
+  check(wanted.resident_position == enemy:GetPos(), 'a living witness reports the player position')
   observers[3] = nil
   update()
+  check(not wanted.resident_position, 'losing the last witness clears the route report')
   check(detections == 1 and refreshes == 1, 'an actor awaiting a replacement body cannot refresh wanted status alone')
 
   local removed = false

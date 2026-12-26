@@ -18,6 +18,7 @@ local MODULES = {
       page:Section('#bgn.menu.detection')
       page:Slider('bgn_wanted_detection_radius', '#bgn.settings.wanted.detection_radius', 0, 5000)
       page:Toggle('bgn_wanted_ignore_fov', '#bgn.settings.wanted.ignore_fov')
+      page:Toggle('bgn_wanted_share_position', '#bgn.settings.wanted.share_position')
       page:Slider('bgn_spawn_radius_visibility', '#bgn.settings.wanted.tracking_distance', 0, 2500, {
         decimals = 1,
         cvar_scale = 2
