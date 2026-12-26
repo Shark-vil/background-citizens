@@ -158,6 +158,15 @@ local MODULES = {
   },
 }
 
+-- Share the same local detection hints with setup. They cannot verify server support.
+function Menu.DetectedIntegrations()
+  local integrations = {}
+  for _, module in ipairs(MODULES) do
+    if module.detect then integrations[#integrations + 1] = module end
+  end
+  return integrations
+end
+
 local function HasServerSettings(module)
   return module.server and (not module.has_server or module.has_server())
 end

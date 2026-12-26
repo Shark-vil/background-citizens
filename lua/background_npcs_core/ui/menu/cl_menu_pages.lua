@@ -321,6 +321,13 @@ Menu.AddPage('spawn', {
   end,
 })
 
+function Menu.BehaviorModes(page)
+  page:Toggle('bgn_peaceful_mode', '#bgn.settings.general.peaceful_mode')
+  page:Toggle('bgn_friend_mode', '#bgn.settings.general.bgn_friend_mode')
+  page:Toggle('bgn_agressive_mode', '#bgn.settings.general.bgn_agressive_mode')
+  page:Toggle('bgn_ignore_another_npc', '#bgn.settings.general.ignore_another_npc')
+end
+
 Menu.AddPage('behavior', {
   group = '#bgn.menu.group.play',
   available = Menu.IsAdmin,
@@ -330,10 +337,7 @@ Menu.AddPage('behavior', {
   skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.section.modes', '#bgn.menu.modes_hint')
-    page:Toggle('bgn_peaceful_mode', '#bgn.settings.general.peaceful_mode')
-    page:Toggle('bgn_friend_mode', '#bgn.settings.general.bgn_friend_mode')
-    page:Toggle('bgn_agressive_mode', '#bgn.settings.general.bgn_agressive_mode')
-    page:Toggle('bgn_ignore_another_npc', '#bgn.settings.general.ignore_another_npc')
+    Menu.BehaviorModes(page)
     page:Toggle('bgn_team_damage', '#bgn.settings.general.team_damage')
     page:Section('#bgn.menu.combat')
     page:Toggle('bgn_module_tactical_groups', '#bgn.settings.extension.tactical_groups')
@@ -363,6 +367,10 @@ Menu.AddPage('behavior', {
   end,
 })
 
+function Menu.RouteChoice(page)
+  page:Choice('bgn_nav_provider', '#bgn.menu.nav_provider', {{'auto', '#bgn.menu.auto'}, {'navmesh', 'Navmesh'}, {'nodegraph', 'Nodegraph'}, {'custom', '#bgn.menu.nav_custom'},})
+end
+
 Menu.AddPage('navigation', {
   group = '#bgn.menu.group.play',
   available = Menu.IsAdmin,
@@ -372,7 +380,7 @@ Menu.AddPage('navigation', {
   skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.method')
-    page:Choice('bgn_nav_provider', '#bgn.menu.nav_provider', {{'auto', '#bgn.menu.auto'}, {'navmesh', 'Navmesh'}, {'nodegraph', 'Nodegraph'}, {'custom', '#bgn.menu.nav_custom'},})
+    Menu.RouteChoice(page)
     page:Section('#bgn.menu.section.generation')
     page:Toggle('bgn_dynamic_nodes', '#bgn.settings.generation.dynamic_nodes')
     page:Toggle('bgn_dynamic_nodes_save_progress', '#bgn.settings.generation.dynamic_nodes_save_progress')
@@ -438,6 +446,19 @@ Menu.AddPage('crowd', {
   end,
 })
 
+function Menu.AudioSettings(page)
+  page:Toggle('bgn_disable_dialogues', '#bgn.settings.extension.disable_dialogues')
+  page:Slider('bgn_dialogue_chance', '#bgn.settings.extension.dialogue_chance', 0, 100, {limit = 100})
+  page:Toggle('bgn_module_replics_enable', '#bgn.settings.extension.replics_enable')
+  page:Choice('bgn_module_replics_language', '#bgn.menu.replics_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
+  page:Section('#bgn.menu.audio')
+  local forced = GetConVar('bgn_module_replics_language'):GetString() ~= 'auto'
+  page:Toggle('bgn_cl_ambient_sound', '#bgn.settings.client.cl_ambient_sound')
+  page:Toggle('bgn_cl_voices', '#bgn.settings.client.cl_voices')
+  page:Choice('bgn_cl_voice_language', '#bgn.menu.voice_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},}, {locked = forced})
+  if forced then page:Note('#bgn.menu.voice_language.help', 'warn') end
+end
+
 Menu.AddPage('sound', {
   group = '#bgn.menu.group.settings',
   title = '#bgn.menu.page.sound',
@@ -446,14 +467,7 @@ Menu.AddPage('sound', {
   skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.conversations')
-    page:Toggle('bgn_disable_dialogues', '#bgn.settings.extension.disable_dialogues')
-    page:Slider('bgn_dialogue_chance', '#bgn.settings.extension.dialogue_chance', 0, 100, {limit = 100})
-    page:Toggle('bgn_module_replics_enable', '#bgn.settings.extension.replics_enable')
-    page:Choice('bgn_module_replics_language', '#bgn.menu.replics_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
-    page:Section('#bgn.menu.audio')
-    page:Toggle('bgn_cl_ambient_sound', '#bgn.settings.client.cl_ambient_sound')
-    page:Toggle('bgn_cl_voices', '#bgn.settings.client.cl_voices')
-    page:Choice('bgn_cl_voice_language', '#bgn.menu.voice_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
+    Menu.AudioSettings(page)
   end,
 })
 
@@ -495,6 +509,18 @@ Menu.AddPage('performance', {
   end,
 })
 
+function Menu.InterfaceSettings(page)
+  page:Choice('bgn_cl_ui_language', '#bgn.menu.ui_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
+  page:Slider('bgn_cl_ui_scale', '#bgn.menu.ui_scale', 0.75, 2, {
+    percent = true,
+    limit = 2,
+    decimals = 2
+  })
+
+  page:Toggle('bgn_menu_dark', '#bgn.menu.dark')
+  page:Toggle('bgn_menu_sounds', '#bgn.menu.sounds')
+end
+
 Menu.AddPage('client', {
   group = '#bgn.menu.group.settings',
   title = '#bgn.menu.page.client',
@@ -503,15 +529,7 @@ Menu.AddPage('client', {
   skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.section.menu')
-    page:Choice('bgn_cl_ui_language', '#bgn.menu.ui_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
-    page:Slider('bgn_cl_ui_scale', '#bgn.menu.ui_scale', 0.75, 2, {
-      percent = true,
-      limit = 2,
-      decimals = 2
-    })
-
-    page:Toggle('bgn_menu_dark', '#bgn.menu.dark')
-    page:Toggle('bgn_menu_sounds', '#bgn.menu.sounds')
+    Menu.InterfaceSettings(page)
     page:Section('#bgn.menu.section.about')
     page:Button('#bgn.wizard.title', 'bgn_wizard', {
       text = '#bgn.menu.open_page'

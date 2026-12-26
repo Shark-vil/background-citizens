@@ -456,7 +456,11 @@ function Menu.Close()
   if not IsValid(frame) or frame.closing then return end
   frame.closing = true
   Menu.Sound('close')
-  frame:AlphaTo(0, 0.1, 0, function() if IsValid(frame) then frame:Remove() end end)
+  frame:AlphaTo(0, 0.1, 0, function()
+    if not IsValid(frame) then return end
+    frame:Remove()
+    if Menu.resumeWizard then Menu.resumeWizard() end
+  end)
 end
 
 function Menu.StyleScrollBar(scroll, s)
@@ -655,19 +659,24 @@ function Menu.Open(page_id)
   Menu.Sound('open')
   local ghost_crowd = GetConVar('bgn_ghost_crowd')
   local server_ghosts = ghost_crowd:GetBool()
+  local speech = GetConVar('bgn_module_replics_language')
+  local server_language = speech:GetString()
   frame.Think = function(self)
     UpdateTheme()
     -- Read the same value as the rows so both local edits and server updates refresh the locks.
     local ghosts_enabled = ghost_crowd:GetBool()
-    if ghosts_enabled ~= server_ghosts then
+    local language_changed = server_language ~= speech:GetString()
+    local ghosts_changed = ghosts_enabled ~= server_ghosts
+    if ghosts_changed or language_changed then
       server_ghosts = ghosts_enabled
-      if self.query or Menu.page_id == 'crowd' then
+      server_language = speech:GetString()
+      if self.query or (ghosts_changed and Menu.page_id == 'crowd') or (language_changed and Menu.page_id == 'sound') then
         local bar = self.content:GetVBar()
         local scroll = bar:GetScroll()
         if self.query then
           BuildSearch(self, self.query)
         else
-          BuildPage(self, Menu.pages.crowd)
+          BuildPage(self, Menu.pages[Menu.page_id])
         end
         self.content:InvalidateLayout(true)
         bar:SetScroll(scroll)
@@ -971,6 +980,7 @@ end)
 local function Reopen()
   font_scale = nil
   if Menu.IsOpen() then Menu.Open(Menu.page_id) end
+  if IsValid(Menu.wizard) and not Menu.wizard.closing then Menu.wizard:Rebuild() end
 end
 
 hook.Add('OnScreenSizeChanged', 'BGN_Menu', Reopen)

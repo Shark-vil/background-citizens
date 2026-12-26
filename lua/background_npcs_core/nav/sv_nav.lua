@@ -222,6 +222,20 @@ function Nav.HasNavMesh()
   return navmesh.IsLoaded()
 end
 
+-- Publish a small map snapshot for setup, without loading alternate graphs or sending routes.
+local function PublishRouteStatus()
+  SetGlobalString('bgn_route_status', util.TableToJSON({
+    provider = active.name,
+    points = active:Count(),
+    runtime = active.name == 'custom' and active.source == 'empty',
+    navmesh = providers.navmesh.IsAvailable(),
+    nodegraph = providers.nodegraph.IsAvailable(),
+  }))
+end
+
+hook.Add('BGN_NavProviderChanged', 'BGN_RouteStatus', PublishRouteStatus)
+hook.Add('BGN_NavGeneratorFinished', 'BGN_RouteStatus', PublishRouteStatus)
+
 hook.Add('InitPostEntity', 'BGN_Nav_Load', function()
   -- NavMesh is loaded a moment after the map entities
   timer.Simple(1, function() Nav.Load() end)

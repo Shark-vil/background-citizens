@@ -740,7 +740,11 @@ function Builder:Choice(cvar, label, options, opts)
       end
 
       if Get() == value then return end
-      RunConsoleCommand(cvar, value)
+      if opts.select then
+        opts.select(value)
+      else
+        RunConsoleCommand(cvar, value)
+      end
       Menu.Sound('click')
       if opts.on_change then opts.on_change(value) end
     end
