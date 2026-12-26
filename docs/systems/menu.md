@@ -1,5 +1,7 @@
 # Settings menu
 
+Open **?** or enter `bgn_menu faq` for offline help. Expand a topic or search for a symptom with Ctrl+F. Click the result heading to reveal a setting, including a collapsed group. Back returns from help to the previous page or search. Links open settings without applying changes.
+
 Open it with the console command `bgn_menu [page]`, the **Background NPCs** icon in the context menu (C),
 or **Spawn menu → Options → Background NPCs → New settings menu → Open the new settings menu**.
 For common actions and defaults, see [Configure the game](../tutorials/Change%20basic%20configuration.md) and the [settings reference](../reference/settings.md).

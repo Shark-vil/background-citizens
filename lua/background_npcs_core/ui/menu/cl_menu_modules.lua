@@ -175,6 +175,7 @@ for _, module in ipairs(MODULES) do
       parent = 'modules',
       title = module.title,
       order = 901,
+      skip_filtered = true,
       build = function(page)
         if not page.filter then -- not a search result
           page:Button('#bgn.menu.page.modules', function() Menu.ShowPage('modules') end, {
@@ -201,6 +202,7 @@ Menu.AddPage('modules', {
   title = '#bgn.menu.page.modules',
   icon = ICONS .. 'addons.png',
   order = 500,
+  skip_filtered = true,
   build = function(page)
     if not Menu.IsAdmin() then
       page:Section(CLIENT_GROUP)
@@ -223,7 +225,7 @@ Menu.AddPage('modules', {
         options.badge = module.detect() and '#bgn.menu.detected' or '#bgn.menu.missing'
       end
       local row = page:Toggle(module.cvar, module.label, options)
-      row.icon = ICONS .. module.icon
+      if row then row.icon = ICONS .. module.icon end
       if module.id and HasSettings(module) and not page.filter then
         page:Button(module.title, function() Menu.ShowPage('module_' .. module.id) end, {
           text = '#bgn.menu.module_settings',

@@ -466,6 +466,8 @@ local function ResetContent(frame, title)
 end
 
 local function RunBuild(def, page)
+  -- Extensions may customize even a filtered row. Only opt-in pages skip its controls.
+  page.skip_filtered = def.skip_filtered
   local ok, err = pcall(def.build, page)
   if not ok then
     ErrorNoHalt('[Background NPCs] Menu page "' .. def.id .. '" failed: ' .. tostring(err) .. '\n')
@@ -514,10 +516,32 @@ end
 function Menu.ShowPage(page_id, target)
   local frame = Menu.frame
   if not IsValid(frame) or not frame.shown[page_id] then return Menu.Open(page_id) end
+  if page_id == 'faq' and Menu.page_id ~= 'faq' then
+    frame.help_return = {id = Menu.page_id, search = frame.search:GetText(), scroll = frame.content:GetVBar():GetScroll()}
+  end
   frame.target = target
   if IsValid(frame.search) then frame.search:SetText('') end
   Menu.page_id = page_id
   BuildPage(frame, Menu.pages[page_id])
+end
+
+-- Restore the originating page or filtered list without running any setting actions.
+function Menu.BackFromHelp()
+  local frame = Menu.frame
+  local previous = frame.help_return
+  frame.help_return = nil
+  Menu.ShowPage(previous and previous.id or 'general')
+  if not previous or not IsValid(frame) then return end
+  if previous.search ~= '' then
+    frame.search:SetText(previous.search)
+    BuildSearch(frame, Menu.Normalize(string.Trim(previous.search)))
+  end
+  local canvas = frame.content:GetCanvas()
+  timer.Simple(0.1, function()
+    if IsValid(canvas) and Menu.page_id == previous.id then
+      frame.content:GetVBar():SetScroll(previous.scroll)
+    end
+  end)
 end
 
 -- Pages this player sees: for non-admins, pages whose rows are all server settings are left out.
@@ -806,6 +830,15 @@ function Menu.Open(page_id)
     RunConsoleCommand('bgn_menu_dark', cvar_dark:GetBool() and '0' or '1')
   end)
 
+  local help = Menu.Button(header, '?', 'secondary', function()
+    if Menu.page_id == 'faq' and not frame.query then
+      Menu.BackFromHelp()
+    else
+      Menu.ShowPage('faq')
+    end
+  end)
+  help:SetSize(button_size, button_size)
+  help:SetTooltip(Menu.Text('#bgn.menu.page.faq'))
   local maximize = IconButton(header, button_size, function() return Menu.maximized and ICONS .. 'restore.png' or ICONS .. 'maximize.png' end, Menu.Text(Menu.maximized and '#bgn.menu.restore' or '#bgn.menu.maximize'), function() frame.ToggleMaximized() end)
   function frame.ToggleMaximized()
     Menu.Sound('click')
@@ -819,6 +852,7 @@ function Menu.Open(page_id)
     close:SetPos(w - math.Round(20 * s) - button_size, y)
     maximize:SetPos(close.x - gap - button_size, y)
     theme:SetPos(maximize.x - gap - button_size, y)
+    help:SetPos(theme.x - gap - button_size, y)
   end
 
   local content = main:Add('DScrollPanel')
@@ -877,6 +911,8 @@ hook.Add('OnPauseMenuShow', 'BGN_Menu', function()
     frame.dialog:Remove()
   elseif frame.query then
     Menu.ShowPage(Menu.page_id)
+  elseif Menu.page_id == 'faq' then
+    Menu.BackFromHelp()
   else
     Menu.Close()
   end

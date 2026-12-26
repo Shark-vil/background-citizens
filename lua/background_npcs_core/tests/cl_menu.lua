@@ -189,3 +189,24 @@ bgNPC.Test.Add('menu.actor_spawn_danger', function(check)
   pages.behavior.build(page)
   check(not cards['#bgn.menu.section.medics'], 'Behavior no longer has the Medics card')
 end)
+
+bgNPC.Test.Add('menu.search_disclosure', function(check)
+  local probe = vgui.Create('DPanel')
+  probe:SetVisible(false)
+  local function Matches(id, query)
+    local def = Menu.pages[id]
+    local results = {count = 0}
+    local page = Menu.NewBuilder(probe, {
+      page_id = id, page_title = Menu.Text(def.title),
+      query = Menu.Normalize(query), results = results,
+    })
+    page.skip_filtered = def.skip_filtered
+    def.build(page)
+    return results.count
+  end
+
+  check(Matches('faq', 'ФРИЗЫ') > 0 and Matches('faq', 'NPCs not spawning') > 0, 'both symptom languages find offline help')
+  check(Matches('performance', 'bgn_logic_stagger') == (Menu.IsAdmin() and 1 or 0), 'collapsed timing respects permissions')
+  check(Matches('performance', 'bgn_cl_field_view_optimization_range') == 1, 'local rendering remains searchable')
+  probe:Remove()
+end)

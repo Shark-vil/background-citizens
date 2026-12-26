@@ -170,6 +170,7 @@ Menu.AddPage('general', {
   title = '#bgn.menu.page.general',
   icon = ICONS .. 'general.png',
   order = 100,
+  skip_filtered = true,
   build = function(page)
     if Menu.IsAdmin() then
       page:Toggle('bgn_enable', '#bgn.settings.general.mod_enable', {help = '#bgn.menu.enable_hint'})
@@ -228,6 +229,7 @@ Menu.AddPage('actors', {
   title = '#bgn.menu.page.actors',
   icon = ICONS .. 'actors.png',
   order = 200,
+  skip_filtered = true,
   build = function(page)
     page:Link('crowd')
     for actor_type, data in SortedPairs(bgNPC.cfg.actors) do
@@ -286,6 +288,7 @@ Menu.AddPage('spawn', {
   title = '#bgn.menu.page.spawn',
   icon = ICONS .. 'spawn.png',
   order = 300,
+  skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.appearance', '#bgn.menu.units')
     page:Slider('bgn_spawn_radius', '#bgn.settings.spawn.spawn_radius', 0, 5000)
@@ -314,6 +317,7 @@ Menu.AddPage('behavior', {
   title = '#bgn.menu.page.behavior',
   icon = ICONS .. 'behavior.png',
   order = 250,
+  skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.section.modes', '#bgn.menu.modes_hint')
     page:Toggle('bgn_peaceful_mode', '#bgn.settings.general.peaceful_mode')
@@ -355,6 +359,7 @@ Menu.AddPage('navigation', {
   title = '#bgn.menu.page.navigation',
   icon = ICONS .. 'navigation.png',
   order = 400,
+  skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.method')
     page:Choice('bgn_nav_provider', '#bgn.menu.nav_provider', {{'auto', '#bgn.menu.auto'}, {'navmesh', 'Navmesh'}, {'nodegraph', 'Nodegraph'}, {'custom', '#bgn.menu.nav_custom'},})
@@ -396,6 +401,7 @@ Menu.AddPage('crowd', {
   title = '#bgn.menu.page.crowd',
   icon = ICONS .. 'actors.png',
   order = 200,
+  skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.section.crowd_density', '#bgn.menu.ghost_hint')
     if not DensityScope() then page:Row('#bgn.menu.crowd_density.by_server', nil, false) end
@@ -427,6 +433,7 @@ Menu.AddPage('sound', {
   title = '#bgn.menu.page.sound',
   icon = ICONS .. 'client.png',
   order = 750,
+  skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.conversations')
     page:Toggle('bgn_disable_dialogues', '#bgn.settings.extension.disable_dialogues')
@@ -445,7 +452,13 @@ Menu.AddPage('performance', {
   title = '#bgn.menu.page.performance',
   icon = ICONS .. 'performance.png',
   order = 650,
+  skip_filtered = true,
   build = function(page)
+    if not page.filter then
+      page:Button('#bgn.menu.faq.speed_link', function()
+        Menu.ShowPage('faq', {fold = 'faq.speed'})
+      end, {text = '#bgn.menu.page.faq'})
+    end
     page:Link('crowd', '#bgn.menu.reduce')
     page:Link('modules', '#bgn.menu.cost')
     page:Section('#bgn.menu.render')
@@ -477,6 +490,7 @@ Menu.AddPage('client', {
   title = '#bgn.menu.page.client',
   icon = ICONS .. 'client.png',
   order = 850,
+  skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.section.menu')
     page:Choice('bgn_cl_ui_language', '#bgn.menu.ui_language', {{'auto', '#bgn.menu.auto'}, {'english', 'English'}, {'russian', 'Русский'},})
@@ -502,8 +516,10 @@ Menu.AddPage('tools', {
   title = '#bgn.menu.page.tools',
   icon = ICONS .. 'tools.png',
   order = 1100,
+  skip_filtered = true,
   build = function(page)
     page:Section('#bgn.menu.checks')
+    page:Link('faq')
     page:Button('#bgn.diag.run_settings', 'bgn_test_settings', {
       text = '#bgn.menu.run'
     })

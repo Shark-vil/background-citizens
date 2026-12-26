@@ -144,7 +144,7 @@ function Builder:Fold(id, title, help)
     help = help or false,
     text = expanded[id] and '#bgn.menu.hide' or '#bgn.menu.show'
   })
-  if self.target and self.target.header == id then self.anchor = row end
+  if self.target and (self.target.header == id or self.target.fold == id and not self.target.key) then self.anchor = row end
   return expanded[id], row
 end
 
@@ -355,6 +355,7 @@ function Builder:Row(label, help, server, cvar, locked, badge, badge_color)
   self.rows = self.rows + 1
   local parent
   if hidden or (self.filter and not self:Matches(label_text, help_text, cvar)) then
+    if self.skip_filtered then return end
     parent = self:Trash()
   else
     self.visible = self.visible + 1
@@ -385,6 +386,7 @@ function Builder:Row(label, help, server, cvar, locked, badge, badge_color)
 end
 
 function Builder:Note(text, color)
+  if self.filter and self.skip_filtered then return end
   if self.filter then return Menu.Paragraph(self:Trash(), Menu.Text(text), 'BGN.Menu.Small') end
   self:FlushSection()
   local s = Menu.Scale()
@@ -419,6 +421,7 @@ function Builder:Toggle(cvar, label, opts)
   opts = opts or {}
   local s = Menu.Scale()
   local row = self:Row(label, Help(label, opts), IsServer(cvar, opts), cvar, opts.locked, opts.badge, opts.badge_color)
+  if not row then return end
   local function Get()
     local cv = GetConVar(cvar)
     return cv ~= nil and cv:GetBool()
@@ -462,6 +465,7 @@ function Builder:Slider(cvar, label, min, max, opts)
   local decimals = opts.decimals or 0
   local scale = opts.cvar_scale or 1 -- stored units per displayed unit
   local row = self:Row(label, Help(label, opts), IsServer(cvar, opts), cvar, opts.locked, opts.badge, opts.badge_color)
+  if not row then return end
   row.can_stack = true
   local function Get()
     local cv = GetConVar(cvar)
@@ -591,7 +595,8 @@ end
 
 function Builder:Button(label, action, opts)
   opts = opts or {}
-  local row = self:Row(label, Help(label, opts), opts.admin, isstring(action) and action or nil)
+  local row = self:Row(label, Help(label, opts), opts.admin, isstring(action) and action or opts.keywords)
+  if not row then return end
   row.can_stack = true
   local caption = Menu.Text(opts.text or '#bgn.menu.run')
   local function Run()
@@ -617,7 +622,8 @@ end
 function Builder:Color(label, rgb, opts)
   opts = opts or {}
   local s = Menu.Scale()
-  local row = self:Row(label, Help(label, opts), IsServer(rgb[1], opts), rgb[1])
+  local row = self:Row(label, Help(label, opts), IsServer(rgb[1], opts), table.concat(rgb, ' '))
+  if not row then return end
   local function Get()
     local values = {}
     for i = 1, 3 do
@@ -681,6 +687,7 @@ function Builder:Choice(cvar, label, options, opts)
   opts = opts or {}
   local s = Menu.Scale()
   local row = self:Row(label, Help(label, opts), IsServer(cvar, opts), cvar, opts.locked, opts.badge, opts.badge_color)
+  if not row then return end
   row.can_stack = true
   local function Get()
     if opts.get then return tostring(opts.get()) end
