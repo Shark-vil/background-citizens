@@ -59,6 +59,7 @@ end)
 -- ---------------------------------------------------------------------------
 local GhostCrowd = bgNPC.GhostCrowd
 local THINK_PERIOD = 0.25
+local HANDOFF_RETRY = 1
 local MOOD_PERIOD = 1
 local SPAWN_PER_THINK = 2
 local SPAWN_TRIES = 8
@@ -68,7 +69,7 @@ local PANIC_HOLD = 10
 local SYNC_PERIOD = 2
 local GROUND_UP = Vector(0, 0, 48)
 local GROUND_DOWN = Vector(0, 0, 160)
-local ghosts = {} -- id -> { id, look, seg, seg_end, prev, fleeing, fade_at }
+local ghosts = {} -- id -> { id, look, seg, seg_end, prev, retry_at, fade_at }
 local next_id = 0
 local looks, looks_index = {}, {}
 local moods = {} -- player -> { panic_until, idle }
@@ -297,10 +298,11 @@ local function Decide(ghost, now, players, r_in, r_out)
   if nearest_dist < r_in then
     seen = SeenByAnyone(players, pos, r_out)
     if not seen then return Remove(ghost) end
-    if not ghost.fleeing then
+    if not ghost.retry_at or now >= ghost.retry_at then
       if Handoff(ghost, pos) then return end
-      ghost.fleeing = true -- no slot for a real actor: it runs away like a local ghost
-      ghost.seg_end = 0
+      -- Start fleeing once. Later failures must not interrupt the escape route.
+      if not ghost.retry_at then ghost.seg_end = 0 end
+      ghost.retry_at = now + HANDOFF_RETRY
     end
   end
 
@@ -310,13 +312,14 @@ local function Decide(ghost, now, players, r_in, r_out)
     idle = 0.25
   }
 
-  local run = mood.panic_until > now or ghost.fleeing
+  local fleeing = ghost.retry_at ~= nil
+  local run = mood.panic_until > now or fleeing
   if not run and math.random() < mood.idle * 0.5 then
     SetSegment(ghost, pos, nil, false, now, math.Rand(3, 8))
     return
   end
 
-  local r_in_sqr = (ghost.fleeing and 0 or r_in) ^ 2
+  local r_in_sqr = (fleeing and 0 or r_in) ^ 2
   local target = GhostCrowd.NextPoint(pos, ghost.prev, nearest.pos, run, PointsNear(pos), function(point)
     for _, p in ipairs(players) do
       if point:DistToSqr(p.pos) < r_in_sqr then return true end

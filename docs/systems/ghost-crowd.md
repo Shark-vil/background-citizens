@@ -61,8 +61,10 @@ The client controls update while the page is open when the server ghost switch c
   entity arrives (at most 2 s). The server removes unseen ghosts immediately inside that radius.
   `bgn_spawn_block_radius` does not apply to handoffs.
   The handoff may exceed the type limit. Excess actors follow the [normal recycling rules](menu.md), including the driving exception, even during server overload. On an overloaded
-  server, new handoffs stay within the type limit. When the type
-  is off (or its limit is 0) or the spawn fails, the ghost runs away and fades like a local one.
+  server, new handoffs stay within the type limit. If spawning is blocked or fails, the ghost runs away.
+  While the ghost is visible and within the inner radius, the server retries at most once per second
+  at its current position. Each attempt respects disabled types, zero limits and spawn restrictions.
+  If the ghost has no escape route, it fades out and retries stop.
 - Not in server mode: the "ghost behind the player moves into view" at the limit.
 
 - `systems/sh_ghost_crowd.lua`: rules of both modes (next point, sight, segments, radii).
