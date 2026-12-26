@@ -495,14 +495,13 @@ local function BuildPage(frame, def)
   local item = frame.items[def.parent or def.id]
   if IsValid(item) then
     local nav = frame.nav
-    timer.Simple(0, function()
+    timer.Simple(0.1, function()
       if not IsValid(item) or Menu.page_id ~= def.id then return end
       local bar = nav:GetVBar()
-      local y = item.y - bar:GetScroll()
-      if def.id == 'general' then
+      if item.y + item:GetTall() <= nav:GetTall() then
         bar:SetScroll(0)
-      elseif y < 0 or y + item:GetTall() > nav:GetTall() then
-        nav:ScrollToChild(item)
+      elseif item.y < bar:GetScroll() or item.y + item:GetTall() > bar:GetScroll() + nav:GetTall() then
+        bar:SetScroll(item.y - nav:GetTall() / 2)
       end
     end)
   end
@@ -515,7 +514,10 @@ local function BuildPage(frame, def)
   local target = page.anchor
   if IsValid(target) then
     timer.Simple(0.1, function()
-      if IsValid(frame) and IsValid(target) then frame.content:ScrollToChild(target) end
+      if not IsValid(frame) or not IsValid(target) then return end
+      local content = frame.content
+      local _, y = content:GetCanvas():GetChildPosition(target)
+      content:GetVBar():SetScroll(y - math.Round(8 * Menu.Scale()))
     end)
   end
 end

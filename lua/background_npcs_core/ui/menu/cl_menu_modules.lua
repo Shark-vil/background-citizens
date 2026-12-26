@@ -226,11 +226,17 @@ Menu.AddPage('modules', {
       end
       local row = page:Toggle(module.cvar, module.label, options)
       if row then row.icon = ICONS .. module.icon end
-      if module.id and HasSettings(module) and not page.filter then
-        page:Button(module.title, function() Menu.ShowPage('module_' .. module.id) end, {
-          text = '#bgn.menu.module_settings',
-          help = false
-        })
+      if row and module.id and HasSettings(module) then
+        -- Keep configuration separate from the row click that toggles the module.
+        local button = Menu.Button(row, Menu.Text('#bgn.menu.module_settings'), 'secondary', function()
+          Menu.ShowPage('module_' .. module.id)
+        end)
+        row.reserve = button:GetWide() + math.Round(12 * Menu.Scale())
+        local layout = row.PerformLayout
+        row.PerformLayout = function(panel, w, h)
+          layout(panel, w, h)
+          button:SetPos(panel.control.x - panel.reserve, math.Round((panel:GetTall() - button:GetTall()) / 2))
+        end
       end
     end
 

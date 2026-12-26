@@ -145,7 +145,10 @@ function Builder:Fold(id, title, help)
     help = help or false,
     text = expanded[id] and '#bgn.menu.hide' or '#bgn.menu.show'
   })
-  if self.target and (self.target.header == id or self.target.fold == id and not self.target.key) then self.anchor = row end
+  local target = self.target
+  if target and (target.header == id or (target.fold == id and not target.key)) then
+    self.anchor = row
+  end
   return expanded[id], row
 end
 
