@@ -6,7 +6,7 @@ Turn off **Arrest** in `bgn_menu modules` as an admin. [Steps and the wanted swi
 
 ## How do I temporarily disable the addon?
 
-Use **General → Enable the addon** to suspend ordinary automatic population. [What stops and how to resume](tutorials/Change%20basic%20configuration.md#pause-automatic-population)
+Use **Overview → Enable the addon** to suspend ordinary automatic population. [What stops and how to resume](tutorials/Change%20basic%20configuration.md#pause-automatic-population)
 
 ## Can I change voices without affecting other players?
 
@@ -22,7 +22,7 @@ Put a small actor definition in a separate addon. The [custom actor guide](tutor
 
 ## How do I restore defaults?
 
-Use **Tools → Server · Reset** as an admin, or reset one setting from the reference. [Reset scope and recovery](tutorials/Change%20basic%20configuration.md#restore-default-settings)
+Use **Tools & diagnostics → Server · Reset** as an admin, or reset one setting from the reference. [Reset scope and recovery](tutorials/Change%20basic%20configuration.md#restore-default-settings)
 
 ## Why is the map empty?
 

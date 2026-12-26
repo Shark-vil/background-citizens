@@ -1,6 +1,6 @@
 # Arrest
 
-Arrest is enabled by default. The **Modules → Arrest** switch controls the feature, and its gear opens the timers. [Turn off arrest](../tutorials/Change%20basic%20configuration.md#turn-off-arrest)
+Arrest is enabled by default. The **Modules & integrations → Arrest** switch controls the feature, and **Configure** opens the timers. [Turn off arrest](../tutorials/Change%20basic%20configuration.md#turn-off-arrest)
 
 To surrender, look down near the officer. The outcome depends on the active integration. The built-in player outcome fades the screen and silently kills the player. DarkRP or a compatible Police System can handle the outcome instead.
 

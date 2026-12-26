@@ -98,15 +98,15 @@ bgNPC.Test.Add('menu.player_pages', function(check)
   local was = Menu.as_player
   Menu.as_player = true
   local pages = Menu.pages
-  local crowd = tobool(pages.crowd.available())
-  local server = pages.general.available()
+  local crowd = not pages.crowd.available or pages.crowd.available()
+  local server = pages.behavior.available() or pages.actors.available()
   local arrest = pages.module_arrest.available()
   local wanted = pages.module_wanted.available()
   Menu.as_player = was
 
   check(not server and not arrest, 'server pages and module links are hidden from players')
   check(wanted, 'players can reach their own wanted settings')
-  check(crowd == (not GetConVar('bgn_ghost_crowd'):GetBool()), 'show Crowd only for local ghosts')
+  check(crowd and not pages.general.available, 'players can see status and crowd override guidance')
 end)
 
 bgNPC.Test.Add('menu.wanted_tracking_distance', function(check)
@@ -158,7 +158,11 @@ bgNPC.Test.Add('menu.actor_spawn_danger', function(check)
   setfenv(assert(CompileFile('background_npcs_core/ui/menu/cl_menu_pages.lua')), world)()
 
   local cards, rows = {}, {}
-  local page = {Toggle = function() end, Choice = function() end}
+  local page = {Toggle = function() end, Choice = function() end, Link = function() end}
+  function page:Fold(_, title)
+    self:Section(title)
+    return true
+  end
   function page:Section(title)
     rows = {}
     cards[title] = rows

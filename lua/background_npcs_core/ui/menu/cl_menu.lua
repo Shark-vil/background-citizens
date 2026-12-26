@@ -458,6 +458,7 @@ end
 local function ResetContent(frame, title)
   local content = frame.content
   content:Clear()
+  content:GetVBar():SetScroll(0)
   frame.page_title = title
   local canvas = content:GetCanvas()
   canvas:SetAlpha(0)
@@ -475,7 +476,17 @@ end
 local function BuildPage(frame, def)
   frame.query = nil
   ResetContent(frame, Menu.Text(def.title))
-  RunBuild(def, Menu.NewBuilder(frame.content))
+  local page = Menu.NewBuilder(frame.content)
+  page.target = frame.target
+  frame.target = nil
+  RunBuild(def, page)
+  -- Docked cards settle over several layout passes. Ignore stale targets after navigation.
+  local target = page.anchor
+  if IsValid(target) then
+    timer.Simple(0.1, function()
+      if IsValid(frame) and IsValid(target) then frame.content:ScrollToChild(target) end
+    end)
+  end
 end
 
 -- Every page built with a filter: only the matching rows, under "Page › Section" headings
@@ -500,9 +511,10 @@ local function BuildSearch(frame, query)
 end
 
 -- Shows a page in the open window (clears the search). Opens the window when it is closed.
-function Menu.ShowPage(page_id)
+function Menu.ShowPage(page_id, target)
   local frame = Menu.frame
   if not IsValid(frame) or not frame.shown[page_id] then return Menu.Open(page_id) end
+  frame.target = target
   if IsValid(frame.search) then frame.search:SetText('') end
   Menu.page_id = page_id
   BuildPage(frame, Menu.pages[page_id])
@@ -594,14 +606,6 @@ function Menu.Open(page_id)
     local ghosts_enabled = ghost_crowd:GetBool()
     if ghosts_enabled ~= server_ghosts then
       server_ghosts = ghosts_enabled
-      if not Menu.IsAdmin() then
-        -- Crowd enters or leaves the sidebar when the server takes over.
-        local search_text = self.search:GetText()
-        Menu.Open(Menu.page_id)
-        if IsValid(Menu.frame) then Menu.frame.search:SetText(search_text) end
-        return
-      end
-
       if self.query or Menu.page_id == 'crowd' then
         local bar = self.content:GetVBar()
         local scroll = bar:GetScroll()

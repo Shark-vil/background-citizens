@@ -9,7 +9,7 @@ Check whether the addon loaded, can see map navigation and can create actors. If
 | `bgn_test_report` | Opens the last available results window. |
 | `bgn_test_stop` | Test owner or admin stops the active check. |
 
-In Settings, use **Tools → Server · Testing → Run the full test** or **Tools → Client · Testing → Check rights and settings only**. The full test temporarily spawns actors and vehicles. Use a spare session for a report and copy the log from the result window. [Troubleshooting](../troubleshooting.md)
+In Settings, use **Tools & diagnostics → Administrator tools → Run the full test** or **Tools & diagnostics → Troubleshooting → Check rights and settings only**. The full test temporarily spawns actors and vehicles. Use a spare session for a report and copy the log from the result window. [Troubleshooting](../troubleshooting.md)
 
 ## What the full test checks
 
@@ -60,7 +60,7 @@ a bug report. The sentences follow the interface language; the log is always Eng
 - In single player and on a listen server the client and the server share console variables, so the server
   settings check can pass without admin rights; it then ends with a warning. Run it on the real server.
 - Only admins can run the full test; for others `bgn_test` runs the settings checks only.
-- The two test cvars are also sliders in **Tools → Testing**: change them by hand to see what a normal row does.
+- The two test cvars are also sliders in **Tools & diagnostics → Advanced · Developer tools**: change them by hand to see what a normal row does.
 - Source: `lua/background_npcs_core/debug/` (`sv_diag.lua` runs the checks, `cl_diag.lua` is the camera and
   the window). A check is a function that calls `Section(id)`, `Log(...)` and `Result(status, phrase, ...)`;
   phrases live in `resource/localization/<lang>/bgn_diag.properties`.

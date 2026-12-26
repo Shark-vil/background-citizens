@@ -9,7 +9,7 @@ Two modes:
 The ghost crowd is **off by default** (`bgn_ghost_crowd 0`, `bgn_cl_ghost_crowd 0`); turn it on in the menu or choose the *New* mode. A ghost that a player sees never fades next to them: it runs away (or, on the server, becomes a real actor).
 
 - **Server** (`bgn_ghost_crowd 1`): the server runs the ghosts, every player sees the same ones, and a
-  ghost a player walks up to becomes a real actor on its spot. The client settings then do nothing (locked for admins and hidden for other players).
+  ghost a player walks up to becomes a real actor on its spot. The client settings then do nothing (locked for everyone).
 - **Local** (`bgn_ghost_crowd 0` and `bgn_cl_ghost_crowd 1`): every client may invent its own ghosts. They change nothing in the game,
   players see different ones, and a ghost can't be caught: it runs away or fades.
 
@@ -20,7 +20,7 @@ The ghost crowd is **off by default** (`bgn_ghost_crowd 0`, `bgn_cl_ghost_crowd 
 | `bgn_ghost_crowd` (server) | `0` | server mode |
 | `bgn_ghost_crowd_max` (server) | `40` | server mode: the most ghosts at once, shared fairly between the players |
 
-Settings window: **Crowd** (`bgn_menu crowd`) groups both switches and limits.
+Settings window: **Population** (`bgn_menu crowd`) groups both switches and limits.
 The client controls update while the page is open when the server ghost switch changes.
 
 ## Behaviour

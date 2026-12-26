@@ -94,12 +94,13 @@ function Builder:EmitHeading()
   if self.pending then title = title .. '  ›  ' .. Menu.Text(self.pending) end
   local head = self:SectionHead(title)
   local page_id = self.search.page_id
+  local target = self.match_target
   head.link = true
   head:SetCursor('hand')
   head:SetMouseInputEnabled(true)
   head.OnMousePressed = function()
     Menu.Sound('click')
-    Menu.ShowPage(page_id)
+    Menu.ShowPage(page_id, target)
   end
 end
 
@@ -128,7 +129,35 @@ function Builder:Add(class)
 end
 
 -- @param accent boolean the section's card is tinted with the accent (like the quick settings block)
+-- Build expensive groups only on demand. Search still visits every group.
+local expanded = {}
+function Builder:Fold(id, title, help)
+  self:Section(title)
+  self.fold = id
+  if self.filter then return true end
+  if self.target and self.target.fold == id then expanded[id] = true end
+  self.pending_head = nil
+  local row = self:Button(title, function()
+    expanded[id] = not expanded[id]
+    Menu.ShowPage(Menu.page_id, {header = id})
+  end, {
+    help = help or false,
+    text = expanded[id] and '#bgn.menu.hide' or '#bgn.menu.show'
+  })
+  if self.target and self.target.header == id then self.anchor = row end
+  return expanded[id], row
+end
+
+function Builder:Link(id, help)
+  if self.filter then return end
+  return self:Button(Menu.pages[id].title, function() Menu.ShowPage(id) end, {
+    text = '#bgn.menu.open_page',
+    help = help or false
+  })
+end
+
 function Builder:Section(title, help, accent)
+  self.fold = nil
   if self.filter then
     self.pending = title
     self.section_match = false
@@ -330,6 +359,7 @@ function Builder:Row(label, help, server, cvar, locked, badge, badge_color)
   else
     self.visible = self.visible + 1
     if self.filter then
+      self.match_target = {fold = self.fold, key = cvar or label_text}
       self:EmitHeading()
       self.search.results.count = self.search.results.count + 1
     end
@@ -339,6 +369,10 @@ function Builder:Row(label, help, server, cvar, locked, badge, badge_color)
 
   local row = parent:Add('DPanel')
   row:Dock(TOP)
+  local target = self.target
+  if target and not self.anchor and target.key == (cvar or label_text) and target.fold == self.fold then
+    self.anchor = row
+  end
   row.label = label_text
   row.help = help_text
   row.locked = hidden or locked or false -- hidden rows stay disabled too
@@ -558,6 +592,7 @@ end
 function Builder:Button(label, action, opts)
   opts = opts or {}
   local row = self:Row(label, Help(label, opts), opts.admin, isstring(action) and action or nil)
+  row.can_stack = true
   local caption = Menu.Text(opts.text or '#bgn.menu.run')
   local function Run()
     if isfunction(action) then

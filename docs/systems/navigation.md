@@ -68,7 +68,7 @@ and empty files independently, including in Legacy. It ignores the old `revision
 
 Core offers admins updates only for recognized older versions. For example, on `gm_bigcity_improved`
 DV routes can advance from 1 to 2 independently of pedestrian routes. Unknown files are preserved.
-After declining, reopen **Tools → Map updates available**. The server rechecks files before writing
+After declining, reopen **Navigation → Map updates available**. The server rechecks files before writing
 and backs them up under `data/background_npcs/presets/<map>/backups/`. Approving a pedestrian
 route replacement also backs up and clears the active Core graph, including local edits.
 Reload the map after updating.
@@ -155,7 +155,7 @@ See [driver and passenger access](vehicles.md).
 | `bgn_npc_open_doors` | `1` | actors open closed doors on their way; `0`: only open doors are walked through |
 | `bgn_npc_open_locked_doors` | `0` | locked doors too: unlocked to open, locked again when closed after 10 s |
 
-Menu: **Behavior → Doors**. `bgNPC.Util.CanActorOpenDoor(door)` checks both, `bgNPC.Util.IsDoorOpen(door)`
+Menu: **NPC behavior → World interactions**. `bgNPC.Util.CanActorOpenDoor(door)` checks both, `bgNPC.Util.IsDoorOpen(door)`
 tells an open door (`prop_door_rotating`, `func_door*`). Engine NPCs get `CAP_OPEN_DOORS` only while doors are
 allowed, NextBots open only the doors allowed; paths route only through doors that are open or may be opened.
 An open door is not "opened" again: the opening animation used to stop actors in the doorway.

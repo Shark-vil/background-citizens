@@ -4,7 +4,7 @@ Start with the symptom that matches what you see. For a configuration question s
 
 ## No actors spawn
 
-1. As an admin, open `bgn_menu`. In **General**, check **Enable the addon**. In **Actors**, check that a common type such as a citizen is enabled and has a positive population limit.
+1. As an admin, open `bgn_menu`. In **Overview**, check **Enable the addon**. In **Population → NPC types**, check that a common type such as a citizen is enabled and has a positive population limit.
 2. Try the [manual spawn](getting-started.md#spawn-one-actor-yourself). If it fails on clear ground, check the console for the error, then try Sandbox with Background NPCs as your only gameplay addon.
 3. If only automatic spawning fails, run `bgn_nav_info` as an in-game admin or in the server console. Look for a provider with usable points. Try `gm_construct` to compare with a bundled route.
 4. If the map needs pedestrian points, follow the [route setup guide](systems/navigation.md#console). For a local test around your position, an **in-game admin** can run `bgn_nav_generate around 1500`, wait, and check `bgn_nav_info` again. The command saves a custom route when it completes. Back up existing map data before using it. The `stop` subcommand cancels a running job.

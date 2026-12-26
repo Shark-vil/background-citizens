@@ -9,7 +9,7 @@ To test the prompt again, run `bgn_update_video_reset` in the client console and
 
 The window scales with the screen height and width (designed at 960 px of height, so 1080p is 1.125x; the narrower side wins, so it fits 4:3 and small screens, minimum 0.75x), has a light and a dark theme
 (`bgn_menu_dark`, also the sun / moon button) and soft interface sounds (`bgn_menu_sounds`).
-Texts follow the game language (English and Russian), or the one chosen in **My settings → Settings window**
+Texts follow the game language (English and Russian), or the one chosen in **Personal settings → Settings window**
 (`bgn_cl_ui_language`: `auto`, `english`, `russian`): the chosen language's
 `resource/localization/<lang>/bgn_*.properties` are loaded over the game's. `language.Add` doesn't replace a
 phrase the game already loaded, so they are also kept in `bgNPC.Phrases`, which `Menu.Text` reads first.
@@ -19,25 +19,25 @@ Language synchronization sends only the language code to SERVER (`bgn_cl_languag
 The search field (Ctrl+F) looks through every page: labels, help texts and cvar names; Esc clears it.
 The full screen button (or a double click on the header) maximizes the window.
 
-**Server** changes the game for everyone. **Client** changes your own game. **Shared** groups related server and client controls under separate headings.
+**Overview** shows spawning status. Turning spawning off can remove existing NPCs. **NPC behavior** groups gameplay modes. **Navigation** includes map updates, reload, clear and delete. Server controls require administrator rights. Client settings affect your own game.
 Players without admin rights see only the client options, including in search.
 
-- **Crowd** (`bgn_menu crowd`) groups density, the population scale and both ghost modes. To stop seeing ghosts, turn off server ghosts first, then your own. If the server controls ghosts, only admins see this page.
+- **Population** (`bgn_menu crowd`) groups density, the population scale and both ghost modes. To stop seeing ghosts, turn off server ghosts first, then your own. If the server controls ghosts, personal controls stay visible but locked.
 - **Sound & speech** groups conversations, subtitles, voices and crowd noise.
 - **Performance** groups walking limits, distant NPC activity and local rendering.
-- **Tools** separates server tests and maintenance from local checks.
+- **Tools & diagnostics** separates server tests and maintenance from local checks.
 
 `bgn_menu_as_player [1/0]` (no argument toggles) shows the window as a non-admin sees it, for debugging; the
 server still checks the rights.
 
-**Tools → Server · Testing** runs the [testing mode](testing.md): spawn, vehicle, state and settings checks with a copyable log.
+**Tools & diagnostics → Administrator tools** runs the [testing mode](testing.md): spawn, vehicle, state and settings checks with a copyable log.
 
 Spawnmenu **Options → Background NPCs → Debugging** collects debug overlays, NPC paths, actor WH,
 the state/decision inspector, sight visualization and an actor first-person camera. See [debug controls](testing.md#spawnmenu-debug-page).
 
-**Modules** keeps the server switches and settings gears for admins. Players get a direct link to **Wanted** for their own display and highlight settings, and to **Decent Vehicle** for the taxi route hologram. Module pages are searchable. Decent Vehicle server settings require `DecentVehicleDestination`.
-**Modules → Scenic NPCs (gear)** has a checkbox for each automatically eligible scene (`bgn_scenic_<id>`).
-**Actors** shows the vehicle count of a type with a blue **Decent Vehicle** badge (only while Decent Vehicle is loaded) and **Spawn with carried items** (`bgn_carry_items_<type>`) only for types with a `carry_items`
+**Modules & integrations** keeps the server switches and **Configure** buttons for admins. Players get a direct link to **Wanted** for their own display and highlight settings, and to **Decent Vehicle** for the taxi route hologram. Module pages are searchable. Decent Vehicle server settings require `DecentVehicleDestination`.
+**Modules & integrations → Scenic NPCs → Configure** has a checkbox for each automatically eligible scene (`bgn_scenic_<id>`).
+**Population → NPC types** shows the vehicle count of a type with a blue **Decent Vehicle** badge (only while Decent Vehicle is loaded) and **Spawn with carried items** (`bgn_carry_items_<type>`) only for types with a `carry_items`
 config table. Both controls also exist in Classic settings and affect future spawning. Ghosts and materialized server ghosts do not carry items.
 Admins can disable all danger zones under NPC spawning (`bgn_spawn_danger 0`). No new zones form and existing zones are ignored until re-enabled or expired. All bandit cards share duration and radius sliders (60 seconds and 1500 units). Set duration to 0 to disable just one group.
 
@@ -45,14 +45,14 @@ Each card shows the [area created by that actor's death](../tutorials/Actor-Conf
 Tools are split into **Background NPCs: Editor** (route points, spawn areas, seats) and **Background NPCs: Debugging** (actor inspector, navigation, movement, scenes, carried items). The debug page shares UID selection, visualization modes, distance/limit filters and freeze controls with the inspector Tool.
 
 
-**Behavior → AI** and **Classic → Extensions** contain **React to weapons in hands**
+**NPC behavior → Combat and reactions** and **Classic → Extensions** contain **React to weapons in hands**
 (`bgn_react_to_lethal_weapon`, SERVER/admin, default `0`). Learning continues while off;
 see [detection, reactions and stored weapon classes](brains.md#lethal-weapons).
 These panels include [actor vision and attention time](brains.md#actor-fov). The wanted player override sits beside the detection radius in [wanted settings](wanted.md).
 They also contain **Panic and threat search** (`bgn_threat_search`, SERVER/admin, default `0`);
 see [panic and threat search](brains.md#threat-search).
 
-**Behavior → Doors** contains the controls for opening doors and locked doors; see [navigation](navigation.md).
+**NPC behavior → World interactions** contains the controls for opening doors and locked doors; see [navigation](navigation.md).
 
 ## Spawn and recycling settings
 
@@ -60,7 +60,7 @@ While seated, the client reports the rendered camera offset and direction up to 
 
 Above 200 units per second, the server prioritizes pedestrian spots along the route. It uses chassis velocity in vehicles and horizontal player velocity otherwise. In vehicles it also checks cover a quarter second ahead. While someone moves that fast, the unseen delay is capped at two seconds for eligible pedestrians outside every player's spawn radius.
 
-The **Spawning** page holds the pedestrian settings; the vehicle visibility radius is in **Modules → Decent Vehicle (gear)**. Server defaults:
+The **Spawning** page holds the pedestrian settings; the vehicle visibility radius is in **Modules & integrations → Decent Vehicle → Configure**. Server defaults:
 
 | Cvar | Default | Meaning |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Pedestrian spawn and teleport checks test feet, chest and head against visible o
 
 ## Wanted NPC tracking
 
-**Modules → Wanted → Wanted NPC tracking distance** and the classic **Wanted** page show the effective distance (default **1000** units). For compatibility, `bgn_spawn_radius_visibility` stores twice that distance (default `2000`). This setting affects [wanted NPCs](wanted.md) only.
+**Modules & integrations → Wanted → Wanted NPC tracking distance** and the classic **Wanted** page show the effective distance (default **1000** units). For compatibility, `bgn_spawn_radius_visibility` stores twice that distance (default `2000`). This setting affects [wanted NPCs](wanted.md) only.
 
 ## Adding a page
 
@@ -87,7 +87,7 @@ See [the settings page example and builder reference](../reference/client.md#add
 
 ## Other works
 
-The last page (`other_works`, `order = math.huge`, `highlight = true` tints it in the sidebar) shows a random
+The last page (`other_works`, `order = math.huge`) shows a random
 page of the author's Workshop items: preview, title, short description, Subscribe (`steamworks.Subscribe`).
 The page count is read from the first page. Previews are cached in `data/bgn_workshop/<id>.jpg|png`;
 GIF previews are skipped. A failed load is not retried until the next map, the page says it couldn't load.
@@ -95,7 +95,7 @@ Any page can use `highlight = true`.
 
 ## Interface size and migration
 
-`bgn_cl_ui_scale` (0.75 - 2, default 1, Settings, My settings) multiplies the menu scale, which otherwise follows the screen size (`Menu.Scale`); the menu reopens on change. Zoom is capped by screen width. Wide sliders and choices move below their labels when space is tight.
+`bgn_cl_ui_scale` (0.75 - 2, default 1, Settings, Personal settings) multiplies the menu scale, which otherwise follows the screen size (`Menu.Scale`); the menu reopens on change. Zoom is capped by screen width. Wide sliders and choices move below their labels when space is tight.
 
 One-time migration (`systems/sh_settings_migration.lua`): while `bgn_settings_rev` (server) / `bgn_cl_settings_rev` (client) is 0, the settings that 2.x turned on by itself go back to the old behavior: ghost crowd off, `bgn_actor_body auto` -> `npc`, `bgn_brain auto` -> `fsm`. A client already in `bgn_mode new` keeps its choice.
 
@@ -122,7 +122,7 @@ Background NPCs support) that is subscribed at once.
 | `bgn_wizard all` | The wizard with every step |
 | `bgn_mode_chosen 0` | Nothing now: the wizard comes back on the next map |
 
-The wizard can be opened from the **Quick settings** block and from My settings. The block is at the top of the General page until it is closed with its cross (`bgn_menu_quick_hidden`, a client setting), and also appears on Tools for admins.
+Open **Quick settings** on **Overview** or use **Personal settings**. Dismissing the card (`bgn_menu_quick_hidden`) leaves a setup button. Both use the mode-aware `bgn_wizard`.
 
 ## Classic spawn menu pages
 
@@ -145,7 +145,9 @@ firefight, a chase with the wanted level set).
 
 ## Crowd density
 
-The Crowd page and the setup wizard offer a preset that sets
+A nonmatching configuration shows **Custom**. Changing the population scale recalculates individual type limits.
+
+The Population page and the setup wizard offer a preset that sets
 `bgn_max_npc` (type limits follow it), `bgn_ghost_crowd_max` and `bgn_cl_ghost_crowd_max`. It works on any server,
 by who presses it: an **admin** changes the server limits and his own ghosts; a **player** changes only his own ghosts
 (`bgn_cl_ghost_crowd_max`), and only while the server does not run the ghost crowd (`bgn_ghost_crowd 0`). When the

@@ -182,7 +182,6 @@ Menu.AddPage('other_works', {
   title = '#bgn.menu.page.other_works',
   icon = 'background_npcs/vgui/menu/app.png',
   order = math.huge, -- always the last page
-  highlight = true,
   build = function(page)
     if page.filter then -- search: nothing to match, no requests
       return

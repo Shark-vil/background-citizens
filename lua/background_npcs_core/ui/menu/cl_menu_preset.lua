@@ -21,7 +21,7 @@ local function ShowUpdate()
   if not Menu.IsAdmin() or token == 0 then return end
   local version = token
   prompted = version
-  if not Menu.IsOpen() then Menu.Open('tools') end
+  if not Menu.IsOpen() then Menu.Open('navigation') end
 
   dialog = Menu.Dialog(470, function(card)
     Menu.Paragraph(card, Menu.Text('#bgn.menu.preset.title'), 'BGN.Menu.Body')
@@ -67,8 +67,8 @@ net.Receive(CHANNEL, function()
     bgNPC.Util.Notify(nil, Menu.Text(phrase), result == 1 and NOTIFY_GENERIC or NOTIFY_ERROR, 10)
   end
 
-  if token ~= previous and Menu.IsOpen() and Menu.page_id == 'tools' then
-    Menu.ShowPage('tools')
+  if token ~= previous and Menu.IsOpen() and Menu.page_id == 'navigation' then
+    Menu.ShowPage('navigation')
   end
 
   if token == 0 or prompted == token then return end

@@ -98,7 +98,7 @@ A malformed file is reported and protected from overwrites for that cache’s li
 
 ### Witnesses who missed the killer {#threat-search}
 
-Enable `bgn_threat_search 1` under **Behavior → AI** (default `0`). One tick after `BGN_OnKilledActor`, the server checks calm, living allies on foot within 1,500 units who can see the death but cannot see the killer.
+Enable `bgn_threat_search 1` under **NPC behavior → Combat and reactions** (default `0`). One tick after `BGN_OnKilledActor`, the server checks calm, living allies on foot within 1,500 units who can see the death but cannot see the killer.
 
 The trace runs from the victim to the observer’s eyes without a view cone. Existing enemies of the killer, ignored or noncombatant killers, deaths in vehicles and peaceful mode skip this search.
 
