@@ -1,0 +1,1 @@
+import{_ as a,o as e,c as s,a2 as r}from"./chunks/framework.DgZM4tY2.js";const g=JSON.parse('{"title":"Background NPCs","description":"","frontmatter":{},"headers":[],"relativePath":"index.md","filePath":"index.md"}'),n={name:"index.md"};function i(o,t,d,h,l,c){return e(),s("div",null,[...t[0]||(t[0]=[r("",11)])])}const u=a(n,[["render",i]]);export{g as __pageData,u as default};
