@@ -2,7 +2,7 @@
 
 **Status:** Mandatory repository standard for human contributors and AI agents.
 
-This specification supplements [AGENTS.md](AGENTS.md) and defines how documentation is written, organized, verified, and maintained. Apply it proportionally to the task. Project-wide scope, safety, compatibility, testing, and Git rules in `AGENTS.md` remain mandatory. The existing contributor guides ([EN](docs/ai.md), [RU](docs/ai.ru.md)) should explain the project-specific workflow without duplicating or contradicting this standard. If requirements conflict, identify the conflict and resolve it within the authorized scope; do not silently discard a rule.
+This specification supplements [AGENTS.md](AGENTS.md) and defines how documentation is written, organized, verified, and maintained. Apply it proportionally to the task. Project-wide scope, safety, compatibility, testing, and Git rules in `AGENTS.md` remain mandatory. The existing contributor guides ([EN](docs/ai.md), [RU](docs/ru/ai.md)) should explain the project-specific workflow without duplicating or contradicting this standard. If requirements conflict, identify the conflict and resolve it within the authorized scope; do not silently discard a rule.
 
 ## 1. Purpose and scope
 
@@ -15,7 +15,7 @@ Prioritize, in this order:
 3. Clear presentation, navigation, and discoverability.
 4. Consistency and long-term maintainability.
 
-These rules apply to the MkDocs documentation, tutorials, reference pages, README content, and contributor-facing documentation. Apply relevant rules to other maintained documentation surfaces as appropriate. Historical release notes are records, not current instructions; preserve their historical meaning.
+These rules apply to the VitePress documentation, tutorials, reference pages, README content, and contributor-facing documentation. Apply relevant rules to other maintained documentation surfaces as appropriate. Historical release notes are records, not current instructions; preserve their historical meaning.
 
 Do not change runtime code to make it match inaccurate documentation during a documentation-only task. Report implementation defects separately. Work on the current project version; do not inspect or edit the obsolete Legacy implementation unless explicitly authorized. If a current user-facing feature exposes a legacy mode, document only the supported information verified from the permitted current implementation or clearly identified existing historical material. Never infer legacy behavior from current behavior.
 
@@ -32,7 +32,7 @@ Do not change runtime code to make it match inaccurate documentation during a do
 
 ## 3. Audience and information architecture
 
-Organize content by reader goals, not merely by the layout of the source tree. The following categories are an information architecture, not a requirement to create a separate directory or page for every item. Adapt them to the existing MkDocs structure and real addon capabilities.
+Organize content by reader goals, not merely by the layout of the source tree. The following categories are an information architecture, not a requirement to create a separate directory or page for every item. Adapt them to the existing VitePress structure and real addon capabilities.
 
 | Audience | Primary needs | Typical content |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Use a clear page title and a short opening that explains the page's purpose. Kee
 
 Prefer clear, direct language. Define project-specific terminology on first use or link to its definition. Avoid marketing prose, filler, repetitive summaries, excessive emphasis, unnecessary emojis, and generic AI-generated introductions. Concise is good; cryptic is not.
 
-Use syntax highlighting where supported. Use Markdown constructs and extensions supported by the actual MkDocs configuration and theme. Inspect the configuration before introducing admonitions, tabs, collapsible blocks, Mermaid, custom HTML, or other specialized syntax. Use a plain Markdown alternative if support is unavailable. Do not change the documentation stack or add dependencies merely for cosmetic effects without authorization.
+Use syntax highlighting where supported. Use Markdown constructs and extensions supported by the actual VitePress configuration and theme. Inspect the configuration before introducing admonitions, tabs, collapsible blocks, Mermaid, custom HTML, or other specialized syntax. Use a plain Markdown alternative if support is unavailable. Do not change the documentation stack or add dependencies merely for cosmetic effects without authorization.
 
 Visual material must have a concrete teaching purpose, meaningful alternative text or equivalent explanation, and a maintained repository-relative reference. Use only authorized assets; never publish private local paths, credentials, or unrelated personal information. Do not fabricate screenshots or diagrams of behavior that has not been established.
 
@@ -125,6 +125,7 @@ Do not label internal implementation details as stable public APIs. Clearly dist
 - Include required setup, execution location, meaningful inputs, and expected effects. Explicitly identify values the reader must replace.
 - Avoid irrelevant scaffolding, unsafe defaults, deprecated interfaces, fabricated output, or examples that accidentally depend on private development fixtures.
 - Check GLua examples against actual signatures, realm restrictions, lifecycle, and available dependencies. For persistent or state-changing commands, explain their consequences and reversal when relevant.
+- Use a tracked `.lua` file for a complete example shared between locales. Import it in both pages with VitePress's `<<<` syntax so readers see the file used for verification.
 - Distinguish a runnable example from illustrative pseudocode. Never claim an example was executed unless it was actually run.
 
 ## 7. Architecture and developer documentation
@@ -144,12 +145,12 @@ For compatibility or performance claims, identify relevant addon versions, depen
 ## 9. Navigation, localization, and publishing
 
 - Preserve existing public URLs and stable page anchors where practical. If pages move, update affected links and navigation, and use the project's existing redirect mechanism if supported. Report unavoidable breaking documentation links.
-- Keep MkDocs navigation synchronized with the actual page structure. Ensure intended public pages are discoverable from relevant entry points; avoid orphan pages, dead links, and duplicate navigation entries.
+- Keep VitePress navigation synchronized with the actual page structure. Ensure intended public pages are discoverable from relevant entry points; avoid orphan pages, dead links, and duplicate navigation entries.
 - Link related tutorials, reference pages, and explanations in both directions when useful. Use page-level or section-level links rather than repeating full contracts.
-- Keep English and Russian documentation aligned in technical meaning, coverage, examples, warnings, and navigation. Use the repository's existing naming conventions, including `.ru.md` where applicable. Translate naturally; do not translate literal commands, identifiers, or filenames. Use the actual localized UI labels when verified and distinguish untranslated labels from their explanations.
+- Keep English and Russian documentation aligned in technical meaning, coverage, examples, warnings, and navigation. Use matching relative paths under `docs/` and `docs/ru/`. Translate naturally and keep literal commands, identifiers and filenames. Use the actual localized UI labels when verified and distinguish untranslated labels from their explanations.
 - Update both language variants in the same change when applicable. Verify language-switch links and anchors. Do not silently leave one language outdated; report any unavoidable parity gap.
 - Public documentation must work from a normal public checkout and ordinary project prerequisites. Do not depend on untracked examples, local absolute paths, private tools, credentials, or extracted third-party content.
-- Treat `site/` as generated output. Never edit or commit it as source. Keep temporary previews, local reference directories, and audit artifacts outside published or committed documentation unless explicitly requested and appropriate.
+- Treat `docs/.vitepress/dist/` as generated output. Never edit or commit it as source. Keep temporary previews, local reference directories, and audit artifacts outside published or committed documentation unless explicitly requested and appropriate.
 
 ## 10. Maintenance workflow
 
@@ -161,7 +162,7 @@ Do not create documentation churn for implementation-only changes that do not af
 
 ### For substantial documentation work
 
-1. Read repository instructions, MkDocs configuration, navigation, and affected documentation.
+1. Read repository instructions, VitePress configuration, navigation, and affected documentation.
 2. Audit the relevant implementation and map documentation gaps, inaccuracies, and reader needs.
 3. Plan a coherent structure and preserve existing useful content and URLs where practical.
 4. Rewrite in focused, reviewable batches, maintaining English/Russian parity.
@@ -174,10 +175,11 @@ Follow the Git rules in `AGENTS.md`. Create focused milestone commits only when 
 
 ## 11. Validation and completion criteria
 
-For affected MkDocs documentation, run the repository's required checks from the appropriate project root:
+For affected documentation, install pinned dependencies with `npm ci` and run the checks from the repository root.
 
 ```shell
-python -m mkdocs build --strict
+npm run docs:build
+python tools/check_docs_links.py
 git diff --check
 ```
 
@@ -189,8 +191,8 @@ A documentation change is complete when the applicable checks below have been sa
 - [ ] The intended reader can identify the answer or follow the procedure without undocumented prerequisites.
 - [ ] Formatting supports scanning and understanding; examples and visuals add meaningful value.
 - [ ] Existing authoritative content is updated; contradictions, unnecessary duplication, and obsolete instructions are removed.
-- [ ] Relevant EN/RU pages, links, anchors, and MkDocs navigation are consistent.
-- [ ] The strict build and diff checks pass, or their actual limitations are reported.
+- [ ] Relevant EN/RU pages, links, anchors, and VitePress navigation are consistent.
+- [ ] The build and diff checks pass, or their actual limitations are reported.
 - [ ] Changed pages are reviewed in rendered form when feasible, especially after formatting or navigation changes; check readable tables, code blocks, and callouts.
 - [ ] No unrelated edits, private material, generated output, or unauthorized runtime changes are included.
 

@@ -70,10 +70,10 @@ Other repository paths:
 | `materials/`, `models/`, `sound/`, `resource/` | Runtime visuals, gang models/skins, voice assets and UI localization. |
 | `tools/` | Python regression checks, opt-in DV lab fixtures, asset/voice generation helpers; not loaded automatically by the game. |
 | `tools/local-voice/` | Local browser editor, Qwen and XTTS workers, and client bank hook template. Rendering caches live under `build/voice-editor/`. The [voice system](systems/voices.md) loads exported subtitles with the phrase tables. |
-| `docs/`, `mkdocs.yml`, `requirements-docs.txt` | EN/RU site sources, navigation/translations, pinned documentation dependencies. |
+| `docs/`, `docs/.vitepress/config.mjs`, `package-lock.json` | EN/RU site sources, VitePress navigation and pinned documentation dependencies. |
 | `.github/` | CI/site deployment configuration. |
 | `addon.json`, `version.txt`, `LICENSE`, `README.md` | Addon metadata, release number, license and entry page. |
-| `site/` | Ignored generated documentation; never edit by hand. |
+| `docs/.vitepress/dist/` | Generated documentation, ignored by Git. |
 
 On the first player spawn `spawner/sv_pre_spawn_cache.lua` warms resources: it creates and removes every configured NPC class/model and vehicle once. NextBot relationship sampling uses player dispositions without creating probe entities; see [brains](systems/brains.md).
 

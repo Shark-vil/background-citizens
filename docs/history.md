@@ -160,7 +160,7 @@ Reviewed against Git through tag **2.3.0** (`2258b49`) and current **2.3.1 dev**
 
 Local Animator fixes after the baseline: `dance` starts after state cleanup, active donor animations synchronize to ready players entering PVS, stopping releases Animator-owned NPC freeze, and client copies preserve appearance at startup. See [donor animations](systems/brains.md#donor-animations). Publication is not verified.
 
-## Through 2.3.0
+## Through 2.3.0 {#through-230}
 
 | Period | User-visible development and current documentation |
 |---|---|
@@ -173,7 +173,7 @@ Local Animator fixes after the baseline: `dance` starts after state cleanup, act
 
 Historical fixes describe the reason for current contracts, not separate APIs to reintroduce. The current body and brain defaults are `npc` and `fsm`.
 
-## After 2.3.0: current 2.3.1 branch
+## After 2.3.0: current 2.3.1 branch {#after-230-current-231-branch}
 
 | Area | Current behavior / owning documentation |
 |---|---|

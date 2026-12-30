@@ -2,16 +2,28 @@
 
 # GLua integration examples
 
-These examples extend the current Core from a separate addon. Put the files in that addon's `lua/background_npcs_core/custom_modules/postload/` directory, with the `sv_` prefix for server code. Reload the map after installing a file. Remove it and reload to undo the integration. [Load order](architecture.md#load-sequence) · [Hook reference](reference/hooks.md)
+Add a character with a visible prop, inspect actors, or change where they can spawn. Put each example in a separate addon so it survives Background NPCs updates. [Load order](architecture.md#load-sequence) · [Hook reference](reference/hooks.md)
 
 - <a id="reduce-load"></a>[Change crowd density](tutorials/Change%20basic%20configuration.md#change-the-crowd)
 - <a id="russian-interface-english-voices"></a>[Choose a voice language](systems/voices.md)
 - <a id="citizens-with-one-model-and-simple-behaviour"></a>[Edit actor models and behavior](tutorials/Modification-of-Existing-NPCs.md)
 - <a id="two-armed-guards"></a>[Use the Town guard template](tutorials/Creating-Custom-NPCs.md)
 
+## Spawn a porter with a briefcase {#station-porter}
+
+Close Garry's Mod, create `garrysmod/addons/station_porter/lua/background_npcs_core/custom_modules/config/sh_station_porter.lua`, and paste this shared config. The porter borrows the civilian definition, replaces the weapon and carried-item lists, and keeps its own quota at zero for manual testing.
+
+<<< ./examples/sh_station_porter.lua
+
+1. Load Sandbox on `gm_construct` with the current Core. Aim at open ground and choose **Station porter** in **Q → NPC → Background NPCs**.
+2. The new civilian should walk with a briefcase in its right hand. If it appears empty-handed, check `bgn_carry_items_doc_porter` (`1` enables the feature) and test on a calm part of the map. The stock civilian model supports the prop.
+3. Press **Z** to undo the spawn. Remove the example file and restart Garry's Mod to remove the custom type.
+
+[Actor tables](tutorials/Actor-Config-Settings.md) · [Carried items](tutorials/Modification-of-Existing-NPCs.md#carried-items)
+
 ## Find an actor and change its name
 
-Put this in server-side `custom_modules/postload/sv_mytown_inspect.lua`. Only admins or the server console can run it:
+Put this in your addon's `lua/background_npcs_core/custom_modules/postload/sv_mytown_inspect.lua` and reload the map. Only admins or the server console can run the command.
 
 ```lua
 concommand.Add('mytown_inspect', function(ply)
