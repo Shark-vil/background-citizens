@@ -4,14 +4,14 @@ These rules are mandatory for all contributors and AI agents working on this rep
 
 ## Project context and scope
 
-Read the mandatory [documentation specification](SPEC_DOCS.md) and [documentation maintenance rules](docs/ai.md) ([по-русски](docs/ai.ru.md)) before changing documentation or public behavior. Start with [project architecture](docs/architecture.md) and [version history](docs/history.md). Consult the relevant subsystem documentation and actual implementation before making changes.
+Read the mandatory [documentation specification](SPEC_DOCS.md) and [documentation maintenance rules](docs/ai.md) ([по-русски](docs/ru/ai.md)) before changing documentation or public behavior. Start with [project architecture](docs/architecture.md) and [version history](docs/history.md). Consult the relevant subsystem documentation and actual implementation before making changes.
 
 Before creating, modifying, or reorganizing any user interface, read and follow [SPEC_UI.md](SPEC_UI.md). All UI changes must meet its design, architecture, accessibility, localization, and testing requirements.
 
 - Work only with the current version of the project. The Legacy core (`lua/background_npcs_legacy/`), the legacy STools (`lua/weapons/gmod_tool/stools/bgn_legacy_*.lua`) and the legacy entities (`lua/entities/bgn_legacy_*`) are obsolete: do not change or analyze them during normal work unless the user explicitly asks.
 - Check the working tree before editing. Preserve unrelated work and keep changes within the user's task. Do not silently revert, overwrite or clean up unrelated changes.
 - Prefer the smallest complete, maintainable solution. Do not introduce unrelated features, speculative fixes, broad redesigns or unnecessary abstractions. Record significant out-of-scope findings separately rather than silently expanding the task.
-- Do not edit generated `site/` or launch in-game lab fixtures for a docs-only task.
+- Do not edit generated `docs/.vitepress/dist/` or launch in-game lab fixtures for a docs-only task.
 - A requested local commit does not authorize a push or deployment. Do not create branches or commits unless requested or needed by an explicitly authorized workflow.
 
 ## Human-readable code (mandatory)
@@ -69,9 +69,9 @@ Before creating, modifying, or reorganizing any user interface, read and follow 
 - Explain how to use and maintain a system, not every line of its implementation. Use concise prose, tables or short examples when they communicate more effectively. Avoid exhaustive source-code paraphrases, redundant parameter descriptions and inflated documentation.
 - Maintain one authoritative location for each contract and link to it from related pages. Update existing pages before creating new ones. Remove or correct obsolete material rather than accumulating contradictory documentation.
 - Verify signatures, defaults, paths, realms, examples and behavior against the actual implementation and callers. Do not document speculative behavior as implemented or claim unverified compatibility as proven.
-- Keep EN/RU pages aligned, preserve existing documentation URLs and keep MkDocs navigation consistent. Distinguish SERVER, CLIENT and SHARED usage by implementation and synchronization behavior. Preserve accurate historical release notes.
+- Keep EN/RU pages aligned, preserve existing documentation URLs and keep VitePress navigation consistent. Distinguish SERVER, CLIENT and SHARED usage by implementation and synchronization behavior. Preserve accurate historical release notes.
 - Public documentation must rely on tracked repository files and ordinary project prerequisites. Do not expose private paths, local test dumps, temporary tools, credentials or extracted third-party contents.
-- Validate affected documentation with `python -m mkdocs build --strict` and `git diff --check`. Check relevant links and anchors in both languages. Keep generated output outside tracked changes. Report any validation that cannot be run.
+- Validate affected documentation with `npm run docs:build`, `python tools/check_docs_links.py` and `git diff --check`. Keep generated output outside tracked changes. Report any validation that cannot be run.
 
 ## Testing and verification
 

@@ -28,7 +28,7 @@ Use **Tools & diagnostics → Server · Reset** as an admin, or reset one settin
 
 Check the addon switch, at least one enabled type with a positive cap, and usable navigation. [Spawn checks](troubleshooting.md#no-actors-spawn)
 
-## Why are there people in the distance I can't interact with?
+## Why are there people in the distance I can't interact with? {#why-are-there-people-in-the-distance-i-cant-interact-with}
 
 With experimental [ghost crowd](systems/ghost-crowd.md) enabled, some figures are visual crowd members. The server-managed mode can make a nearby ghost into a real actor when conditions allow.
 

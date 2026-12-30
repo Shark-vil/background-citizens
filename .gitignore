@@ -54,6 +54,9 @@ NOTES_UNVERIFIED.md
 
 # Documentation build
 site/
+/node_modules/
+/docs/.vitepress/cache/
+/docs/.vitepress/dist/
 
 # Local Workshop builds and cached build tools
 /build/

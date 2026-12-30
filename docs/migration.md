@@ -1,4 +1,4 @@
-# Comparison with 1.13 (Classic)
+# Comparison with 1.13 (Classic) {#comparison-with-113-classic}
 
 Audit date: **2026-11-12**. Compared: the Classic release **1.13.7** (tag `1.13.7`, SLibrary required) and the current branch `dev` at `da58946d` (version 2.4.0 at the historical comparison, publication on Workshop not verified). The comparison is static: source read side by side, whitespace ignored. It was not checked in game. This page compares those snapshots. Use the [current settings](reference/settings.md) and [realm APIs](reference/shared.md) for present-day guidance. Match percentages below count unchanged lines, not identical behavior.
 
@@ -55,7 +55,7 @@ Most of the difference is the replacement of SLibrary calls by `bgNPC.*`. Actor 
 
 About 50 cvars were added. Removed cvars (`bgn_chunk_*`, dynamic node options above, `bgn_optimize_no_think_*`) no longer have any effect.
 
-## Changes that can break 1.13 behavior
+## Changes that can break 1.13 behavior {#changes-that-can-break-113-behavior}
 
 1. **Recycling.** 1.13 moved an actor only beyond `bgn_spawn_radius`, or beyond the visibility radius when unseen. Now **any** actor unseen by players for `bgn_actor_unseen_time` (30 s) can be moved, even close behind a wall (`spawner/sv_actor_remover.lua`).
 2. **Maps without routes but with a navmesh.** Runtime point generation is replaced by navmesh areas as points; HL2 NPCs walk to them with `SCHED_FORCED_GO`. Spawn and route distribution differ; on a map with a navmesh but no `.ain` nodegraph HL2 NPCs may walk poorly to far areas.
@@ -69,7 +69,7 @@ About 50 cvars were added. Removed cvars (`bgn_chunk_*`, dynamic node options ab
 
 Internal `hook.Add` / net identifiers (about 60, e.g. `BGN_ThinkProcess`) disappeared; they are not a public contract.
 
-## Running the 1.13 Classic core
+## Running the 1.13 Classic core {#running-the-113-classic-core}
 
 **Save your work first.** Both chat shortcuts restart the current map for everyone. Only superadmins can use them.
 

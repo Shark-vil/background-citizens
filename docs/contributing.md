@@ -1,22 +1,25 @@
 # Building the docs
 
-From the repository root:
+Install Node.js 24 and run these commands from the repository root.
 
-```text
-python -m pip install -r requirements-docs.txt
-python -m mkdocs serve
+```sh
+npm ci
+npm run docs:dev
 ```
 
-Open the address printed in the terminal. Before committing:
+Open the address printed in the terminal. Before committing, build the site and use Python 3.12 to check the links and anchors in the generated pages.
 
-```text
-python -m mkdocs build --strict
+```sh
+npm run docs:build
+python tools/check_docs_links.py
 git diff --check
 ```
 
-English pages use `.md`; Russian siblings use `.ru.md`. Link to `.md` paths: the plugin resolves the selected language and falls back to English for missing translations. Preserve existing page paths for external links.
+Run `npm run docs:preview` to serve the production build from `docs/.vitepress/dist/`.
 
-The workflow checks pull requests and deploys only on pushes to master. GitHub Actions needs write access, and GitHub Pages must serve the gh-pages branch. Local builds publish nothing.
+English pages live under `docs/` and Russian pages use the same paths under `docs/ru/`. Use relative `.md` links within each language. Keep public `.html` paths and established anchors. When a title changes, preserve its public anchor with a heading ID (`{#existing-id}`) or an explicit `<a id="existing-id"></a>`.
+
+The workflow builds documentation pull requests and pushes to `dev` and `master`. After a successful build on `master`, it publishes the output to `gh-pages`, the existing GitHub Pages source branch.
 
 Before changing public behavior, read [AI documentation rules](ai.md) and [architecture](architecture.md). Update both languages and the relevant realm reference with the code; preserve page URLs. See [history](history.md) for the baseline and release boundaries.
 
